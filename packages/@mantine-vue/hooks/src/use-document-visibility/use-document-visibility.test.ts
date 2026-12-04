@@ -59,4 +59,10 @@ describe('@mantine-vue/hooks/use-document-visibility', () => {
     unmount()
     expect(removeSpy.mock.calls.some(([type]) => type === 'visibilitychange')).toBe(true)
   })
+
+  it('reports hidden synchronously when created in a hidden tab', () => {
+    setVisibilityState('hidden')
+    const { result } = renderHook()
+    expect(result.value).toBe('hidden')
+  })
 })
