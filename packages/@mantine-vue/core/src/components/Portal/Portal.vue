@@ -18,6 +18,13 @@ const attrs = useAttrs()
 const mounted = ref(false)
 const node = ref<HTMLElement | null>(null)
 let ownsNode = false
+/** Waits for `document.body` when it is temporarily absent, for example while a document is replaced. */
+let bodyObserver: MutationObserver | null = null
+
+function stopObservingBody() {
+  bodyObserver?.disconnect()
+  bodyObserver = null
+}
 
 function createPortalNode() {
   const element = document.createElement('div')
@@ -48,6 +55,18 @@ function removeOwnedNode() {
 
 function resolveTarget() {
   removeOwnedNode()
+  stopObservingBody()
+
+  if (!props.target && !document.body) {
+    node.value = null
+    bodyObserver = new MutationObserver(() => {
+      if (document.body) {
+        resolveTarget()
+      }
+    })
+    bodyObserver.observe(document.documentElement, { childList: true })
+    return
+  }
 
   if (props.target) {
     node.value =
@@ -100,6 +119,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopWatching?.()
+  stopObservingBody()
   removeOwnedNode()
 })
 </script>
