@@ -21,14 +21,14 @@
     --_business-hours-direction: to left;
   }
 }
-.resourcesWeekViewRoot {
+:where([data-layout='time']) .resourcesWeekViewRoot {
   border: 1px solid var(--resources-week-view-border-color);
   border-radius: var(--resources-week-view-radius);
   overflow: hidden;
   max-width: fit-content;
   position: relative;
 }
-.resourcesWeekViewScrollArea {
+:where([data-layout='time']) .resourcesWeekViewScrollArea {
   :where([data-mantine-scrollbar]) {
     z-index: 20;
   }
@@ -36,7 +36,7 @@
     overscroll-behavior-x: none;
   }
 }
-.resourcesWeekViewInner {
+:where([data-layout='time']) .resourcesWeekViewInner {
   display: inline-flex;
   flex-direction: column;
   position: relative;
@@ -69,11 +69,11 @@
   display: flex;
   flex-direction: column;
 }
-.resourcesWeekViewDayLabelsRow {
+:where([data-layout='time']) .resourcesWeekViewDayLabelsRow {
   display: flex;
   border-bottom: 1px solid var(--resources-week-view-border-color);
 }
-.resourcesWeekViewDayLabel {
+:where([data-layout='time']) .resourcesWeekViewDayLabel {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -133,11 +133,11 @@
     );
   }
 }
-.resourcesWeekViewRow {
+:where([data-layout='time']) .resourcesWeekViewRow {
   display: flex;
   border-top: 1px solid var(--resources-week-view-border-color);
 }
-.resourcesWeekViewResourceLabel {
+:where([data-layout='time']) .resourcesWeekViewResourceLabel {
   flex: 0 0 var(--resources-week-view-resource-label-width);
   min-width: var(--resources-week-view-resource-label-width);
   display: flex;
@@ -161,8 +161,8 @@
     left: var(--resources-week-view-group-label-width);
   }
 }
-.resourcesWeekViewGroupColumn,
-.resourcesWeekViewGroupColumnEmpty {
+:where([data-layout='time']) .resourcesWeekViewGroupColumn,
+:where([data-layout='time']) .resourcesWeekViewGroupColumnEmpty {
   flex: 0 0 var(--resources-week-view-group-label-width);
   min-width: var(--resources-week-view-group-label-width);
   min-height: var(--resources-week-view-row-height);
@@ -172,7 +172,7 @@
   background-color: var(--mantine-color-body);
   border-inline-end: 1px solid var(--resources-week-view-border-color);
 }
-.resourcesWeekViewGroupColumn {
+:where([data-layout='time']) .resourcesWeekViewGroupColumn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,7 +190,7 @@
     min-height: calc(var(--resources-week-view-row-height) + 1px);
   }
 }
-.resourcesWeekViewRowSlots {
+:where([data-layout='time']) .resourcesWeekViewRowSlots {
   display: flex;
   position: relative;
   min-height: var(--resources-week-view-row-height);
@@ -319,11 +319,11 @@
   height: var(--resources-week-view-all-day-height);
   z-index: 2;
 }
-.resourcesWeekViewEventWrapper {
+:where([data-layout='time']) .resourcesWeekViewEventWrapper {
   position: absolute;
   z-index: 3;
 }
-.resourcesWeekViewResizeHandle {
+:where([data-layout='time']) .resourcesWeekViewResizeHandle {
   position: absolute;
   top: 20%;
   width: 4px;
@@ -347,14 +347,18 @@
     right: -2px;
   }
 }
-.resourcesWeekViewEventWrapper:hover .resourcesWeekViewResizeHandle {
+:where([data-layout='time']) .resourcesWeekViewEventWrapper:hover .resourcesWeekViewResizeHandle {
   opacity: 0.5;
 }
-.resourcesWeekViewEventWrapper .resourcesWeekViewResizeHandle:hover,
-.resourcesWeekViewEventWrapper[data-resizing] .resourcesWeekViewResizeHandle[data-active] {
+:where([data-layout='time']) .resourcesWeekViewEventWrapper .resourcesWeekViewResizeHandle:hover,
+:where([data-layout='time'])
+  .resourcesWeekViewEventWrapper[data-resizing]
+  .resourcesWeekViewResizeHandle[data-active] {
   opacity: 0.8;
 }
-.resourcesWeekViewEventWrapper[data-resizing] .resourcesWeekViewResizeHandle:not([data-active]) {
+:where([data-layout='time'])
+  .resourcesWeekViewEventWrapper[data-resizing]
+  .resourcesWeekViewResizeHandle:not([data-active]) {
   opacity: 0;
   pointer-events: none;
 }
@@ -397,7 +401,7 @@
     pointer-events: none;
   }
 }
-.resourcesWeekView:where([data-resizing]) * {
+.resourcesWeekView:where([data-layout='time'][data-resizing]) * {
   cursor: ew-resize !important;
 }
 .resourcesWeekViewCurrentTimeIndicator {

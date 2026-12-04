@@ -3,6 +3,7 @@ export type {
   SplitterCssVariables,
   SplitterEmits,
   SplitterFactory,
+  SplitterHandleProps,
   SplitterOwnProps,
   SplitterProps,
   SplitterSlots,

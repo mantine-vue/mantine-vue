@@ -120,6 +120,32 @@ describe('@mantine-vue/core ModalBase', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('disables pointer events on the overlay when closed or exiting', async () => {
+    const opened = ref(true)
+    const wrapper = render(() =>
+      h(
+        ModalBase,
+        {
+          opened: opened.value,
+          onClose: () => {},
+          withinPortal: false,
+          keepMounted: true,
+        },
+        {
+          default: () => [h(ModalBaseOverlay), h(ModalBaseContent, null, () => 'Content')],
+        },
+      ),
+    )
+
+    const overlay = () => wrapper.find('.mantine-Overlay-root')
+    expect(overlay().attributes('style') ?? '').not.toContain('pointer-events: none')
+
+    opened.value = false
+    await nextTick()
+    expect(overlay().exists()).toBe(true)
+    expect(overlay().attributes('style')).toContain('pointer-events: none')
+  })
+
   it('keeps hidden content mounted when requested', () => {
     const wrapper = render(() =>
       h(

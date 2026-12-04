@@ -13,6 +13,7 @@ export const Splitter = factory<SplitterFactory>(SplitterComponent, {
 export type {
   SplitterCssVariables,
   SplitterEmits,
+  SplitterHandleProps,
   SplitterOwnProps,
   SplitterProps,
   SplitterSlots,

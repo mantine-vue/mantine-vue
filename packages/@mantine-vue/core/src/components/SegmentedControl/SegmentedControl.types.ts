@@ -20,10 +20,14 @@ export interface SegmentedControlSlots {
   label?: (payload: { item: SegmentedControlItem<string | number> }) => VNodeChild
 }
 
+export type SegmentedControlData =
+  | Array<string | number | SegmentedControlItem<string | number>>
+  | ReadonlyArray<string | number | SegmentedControlItem<string | number>>
+
 /** Props declared by `SegmentedControl` itself. See `SegmentedControlProps` for the full public type. */
 export interface SegmentedControlOwnProps extends StylesApiProps<SegmentedControlProps> {
   /** Data based on which controls are rendered */
-  data: Array<string | number | SegmentedControlItem<string | number>>
+  data: SegmentedControlData
 
   /** Value of the controlled component, use with `v-model`. When not set, the component manages its own state. */
   modelValue?: string | number

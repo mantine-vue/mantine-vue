@@ -278,4 +278,31 @@ describe('@mantine-vue/hooks/use-focus-within', () => {
     expect(onFocus).not.toHaveBeenCalled()
     expect(onBlur).not.toHaveBeenCalled()
   })
+
+  it('reports focus for a target that already contains focus and resets it when detached', async () => {
+    const container = document.createElement('div')
+    const input = document.createElement('input')
+    container.appendChild(input)
+    document.body.appendChild(container)
+    input.focus()
+
+    let result!: ReturnType<typeof useFocusWithin<HTMLDivElement>>
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          result = useFocusWithin<HTMLDivElement>()
+          return () => null
+        },
+      }),
+    )
+
+    result.ref.value = container as HTMLDivElement
+    expect(result.focused.value).toBe(true)
+
+    result.ref.value = null
+    expect(result.focused.value).toBe(false)
+
+    wrapper.unmount()
+    container.remove()
+  })
 })

@@ -67,6 +67,24 @@ describe('@mantine-vue/core NumberInput', () => {
     expect((input.element as HTMLInputElement).value).toBe('$1,234')
   })
 
+  it('does not step when a keydown listener prevents default', async () => {
+    const onChange = vi.fn()
+    const wrapper = withProvider(() =>
+      h(NumberInput, {
+        defaultValue: 5,
+        onChange,
+        onKeydown: (event: KeyboardEvent) => event.preventDefault(),
+      }),
+    )
+    const input = wrapper.find('input')
+
+    await input.trigger('keydown', { key: 'ArrowUp' })
+    await input.trigger('keydown', { key: 'ArrowDown' })
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect((input.element as HTMLInputElement).value).toBe('5')
+  })
+
   it('rejects non-numeric characters', async () => {
     const onChange = vi.fn()
     const wrapper = withProvider(() => h(NumberInput, { onChange }))

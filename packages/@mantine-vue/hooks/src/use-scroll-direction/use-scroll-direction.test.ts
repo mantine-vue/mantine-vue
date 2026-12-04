@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent } from 'vue'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useScrollDirection } from './use-scroll-direction'
 
 function renderHook() {
@@ -51,5 +51,35 @@ describe('@mantine-vue/hooks/use-scroll-direction', () => {
     simulateScroll(50)
     simulateScroll(150)
     expect(result.value).toBe('down')
+  })
+
+  it('uses the scroll position at mount as the starting point', () => {
+    Object.defineProperty(window, 'scrollY', { value: 1000, configurable: true, writable: true })
+    const result = renderHook()
+    simulateScroll(900)
+    expect(result.value).toBe('up')
+  })
+
+  it('keeps the current direction when the vertical scroll position does not change', () => {
+    const result = renderHook()
+    simulateScroll(100)
+    simulateScroll(50)
+    simulateScroll(50)
+    expect(result.value).toBe('up')
+  })
+
+  it('tracks the scroll position while resizing', () => {
+    vi.useFakeTimers()
+    const result = renderHook()
+    simulateScroll(1000)
+
+    window.dispatchEvent(new Event('resize'))
+    simulateScroll(1500)
+    expect(result.value).toBe('down')
+
+    vi.advanceTimersByTime(300)
+    simulateScroll(1450)
+    expect(result.value).toBe('up')
+    vi.useRealTimers()
   })
 })

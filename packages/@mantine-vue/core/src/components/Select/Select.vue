@@ -156,6 +156,7 @@ function clear(event?: MouseEvent) {
 
 const disabled = computed(() => !!(attrs as any).disabled)
 const readOnly = computed(() => !!(attrs as any).readOnly)
+const canInteract = computed(() => !readOnly.value && !disabled.value)
 
 const clearable = computed(
   () => props.clearable && current() != null && !disabled.value && !readOnly.value,
@@ -215,7 +216,7 @@ function onInput(event: Event) {
 }
 
 function onFocus(event: FocusEvent) {
-  if (props.openOnFocus && props.searchable) {
+  if (props.openOnFocus && props.searchable && canInteract.value) {
     combobox.openDropdown()
   }
 
@@ -236,10 +237,12 @@ function onBlur(event: FocusEvent) {
 
 function onClick(event: MouseEvent) {
   // A searchable input only opens on click; a plain one toggles, so a second click closes.
-  if (props.searchable) {
-    combobox.openDropdown()
-  } else {
-    combobox.toggleDropdown()
+  if (canInteract.value) {
+    if (props.searchable) {
+      combobox.openDropdown()
+    } else {
+      combobox.toggleDropdown()
+    }
   }
 
   ;(attrs as any).onClick?.(event)

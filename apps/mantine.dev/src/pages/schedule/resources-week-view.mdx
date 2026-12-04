@@ -10,6 +10,17 @@ ResourcesWeekView displays resources as rows and a full week of time slots as co
 
 <Demo data={ResourcesWeekViewDemos.usage} />
 
+## Day cells
+
+Set `layout="days"` to display one cell per resource per day, with stacked events and weekly navigation.
+Use `day-width` to set column width and the `day-click` event to handle cell clicks.
+
+Dragging preserves event times; resizing snaps to whole days.
+Time-axis settings and the current time indicator apply only to the default time layout.
+Background events appear as regular events, matching the month view:
+
+<Demo data={ResourcesWeekViewDemos.dayCells} />
+
 ## All-day events
 
 All-day events span the correct day columns within their assigned resource row.

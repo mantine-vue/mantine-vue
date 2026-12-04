@@ -379,17 +379,21 @@ export function getParsedTime({
   amPmLabels?: { am: string; pm: string }
 }) {
   if (!time) return { hours: null, minutes: null, seconds: null, amPm: null }
+  // Non-numeric parts, for example `30 PM`, are treated as missing rather than `NaN`.
+  const toNumber = (part: string) => (Number.isNaN(Number(part)) ? null : Number(part))
   const parts = splitTimeString(time),
-    hours = Number(parts.hours),
-    minutes = Number(parts.minutes),
-    seconds = Number(parts.seconds)
-  if (format === '12h')
+    hours = toNumber(parts.hours),
+    minutes = toNumber(parts.minutes),
+    seconds = toNumber(parts.seconds)
+  if (format === '12h') {
+    if (hours === null) return { hours: null, minutes: null, seconds: null, amPm: null }
     return {
       hours: hours % 12 || 12,
       minutes,
       seconds,
       amPm: hours >= 12 ? amPmLabels.pm : amPmLabels.am,
     }
+  }
   return { hours, minutes, seconds, amPm: null }
 }
 export function getTimeString({

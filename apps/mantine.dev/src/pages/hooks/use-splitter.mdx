@@ -103,6 +103,18 @@ Handles follow the WAI-ARIA Window Splitter pattern:
 - End – grow panel before handle to its max
 - Enter – toggle collapse of the smaller adjacent collapsible panel
 
+## Disabled handles
+
+Pass `disabled` to `getHandleProps` to disable dragging, keyboard resizing and double-click reset for one handle:
+
+```vue
+<template>
+  <div v-bind="splitter.getHandleProps({ index: 0, disabled: true })" />
+</template>
+```
+
+Set `enabled: false` in the hook options to disable all handles.
+
 ## Touch support
 
 The hook uses the Pointer Events API which handles both mouse and touch automatically.
@@ -182,19 +194,22 @@ interface UseSplitterReturnValue<T extends HTMLElement = any> {
   collapsed: Ref<boolean[]>
   /** Index of handle being dragged, or -1 */
   activeHandle: Ref<number>
-  /** Get props to spread on each resize handle */
-  getHandleProps: (input: { index: number }) => {
+  /** Get props to spread on each resize handle, optionally disabling its pointer and keyboard interactions */
+  getHandleProps: (input: { index: number; disabled?: boolean }) => {
     ref: (node: HTMLElement | null) => void
     role: 'separator'
     'aria-orientation': 'horizontal' | 'vertical'
     'aria-valuenow': number
     'aria-valuemin': number
     'aria-valuemax': number
+    'aria-disabled': boolean | undefined
     tabIndex: number
     onKeyDown: (event: KeyboardEvent) => void
     onDoubleClick: (event: MouseEvent) => void
     'data-active': boolean | undefined
     'data-orientation': 'horizontal' | 'vertical'
+    'data-index': number
+    'data-disabled': boolean | undefined
   }
   /** Programmatically set sizes */
   setSizes: (sizes: number[]) => void

@@ -114,6 +114,8 @@ watch(current, (value) => {
 
 const precision = computed(() => props.precision ?? getPrecision(props.step))
 const domain = computed(() => props.domain ?? ([props.min, props.max] as RangeSliderValue))
+const minValue = computed(() => Math.max(props.min, domain.value[0]))
+const maxValue = computed(() => Math.min(props.max, domain.value[1]))
 
 const getStyles = useStyles({
   name: 'RangeSlider',
@@ -135,7 +137,7 @@ function setAt(raw: number, index: number, end = false) {
   }
 
   const next = [...valueRef.value] as RangeSliderValue
-  let value = getChangeValue({
+  const value = getChangeValue({
     value: raw,
     min: domain.value[0],
     max: domain.value[1],
@@ -143,34 +145,67 @@ function setAt(raw: number, index: number, end = false) {
     precision: precision.value,
   })
 
-  if (props.restrictToMarks) {
-    value = findClosest(
+  if (props.restrictToMarks && props.marks?.length) {
+    const marks = props.marks as SliderMark[]
+    const sortedMarks = [...marks].sort((a, b) => a.value - b.value)
+    const closest = findClosest(
       value,
-      props.marks.map((mark: SliderMark) => mark.value),
+      marks.map((mark: SliderMark) => mark.value),
     )
+    const currentValue = next[index]
+    const otherIndex = index === 0 ? 1 : 0
+    next[index] = closest
+
+    if (closest === sortedMarks[sortedMarks.length - 1].value && next[otherIndex] === closest) {
+      next[index] = currentValue
+    } else if (closest === sortedMarks[0].value && next[otherIndex] === closest) {
+      next[index] = currentValue
+    } else if (closest === next[otherIndex]) {
+      next[otherIndex] =
+        currentValue > next[otherIndex]
+          ? getPreviousMarkValue(closest, marks)
+          : getNextMarkValue(closest, marks)
+    }
+  } else {
+    const clampedValue = clamp(value, minValue.value, maxValue.value)
+    next[index] = clampedValue
+
+    // `pushOnOverlap` moves the other thumb out of the way; otherwise this one stops.
+    if (index === 0) {
+      if (clampedValue > next[1] - (props.minRange - 0.000000001)) {
+        if (props.pushOnOverlap) next[1] = Math.min(clampedValue + props.minRange, maxValue.value)
+        else next[index] = valueRef.value[index]
+      }
+
+      if (clampedValue > (maxValue.value - (props.minRange - 0.000000001) || minValue.value)) {
+        next[index] = valueRef.value[index]
+      }
+
+      if (next[1] - clampedValue > props.maxRange) {
+        if (props.pushOnOverlap) next[1] = clampedValue + props.maxRange
+        else next[index] = valueRef.value[index]
+      }
+    }
+
+    if (index === 1) {
+      if (clampedValue < next[0] + props.minRange) {
+        if (props.pushOnOverlap) next[0] = Math.max(clampedValue - props.minRange, minValue.value)
+        else next[index] = valueRef.value[index]
+      }
+
+      if (clampedValue < next[0] + props.minRange) {
+        next[index] = valueRef.value[index]
+      }
+
+      if (clampedValue - next[0] > props.maxRange) {
+        if (props.pushOnOverlap) next[0] = clampedValue - props.maxRange
+        else next[index] = valueRef.value[index]
+      }
+    }
   }
 
-  value = clamp(value, props.min, props.max)
-
-  const other = index === 0 ? 1 : 0
-
-  // `pushOnOverlap` moves the other thumb out of the way; otherwise this one stops.
-  if (index === 0 && value > next[1] - props.minRange) {
-    if (props.pushOnOverlap) next[1] = clamp(value + props.minRange, props.min, props.max)
-    else value = next[0]
-  }
-
-  if (index === 1 && value < next[0] + props.minRange) {
-    if (props.pushOnOverlap) next[0] = clamp(value - props.minRange, props.min, props.max)
-    else value = next[1]
-  }
-
-  if (Math.abs(value - next[other]) > props.maxRange) {
-    if (props.pushOnOverlap) next[other] = value + (index === 0 ? props.maxRange : -props.maxRange)
-    else value = next[index]
-  }
-
-  next[index] = getFloatingValue(value, precision.value)
+  next[0] = getFloatingValue(next[0], precision.value)
+  next[1] = getFloatingValue(next[1], precision.value)
   next.sort((a, b) => a - b)
 
   setCurrent(next)

@@ -70,7 +70,7 @@
   cursor: default;
 }
 .step:where([data-allow-click]) {
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
 }
 .step:where([data-icon-position='left']) {
   flex-direction: row;

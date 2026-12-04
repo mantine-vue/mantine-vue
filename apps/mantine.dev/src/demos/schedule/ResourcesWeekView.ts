@@ -6,7 +6,10 @@ import {
   type ScheduleResourceData,
   type ScheduleResourceGroup,
 } from '@mantine-vue/schedule'
+import { createVueDemo } from '@/demo'
 import { createDemoRegistry, sharedVariants } from './_shared'
+import DayCellsDemo from './ResourcesWeekView.demo.dayCells.vue'
+import dayCellsCode from './ResourcesWeekView.demo.dayCells.vue?raw'
 
 const resources: ScheduleResourceData[] = [
   { id: 'alice', label: 'Alice', color: 'blue' },
@@ -92,7 +95,7 @@ const keys = [
   'staticMode',
 ] as const
 
-export const ResourcesWeekViewDemos = createDemoRegistry(
+const ResourcesWeekViewRegistryDemos = createDemoRegistry(
   ResourcesWeekView,
   'ResourcesWeekView',
   keys,
@@ -208,3 +211,8 @@ export const ResourcesWeekViewDemos = createDemoRegistry(
     codeProps: 'start-time="08:00:00"\n    end-time="18:00:00"\n    :slot-width="48"',
   },
 )
+
+export const ResourcesWeekViewDemos = {
+  ...ResourcesWeekViewRegistryDemos,
+  dayCells: createVueDemo(DayCellsDemo, dayCellsCode, { maxWidth: '100%' }),
+}

@@ -187,7 +187,12 @@ const activeView = computed(() => {
 const activeViewProps = computed(() => {
   switch (currentView.value) {
     case 'week':
-      return { ...sharedProps.value, ...timeViewProps.value, ...props.weekViewProps }
+      return {
+        ...sharedProps.value,
+        ...timeViewProps.value,
+        onDayClick: (data: any) => emit('dayClick', data),
+        ...props.weekViewProps,
+      }
     case 'month':
       return {
         ...sharedProps.value,

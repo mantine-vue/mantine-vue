@@ -144,6 +144,12 @@ const rawProps = withDefaults(defineProps<ResourcesMonthViewOwnProps>(), {
   classNames: undefined,
   styles: undefined,
   vars: undefined,
+  __days: undefined,
+  __range: undefined,
+  __header: undefined,
+  __getStyles: undefined,
+  __today: undefined,
+  __singleDayLabel: false,
 })
 
 defineSlots<ResourcesMonthViewSlots>()
@@ -156,7 +162,7 @@ const attrs = useAttrs()
 const props = useProps('ResourcesMonthView', defaultProps, rawProps)
 const theme = useSafeMantineTheme()
 
-const getStyles = useStyles({
+const monthGetStyles = useStyles({
   name: 'ResourcesMonthView',
   props,
   classes,
@@ -173,6 +179,10 @@ const getStyles = useStyles({
   varsResolver,
   rootSelector: 'resourcesMonthView',
 })
+
+/** `ResourcesWeekView layout="days"` maps the month selectors to its own Styles API names. */
+const getStyles: typeof monthGetStyles = (selector, options) =>
+  props.__getStyles ? props.__getStyles(selector, options) : monthGetStyles(selector, options)
 
 /**
  * Cached per selector: a resource grid renders one cell per resource and slot, and rebuilding
@@ -207,9 +217,13 @@ const monthString = computed(() => month.value.format('YYYY-MM-DD') as DateStrin
 const maxRows = computed(() => clampMaxRows(props.maxEventsPerTimeSlot!))
 
 const days = computed(() =>
-  Array.from({ length: month.value.daysInMonth() }, (_, index) => month.value.date(index + 1))
-    .filter((day) => props.withWeekendDays || !props.weekendDays!.includes(day.day() as DayOfWeek))
-    .map((day) => day.format('YYYY-MM-DD') as DateStringValue),
+  props.__days
+    ? props.__days
+    : Array.from({ length: month.value.daysInMonth() }, (_, index) => month.value.date(index + 1))
+        .filter(
+          (day) => props.withWeekendDays || !props.weekendDays!.includes(day.day() as DayOfWeek),
+        )
+        .map((day) => day.format('YYYY-MM-DD') as DateStringValue),
 )
 
 const ordered = computed(() => getOrderedResources(props.resources, props.groups))
@@ -219,8 +233,12 @@ const hasGroups = computed(() => ordered.value.groupRanges.length > 0)
 const expandedEvents = computed(() =>
   expandRecurringEvents({
     events: props.events,
-    rangeStart: month.value.toDate(),
-    rangeEnd: month.value.endOf('month').toDate(),
+    rangeStart: dayjs(props.__range?.start ?? month.value)
+      .startOf('day')
+      .toDate(),
+    rangeEnd: dayjs(props.__range?.end ?? month.value.endOf('month'))
+      .endOf('day')
+      .toDate(),
     expansionLimit: props.recurrenceExpansionLimit!,
   }),
 )
@@ -786,13 +804,15 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
     <template v-if="props.withHeader">
       <slot name="header" :month="monthString">
         <ScheduleHeaderBase
-          view="month"
-          :navigation-handlers="{
-            previous: () => month.subtract(1, 'month').format('YYYY-MM-DD'),
-            next: () => month.add(1, 'month').format('YYYY-MM-DD'),
-            today: () => dayjs().format('YYYY-MM-DD'),
-          }"
-          :control="headerControl"
+          :view="props.__header?.view ?? 'month'"
+          :navigation-handlers="
+            props.__header?.navigationHandlers ?? {
+              previous: () => month.subtract(1, 'month').format('YYYY-MM-DD'),
+              next: () => month.add(1, 'month').format('YYYY-MM-DD'),
+              today: () => dayjs().format('YYYY-MM-DD'),
+            }
+          "
+          :control="props.__header?.control ?? headerControl"
           :labels="props.labels"
           :previous-control-props="props.previousControlProps"
           :next-control-props="props.nextControlProps"
@@ -839,7 +859,8 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
                     props.weekendDays!.includes(dayjs(day).day() as DayOfWeek) || undefined
                   "
                   :data-today="
-                    (props.highlightToday && dayjs(day).isSame(dayjs(), 'day')) || undefined
+                    (props.highlightToday && dayjs(day).isSame(dayjs(props.__today), 'day')) ||
+                    undefined
                   "
                 >
                   <span v-bind="staticStyles('resourcesMonthViewDayLabelWeekday')">
@@ -851,7 +872,10 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
                       })
                     }}
                   </span>
-                  <span v-bind="staticStyles('resourcesMonthViewDayLabelNumber')">
+                  <span
+                    v-if="!props.__singleDayLabel"
+                    v-bind="staticStyles('resourcesMonthViewDayLabelNumber')"
+                  >
                     {{ dayjs(day).date() }}
                   </span>
                 </div>

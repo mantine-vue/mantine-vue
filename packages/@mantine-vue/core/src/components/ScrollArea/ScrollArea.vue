@@ -213,9 +213,9 @@ function handleScroll(event: Event) {
   emit('scroll-position-change', { x: node.scrollLeft, y: node.scrollTop })
 
   // Sub-pixel tolerance: fractional layout sizes keep the exact equality from holding.
-  const isAtBottom = node.scrollTop - (node.scrollHeight - node.clientHeight) >= -0.8
+  const isAtBottom = node.scrollTop - (node.scrollHeight - node.clientHeight) >= -1
   const isAtTop = node.scrollTop === 0
-  const isAtRight = node.scrollLeft - (node.scrollWidth - node.clientWidth) >= -0.8
+  const isAtRight = node.scrollLeft - (node.scrollWidth - node.clientWidth) >= -1
   const isAtLeft = node.scrollLeft === 0
 
   if (node.scrollLeft !== prevScrollLeft.value) setScrolling('x')

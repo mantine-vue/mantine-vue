@@ -138,9 +138,33 @@ describe('@mantine-vue/core Select', () => {
     await wrapper.find('input:not([type="hidden"])').trigger('click')
     expect(wrapper.find('.mantine-Select-dropdown').attributes('data-hidden')).toBe('true')
   })
+
+  it('does not open the dropdown when readOnly is set', async () => {
+    const onDropdownOpen = vi.fn()
+    const wrapper = render(Select, {
+      data: ['One'],
+      searchable: true,
+      readOnly: true,
+      openOnFocus: true,
+      onDropdownOpen,
+    })
+    const input = wrapper.find('input:not([type="hidden"])')
+    await input.trigger('focus')
+    await input.trigger('click')
+    expect(onDropdownOpen).not.toHaveBeenCalled()
+  })
 })
 
 describe('@mantine-vue/core Autocomplete', () => {
+  it('does not open the dropdown when readOnly is set', async () => {
+    const onDropdownOpen = vi.fn()
+    const wrapper = render(Autocomplete, { data: ['One'], readOnly: true, onDropdownOpen })
+    const input = wrapper.find('input')
+    await input.trigger('focus')
+    await input.trigger('click')
+    expect(onDropdownOpen).not.toHaveBeenCalled()
+  })
+
   it('supports free text and emits value changes', async () => {
     const onChange = vi.fn()
     const wrapper = render(Autocomplete, { data: ['Apple', 'Banana'], onChange })

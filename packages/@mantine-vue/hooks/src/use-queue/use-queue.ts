@@ -1,11 +1,11 @@
-import { readonly, ref, type Ref } from 'vue'
+import { computed, readonly, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface UseQueueOptions<T> {
   /** Initial values to be added to the queue */
   initialValues?: T[]
 
-  /** Maximum number of items in the state */
-  limit: number
+  /** Maximum number of items in the state, items are redistributed when it changes */
+  limit: MaybeRefOrGetter<number>
 }
 
 export interface UseQueueReturnValue<T> {
@@ -29,23 +29,20 @@ export function useQueue<T>({
   initialValues = [],
   limit,
 }: UseQueueOptions<T>): UseQueueReturnValue<T> {
-  const stateRef = ref<T[]>(initialValues.slice(0, limit)) as Ref<T[]>
-  const queueRef = ref<T[]>(initialValues.slice(limit)) as Ref<T[]>
+  const items = ref<T[]>([...initialValues]) as Ref<T[]>
+  const stateRef = computed(() => items.value.slice(0, toValue(limit)))
+  const queueRef = computed(() => items.value.slice(toValue(limit)))
 
-  const add = (...items: T[]) => {
-    const results = [...stateRef.value, ...queueRef.value, ...items]
-    stateRef.value = results.slice(0, limit)
-    queueRef.value = results.slice(limit)
+  const add = (...newItems: T[]) => {
+    items.value = [...items.value, ...newItems]
   }
 
   const update = (fn: (state: T[]) => T[]) => {
-    const results = fn([...stateRef.value, ...queueRef.value])
-    stateRef.value = results.slice(0, limit)
-    queueRef.value = results.slice(limit)
+    items.value = [...fn([...items.value])]
   }
 
   const cleanQueue = () => {
-    queueRef.value = []
+    items.value = items.value.slice(0, toValue(limit))
   }
 
   return {

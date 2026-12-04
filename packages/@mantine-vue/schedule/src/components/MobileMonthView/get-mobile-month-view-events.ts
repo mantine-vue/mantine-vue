@@ -42,9 +42,16 @@ function groupEventByDate(event: ScheduleEventData, groupedEvents: GroupedEvents
 interface GetMobileMonthViewEventsInput {
   date: AnyDateValue
   events: ScheduleEventData[] | undefined
+  rangeStart?: AnyDateValue
+  rangeEnd?: AnyDateValue
 }
 
-export function getMobileMonthViewEvents({ date, events }: GetMobileMonthViewEventsInput) {
+export function getMobileMonthViewEvents({
+  date,
+  events,
+  rangeStart,
+  rangeEnd,
+}: GetMobileMonthViewEventsInput) {
   const groupedEvents: GroupedEvents = {}
 
   if (events === undefined) {
@@ -52,19 +59,19 @@ export function getMobileMonthViewEvents({ date, events }: GetMobileMonthViewEve
   }
 
   const ids = new Set<string | number>()
-  const monthStart = dayjs(date).startOf('month')
-  const monthEnd = dayjs(date).endOf('month')
+  const firstDay = rangeStart ? dayjs(rangeStart).startOf('day') : dayjs(date).startOf('month')
+  const lastDay = rangeEnd ? dayjs(rangeEnd).endOf('day') : dayjs(date).endOf('month')
 
   for (const event of events) {
     if (event.display === 'background') {
       continue
     }
 
-    const overlapsMonth =
-      !getEventEndDay(event).isBefore(monthStart, 'day') &&
-      !dayjs(event.start).isAfter(monthEnd, 'day')
+    const overlapsRange =
+      !getEventEndDay(event).isBefore(firstDay, 'day') &&
+      !dayjs(event.start).isAfter(lastDay, 'day')
 
-    if (overlapsMonth) {
+    if (overlapsRange) {
       groupEventByDate(validateEvent(event), groupedEvents)
 
       if (!ids.has(event.id)) {

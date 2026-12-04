@@ -1,7 +1,11 @@
-import { onBeforeUnmount, readonly, ref, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, readonly, ref, type Ref } from 'vue'
 import { useWindowEvent } from '../use-window-event/use-window-event'
 
 export type ScrollDirection = 'up' | 'down' | 'unknown'
+
+function getScrollTop() {
+  return window.scrollY || document.documentElement.scrollTop
+}
 
 export function useScrollDirection(): Readonly<Ref<ScrollDirection>> {
   const scrollDirection = ref<ScrollDirection>('unknown')
@@ -10,13 +14,16 @@ export function useScrollDirection(): Readonly<Ref<ScrollDirection>> {
   let resizeTimer: number | undefined
 
   const handleScroll = () => {
-    if (isResizing) {
+    const currentScrollTop = getScrollTop()
+    const previousScrollTop = lastScrollTop
+    lastScrollTop = currentScrollTop
+
+    // Horizontal scrolling and scroll events caused by resizing do not change the direction.
+    if (isResizing || currentScrollTop === previousScrollTop) {
       return
     }
 
-    const currentScrollTop = window.scrollY || document.documentElement.scrollTop
-    scrollDirection.value = currentScrollTop < lastScrollTop ? 'up' : 'down'
-    lastScrollTop = currentScrollTop
+    scrollDirection.value = currentScrollTop < previousScrollTop ? 'up' : 'down'
   }
 
   const handleResize = () => {
@@ -26,6 +33,10 @@ export function useScrollDirection(): Readonly<Ref<ScrollDirection>> {
       isResizing = false
     }, 300)
   }
+
+  onMounted(() => {
+    lastScrollTop = getScrollTop()
+  })
 
   useWindowEvent('scroll', handleScroll)
   useWindowEvent('resize', handleResize)

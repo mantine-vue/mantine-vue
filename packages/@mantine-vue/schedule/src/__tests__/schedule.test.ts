@@ -245,7 +245,8 @@ describe('@mantine-vue/schedule', () => {
       endTime: '11:00:00',
       intervalMinutes: 60,
     })
-    const weekday = (date: string) => wrapper.get(`button[aria-label="Weekday ${date}"]`).element
+    const weekday = (date: string) =>
+      wrapper.get(`button[data-weekday-index="${Number(date.slice(-2)) - 13}"]`).element
     const allDay = (date: string) => wrapper.get(`button[aria-label="All day ${date}"]`).element
     const slot = (date: string, start: string, end: string) =>
       wrapper.get(`button[aria-label="Time slot ${date} ${start} - ${end}"]`).element
@@ -266,15 +267,27 @@ describe('@mantine-vue/schedule', () => {
   })
 
   it.each([
-    ['WeekView', WeekView, 'Weekday 2026-07-13', 'Weekday 2026-07-14', 'Weekday 2026-07-15'],
-    ['MonthView', MonthView, 'July 13, 2026', 'July 14, 2026', 'July 15, 2026'],
+    [
+      'WeekView',
+      WeekView,
+      'data-weekday-index="0"',
+      'data-weekday-index="1"',
+      'data-weekday-index="2"',
+    ],
+    [
+      'MonthView',
+      MonthView,
+      'aria-label="July 13, 2026"',
+      'aria-label="July 14, 2026"',
+      'aria-label="July 15, 2026"',
+    ],
   ] as const)('marks configured weekend days in %s', (_name, component, first, second, regular) => {
     const wrapper = mountWithProvider(component, {
       date: '2026-07-15',
       weekendDays: [1, 2],
     })
-    const getDay = (label: string) => {
-      const button = wrapper.get(`button[aria-label="${label}"]`).element
+    const getDay = (selector: string) => {
+      const button = wrapper.get(`button[${selector}]`).element
       return component === MonthView ? button.parentElement! : button
     }
 
@@ -517,6 +530,14 @@ describe('@mantine-vue/schedule', () => {
     expect(eventButton.attributes('style')).toContain('top: 0px')
   })
 
+  it('labels WeekView weekday buttons by their visible text', () => {
+    const wrapper = mountWithProvider(WeekView, { date: '2026-07-15' })
+    const weekday = wrapper.get('button[data-weekday-index="0"]')
+
+    expect(weekday.attributes('aria-label')).toBeUndefined()
+    expect(weekday.text()).toContain('13')
+  })
+
   it('keeps the week header, all-day row, and timed grid in one scroll viewport', () => {
     const wrapper = mountWithProvider(WeekView, {
       date: '2026-07-15',
@@ -524,7 +545,7 @@ describe('@mantine-vue/schedule', () => {
       endTime: '11:00:00',
     })
     const viewport = wrapper
-      .get('button[aria-label="Weekday 2026-07-13"]')
+      .get('button[data-weekday-index="0"]')
       .element.closest('.mantine-ScrollArea-viewport')
 
     expect(viewport).not.toBeNull()
@@ -935,6 +956,38 @@ describe('@mantine-vue/schedule', () => {
 
     expect(wrapper.findAllComponents(CurrentTimeIndicator)).toHaveLength(1)
     expect(wrapper.findComponent(CurrentTimeIndicator).find('div').exists()).toBe(true)
+  })
+
+  it('shows event indicators on visible outside days in MobileMonthView', () => {
+    const wrapper = mountWithProvider(MobileMonthView, {
+      date: '2025-10-01',
+      withOutsideDays: true,
+      events: [
+        {
+          id: 'outside',
+          title: 'Outside event',
+          start: '2025-11-01 10:00:00',
+          end: '2025-11-01 11:00:00',
+          color: 'red',
+        },
+        {
+          id: 'recurring-outside',
+          title: 'Recurring outside event',
+          start: '2025-10-30 10:00:00',
+          end: '2025-10-30 11:00:00',
+          color: 'blue',
+          recurrence: { rrule: 'FREQ=DAILY;COUNT=3' },
+        },
+      ],
+    })
+
+    const indicators = (label: string) =>
+      wrapper
+        .get(`button[aria-label="${label}"]`)
+        .findAll('.mantine-MobileMonthView-mobileMonthViewDayIndicator')
+
+    expect(indicators('November 1, 2025')).toHaveLength(2)
+    expect(indicators('October 31, 2025')).toHaveLength(1)
   })
 
   it('shows events for the initially selected mobile month date', () => {

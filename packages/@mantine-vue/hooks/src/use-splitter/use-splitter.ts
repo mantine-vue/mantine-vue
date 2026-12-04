@@ -76,19 +76,22 @@ export interface UseSplitterReturnValue {
   collapsed: Ref<boolean[]>
   /** Index of handle being dragged, or -1 */
   activeHandle: Ref<number>
-  /** Get props to spread on each resize handle */
-  getHandleProps: (input: { index: number }) => {
+  /** Get props to spread on each resize handle, optionally disabling its pointer and keyboard interactions */
+  getHandleProps: (input: { index: number; disabled?: boolean }) => {
     ref: (node: Element | ComponentPublicInstance | null) => void
     role: 'separator'
     'aria-orientation': 'horizontal' | 'vertical'
     'aria-valuenow': number
     'aria-valuemin': number
     'aria-valuemax': number
+    'aria-disabled': boolean | undefined
     tabIndex: number
     onKeyDown: (event: KeyboardEvent) => void
     onDoubleClick: (event: MouseEvent) => void
     'data-active': boolean | undefined
     'data-orientation': 'horizontal' | 'vertical'
+    'data-index': number
+    'data-disabled': boolean | undefined
   }
   /** Programmatically set sizes */
   setSizes: (sizes: number[]) => void
@@ -517,15 +520,39 @@ export function useSplitter<T extends HTMLElement = any>(
   }
 
   const handleRefCallbacks = new Map<
-    number,
+    string,
     (node: Element | ComponentPublicInstance | null) => void
   >()
   const handleElementControllers = new Map<number, AbortController>()
 
+  const stopDragging = () => {
+    const s = internalState
+    if (!s.isDragging) {
+      return
+    }
+
+    cancelAnimationFrame(frame)
+    s.isDragging = false
+    const finishedHandle = s.handleIndex
+    s.handleIndex = -1
+
+    activeHandle.value = -1
+    document.body.style.userSelect = ''
+    document.body.style.webkitUserSelect = ''
+    document.body.style.cursor = ''
+
+    documentController?.abort()
+    documentController = null
+
+    onResizeEnd?.(finishedHandle, [...currentSizes.value])
+  }
+
   const getHandleRefCallback = (
     handleIndex: number,
+    disabled: boolean,
   ): ((node: Element | ComponentPublicInstance | null) => void) => {
-    const cached = handleRefCallbacks.get(handleIndex)
+    const key = `${handleIndex}-${disabled}`
+    const cached = handleRefCallbacks.get(key)
     if (cached) {
       return cached
     }
@@ -540,6 +567,9 @@ export function useSplitter<T extends HTMLElement = any>(
       const node = rawNode instanceof HTMLElement ? rawNode : null
 
       if (!node) {
+        if (internalState.handleIndex === handleIndex) {
+          stopDragging()
+        }
         return
       }
 
@@ -548,7 +578,7 @@ export function useSplitter<T extends HTMLElement = any>(
 
       const flushResize = (pointerEvent: PointerEvent) => {
         const s = internalState
-        if (!s.containerSize) {
+        if (!s.containerSize || disabled || enabled === false) {
           return
         }
         const isHorizontal = orientation === 'horizontal'
@@ -596,24 +626,11 @@ export function useSplitter<T extends HTMLElement = any>(
 
         cancelAnimationFrame(frame)
         flushResize(event)
-
-        s.isDragging = false
-        const finishedHandle = s.handleIndex
-        s.handleIndex = -1
-
-        activeHandle.value = -1
-        document.body.style.userSelect = ''
-        document.body.style.webkitUserSelect = ''
-        document.body.style.cursor = ''
-
-        documentController?.abort()
-        documentController = null
-
-        onResizeEnd?.(finishedHandle, [...currentSizes.value])
+        stopDragging()
       }
 
       const onPointerDown = (event: PointerEvent) => {
-        if (enabled === false) {
+        if (disabled || enabled === false) {
           return
         }
         if (event.button !== 0) {
@@ -656,27 +673,29 @@ export function useSplitter<T extends HTMLElement = any>(
       node.addEventListener('pointerdown', onPointerDown, { signal: elementController.signal })
     }
 
-    handleRefCallbacks.set(handleIndex, callback)
+    handleRefCallbacks.set(key, callback)
     return callback
   }
 
-  const getHandleProps = (input: { index: number }) => {
+  const getHandleProps = (input: { index: number; disabled?: boolean }) => {
     const { index } = input
+    const disabled = !enabled || !!input.disabled
     const orient = orientation
     const beforeSize = currentSizes.value[index] ?? 0
     const beforePanel = panels[index]
     const afterPanel = panels[index + 1]
 
     return {
-      ref: getHandleRefCallback(index),
+      ref: getHandleRefCallback(index, disabled),
       role: 'separator' as const,
       'aria-orientation': orient,
       'aria-valuenow': Math.round(beforeSize),
       'aria-valuemin': Math.round(getMin(beforePanel)),
       'aria-valuemax': Math.round(getMax(beforePanel)),
-      tabIndex: 0,
+      'aria-disabled': disabled || undefined,
+      tabIndex: disabled ? -1 : 0,
       onKeyDown: (event: KeyboardEvent) => {
-        if (!enabled) {
+        if (disabled) {
           return
         }
 
@@ -762,13 +781,15 @@ export function useSplitter<T extends HTMLElement = any>(
         }
       },
       onDoubleClick: () => {
-        if (!enabled || !resetOnDoubleClick) {
+        if (disabled || !resetOnDoubleClick) {
           return
         }
         reset(index)
       },
       'data-active': activeHandle.value === index || undefined,
       'data-orientation': orient,
+      'data-index': index,
+      'data-disabled': disabled || undefined,
     }
   }
 

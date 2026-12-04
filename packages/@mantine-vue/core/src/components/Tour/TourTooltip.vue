@@ -16,7 +16,7 @@ const floating = ref<HTMLElement | null>(null)
 const target = computed(() => props.targetElement ?? null)
 const { floatingStyles } = useFloating(target, floating, {
   placement: computed(() => getFloatingPosition(dir.value, props.position)),
-  middleware: [offset(12), flip(), shift({ padding: 8 })],
+  middleware: [offset(12), flip(), shift({ padding: 8, crossAxis: true })],
   whileElementsMounted: autoUpdate,
 })
 const trapActive = computed(() => props.mounted && ctx.withOverlay && !ctx.withOverlayInteraction)

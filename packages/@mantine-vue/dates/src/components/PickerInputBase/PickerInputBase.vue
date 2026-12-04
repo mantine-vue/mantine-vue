@@ -79,6 +79,13 @@ function open() {
     emit('dropdown-open')
   }
 }
+
+watch(
+  () => props.disabled,
+  (disabled) => {
+    if (disabled && opened.value) close()
+  },
+)
 function updateOpened(value: boolean) {
   if (value) open()
   else close()
@@ -116,7 +123,7 @@ function clear(event: MouseEvent) {
         ><CloseButton :size="props.size" @mousedown.stop @click="clear"
       /></template>
     </InputBase>
-    <Modal :opened="opened" :title="props.label" size="auto" @close="close"
+    <Modal v-if="!props.disabled" :opened="opened" :title="props.label" size="auto" @close="close"
       ><slot :close="close" :open="open" :opened="opened"
     /></Modal>
   </Box>
@@ -126,6 +133,7 @@ function clear(event: MouseEvent) {
     position="bottom-start"
     trap-focus
     :return-focus="false"
+    :disabled="props.disabled"
     @update:opened="updateOpened"
   >
     <Popover.Target>

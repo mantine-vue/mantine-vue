@@ -109,6 +109,22 @@ describe('@mantine-vue/core ScrollArea', () => {
     expect(onRightReached).toHaveBeenCalledTimes(1)
   })
 
+  it('calls onBottomReached when the viewport height is fractional', async () => {
+    const onBottomReached = vi.fn()
+    const wrapper = withProvider({ onBottomReached }, () =>
+      h('div', { style: { height: '500px' } }, 'Content'),
+    )
+    const viewport = wrapper.find('.mantine-ScrollArea-viewport').element as HTMLDivElement
+
+    Object.defineProperty(viewport, 'scrollTop', { value: 399, configurable: true })
+    Object.defineProperty(viewport, 'scrollHeight', { value: 500, configurable: true })
+    Object.defineProperty(viewport, 'clientHeight', { value: 100.2, configurable: true })
+
+    await wrapper.find('.mantine-ScrollArea-viewport').trigger('scroll')
+
+    expect(onBottomReached).toHaveBeenCalledTimes(1)
+  })
+
   it('scrolls to startScrollPosition on mount', async () => {
     const scrollTo = vi.fn()
     const original = Element.prototype.scrollTo

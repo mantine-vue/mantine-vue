@@ -488,8 +488,10 @@ watch(
   },
 )
 
-const overlayDuration = computed(() => props.transitionProps?.duration || 250)
-const overlayExitDuration = computed(() => props.transitionProps?.exitDuration || 250)
+const overlayDuration = computed(() => props.transitionProps?.duration ?? 250)
+const overlayExitDuration = computed(
+  () => props.transitionProps?.exitDuration ?? props.transitionProps?.duration ?? 250,
+)
 
 const overlayBindings = (transitionStyle: any) => ({
   ...props.overlayProps,

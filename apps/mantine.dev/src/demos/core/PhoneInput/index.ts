@@ -5,6 +5,8 @@ import LoadingDemo from './PhoneInput.demo.loading.vue'
 import loadingCode from './PhoneInput.demo.loading.vue?raw'
 import ControlledDemo from './PhoneInput.demo.controlled.vue'
 import controlledCode from './PhoneInput.demo.controlled.vue?raw'
+import ExtensionDemo from './PhoneInput.demo.extension.vue'
+import extensionCode from './PhoneInput.demo.extension.vue?raw'
 import PreferredCountriesDemo from './PhoneInput.demo.preferredCountries.vue'
 import preferredCountriesCode from './PhoneInput.demo.preferredCountries.vue?raw'
 import OnlyCountriesDemo from './PhoneInput.demo.onlyCountries.vue'
@@ -34,6 +36,7 @@ export const PhoneInputDemos = {
   usage: createVueDemo(UsageDemo, usageCode, { maxWidth: 340, withPadding: true }),
   loading: createVueDemo(LoadingDemo, loadingCode, { maxWidth: 340, withPadding: true }),
   controlled: createVueDemo(ControlledDemo, controlledCode, { maxWidth: 340, withPadding: true }),
+  extension: createVueDemo(ExtensionDemo, extensionCode, { maxWidth: 340, withPadding: true }),
   preferredCountries: createVueDemo(PreferredCountriesDemo, preferredCountriesCode, {
     maxWidth: 340,
     withPadding: true,

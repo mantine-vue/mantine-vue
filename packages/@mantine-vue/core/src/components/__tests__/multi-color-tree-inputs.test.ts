@@ -81,6 +81,50 @@ describe('@mantine-vue/core multi-value inputs', () => {
     expect(wrapper.findAll('[data-combobox-option]')).toHaveLength(2)
   })
 
+  it('does not open MultiSelect, TagsInput or TreeSelect dropdowns when readOnly is set', async () => {
+    for (const component of [MultiSelect, TagsInput, TreeSelect]) {
+      const onDropdownOpen = vi.fn()
+      const wrapper = render(component, {
+        data: component === TreeSelect ? [{ value: 'a', label: 'A' }] : ['A'],
+        readOnly: true,
+        searchable: true,
+        onDropdownOpen,
+      })
+      const input = wrapper.find('input:not([type="hidden"])')
+      await input.trigger('focus')
+      await input.trigger('click')
+      await input.trigger('keydown', { key: ' ' })
+      expect(onDropdownOpen).not.toHaveBeenCalled()
+    }
+  })
+
+  it('does not remove a MultiSelect value with a disabled option on Backspace', async () => {
+    const onChange = vi.fn()
+    const wrapper = render(MultiSelect, {
+      data: [
+        { value: 'vue', label: 'Vue' },
+        { value: 'react', label: 'React', disabled: true },
+      ],
+      defaultValue: ['vue', 'react'],
+      onChange,
+    })
+    await wrapper.find('input:not([type="hidden"])').trigger('keydown', { key: 'Backspace' })
+    expect(onChange).not.toHaveBeenCalled()
+    expect((wrapper.find('input[type="hidden"]').element as HTMLInputElement).value).toBe(
+      'vue,react',
+    )
+  })
+
+  it('treats TagsInput splitChars literally', async () => {
+    const onChange = vi.fn()
+    const wrapper = render(TagsInput, { splitChars: ['a-z'], onChange })
+    const input = wrapper.find('input:not([type="hidden"])')
+    ;(input.element as HTMLInputElement).focus()
+    await input.setValue('first a-z second')
+    await input.trigger('keydown', { key: 'Enter' })
+    expect(onChange).toHaveBeenLastCalledWith(['first', 'second'])
+  })
+
   it('creates tags, prevents duplicates, and honors maxTags', async () => {
     const onDuplicate = vi.fn()
     const onMaxTags = vi.fn()
@@ -147,6 +191,20 @@ describe('@mantine-vue/core ColorInput and TreeSelect', () => {
     await input.trigger('blur')
     expect((input.element as HTMLInputElement).value).toBe('#ff0000')
     expect(wrapper.text()).toContain('Color')
+  })
+
+  it('does not open the ColorInput dropdown when disabled', async () => {
+    const onChange = vi.fn()
+    const wrapper = render(ColorInput, {
+      disabled: true,
+      swatches: ['#ff0000'],
+      withPicker: false,
+      onChange,
+    })
+    await wrapper.find('input').trigger('focus')
+    await wrapper.find('input').trigger('click')
+    expect(wrapper.find('.mantine-ColorPicker-swatch').exists()).toBe(false)
+    expect(onChange).not.toHaveBeenCalled()
   })
 
   it('renders Mantine eye dropper action icon and picks color', async () => {
