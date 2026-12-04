@@ -4,6 +4,7 @@ import { cssSize, resolveScheduleRadius } from '../shared'
 import type { ResourcesWeekViewOwnProps } from './ResourcesWeekView.types'
 
 const defaultProps = {
+  layout: 'time',
   startTime: '00:00:00',
   endTime: '23:59:59',
   intervalMinutes: 60,
@@ -29,10 +30,11 @@ const defaultProps = {
 const RESOURCE_VIEWS = ['day', 'week', 'month'] as const
 
 const varsResolver = createVarsResolver<any>(
-  (_theme, { radius, slotWidth, rowHeight, groupLabelWidth }) => ({
+  (_theme, { radius, slotWidth, dayWidth, rowHeight, groupLabelWidth, layout }) => ({
     resourcesWeekView: {
       '--resources-week-view-radius': resolveScheduleRadius(radius),
       '--resources-week-view-slot-width': cssSize(slotWidth),
+      '--resources-week-view-day-width': cssSize(dayWidth ?? (layout === 'days' ? 120 : undefined)),
       '--resources-week-view-row-height': cssSize(rowHeight),
       '--resources-week-view-group-label-width': cssSize(groupLabelWidth),
       '--resources-week-view-business-hours-bg': undefined,
@@ -101,6 +103,11 @@ import { useSlotDragSelect } from '../use-slot-drag-select'
 import { getWeekLabel } from '../WeekView/get-week-label/get-week-label'
 import { getResourcesWeekViewEvents } from './get-resources-week-view-events/get-resources-week-view-events'
 import type { ResourcesWeekViewEmits, ResourcesWeekViewSlots } from './ResourcesWeekView.types'
+import ResourcesMonthView from '../ResourcesMonthView/ResourcesMonthView.vue'
+import {
+  getResourcesWeekDayGridSelector,
+  resourcesWeekDayGridClasses,
+} from './resources-week-day-grid-classes'
 import classes from './ResourcesWeekView.module.css'
 
 defineOptions({
@@ -109,6 +116,9 @@ defineOptions({
 })
 
 const rawProps = withDefaults(defineProps<ResourcesWeekViewOwnProps>(), {
+  layout: undefined,
+  dayWidth: undefined,
+  startScrollDate: undefined,
   groups: undefined,
   startTime: undefined,
   endTime: undefined,
@@ -294,6 +304,63 @@ const headerLabel = computed(
     }),
 )
 
+/**
+ * `layout="days"` renders the `ResourcesMonthView` day-cell grid for the days of this week,
+ * with the month selectors mapped to the `ResourcesWeekView` Styles API names.
+ */
+const dayGridGetStyles = useStyles({
+  name: 'ResourcesWeekView',
+  props,
+  classes: resourcesWeekDayGridClasses,
+  get className() {
+    return attrs.class
+  },
+  get style() {
+    return attrs.style as any
+  },
+  classNames: props.classNames as any,
+  styles: props.styles as any,
+  unstyled: props.unstyled,
+  vars: props.vars as any,
+  varsResolver,
+  rootSelector: 'resourcesWeekView',
+})
+
+const monthViewPropNames = Object.keys((ResourcesMonthView as any).props ?? {})
+
+const dayGridProps = computed<Record<string, any>>(() => {
+  const forwarded: Record<string, any> = {}
+  monthViewPropNames.forEach((name) => {
+    if (!name.startsWith('__') && name !== 'dayWidth' && (props as any)[name] !== undefined) {
+      forwarded[name] = (props as any)[name]
+    }
+  })
+
+  const fullWeek = getWeekDays({ week: props.date, firstDayOfWeek: props.firstDayOfWeek })
+
+  return {
+    ...forwarded,
+    __days: weekdays.value,
+    __range: { start: fullWeek[0], end: fullWeek[6] },
+    __today: now.value.format('YYYY-MM-DD'),
+    __singleDayLabel: true,
+    __header: {
+      view: 'week' as const,
+      navigationHandlers: createHeaderNavigation(props.date, 'week'),
+      control: { miw: 180, title: headerLabel.value },
+    },
+    __getStyles: (selector: string, options?: any) =>
+      dayGridGetStyles(getResourcesWeekDayGridSelector(selector) as any, options),
+  }
+})
+
+/** Slots shared by both layouts, forwarded unchanged to the day-cell grid. */
+const dayGridSlotNames = computed(() =>
+  Object.keys(slots).filter((name) => !['header', 'dayLabel'].includes(name)),
+)
+const renderForwardedSlot = (name: string, slotProps: unknown) =>
+  (slots as Record<string, ((payload: unknown) => unknown) | undefined>)[name]?.(slotProps)
+
 const businessHoursStates = computed(() =>
   weekdays.value.map((day) =>
     intervals.value.map((interval) =>
@@ -344,7 +411,7 @@ const resize = useHorizontalEventResize({
 })
 
 onMounted(async () => {
-  if (!props.startScrollDateTime) {
+  if (props.layout === 'days' || !props.startScrollDateTime) {
     return
   }
 
@@ -831,8 +898,38 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
 </script>
 
 <template>
+  <ResourcesMonthView
+    v-if="props.layout === 'days'"
+    v-bind="{ ...attrs, ...dayGridProps }"
+    :date="props.date"
+    :resources="props.resources"
+    data-layout="days"
+    @date-change="(value: DateStringValue) => emit('dateChange', value)"
+    @view-change="(value: ScheduleViewLevel) => emit('viewChange', value)"
+    @day-click="(data: any) => emit('dayClick', data)"
+    @event-click="(event: any, nativeEvent: MouseEvent) => emit('eventClick', event, nativeEvent)"
+    @event-drop="(data: any) => emit('eventDrop', data)"
+    @event-drag-start="(event: any) => emit('eventDragStart', event)"
+    @event-drag-end="() => emit('eventDragEnd')"
+    @slot-drag-end="(data: any) => emit('slotDragEnd', data)"
+    @external-event-drop="(data: any) => emit('externalEventDrop', data)"
+    @event-resize="(data: any) => emit('eventResize', data)"
+    @event-placement-rejected="(data: any) => emit('eventPlacementRejected', data)"
+  >
+    <template v-if="slots.header" #header>
+      <slot name="header" :week-start="weekStart" :week-end="weekEnd" :label="headerLabel" />
+    </template>
+    <template v-if="slots.dayLabel" #dayLabel="{ date, weekday }">
+      <slot name="dayLabel" :date="date" :label="weekday" />
+    </template>
+    <template v-for="name in dayGridSlotNames" :key="name" #[name]="slotProps">
+      <component :is="() => renderForwardedSlot(name, slotProps)" />
+    </template>
+  </ResourcesMonthView>
   <Box
+    v-else
     v-bind="{ ...attrs, ...getStyles('resourcesWeekView') }"
+    data-layout="time"
     :root-ref="setRootElement"
     :data-resizing="resize.state.value ? true : undefined"
     :data-event-interaction="resize.state.value ? true : undefined"

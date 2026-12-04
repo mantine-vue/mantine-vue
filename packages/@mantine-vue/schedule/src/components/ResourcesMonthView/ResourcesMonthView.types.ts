@@ -12,6 +12,7 @@ import type {
 import type { ScheduleLabelsOverride } from '../../labels'
 import type {
   DateLabelFormat,
+  AnyDateValue,
   DateStringValue,
   DayOfWeek,
   ScheduleEventData,
@@ -25,6 +26,7 @@ import type {
   ScheduleResourceGroup,
   ScheduleViewLevel,
 } from '../../types'
+import type { ScheduleHeaderBaseProps } from '../ScheduleHeader/ScheduleHeaderBase.types'
 import type {
   MoreEventsEmits,
   MoreEventsProps,
@@ -127,7 +129,24 @@ export interface ResourcesMonthViewSlots extends EventSlots {
  * Props declared by `ResourcesMonthView` itself. See `ResourcesMonthViewProps` for the full
  * public type.
  */
-export interface ResourcesMonthViewOwnProps extends StylesApiProps<ResourcesMonthViewFactory> {
+/** Internal options used to render the month day-cell grid for another range, for example `ResourcesWeekView layout="days"`. */
+export interface ResourcesDayGridInternalProps {
+  /** @internal Days rendered as columns instead of the days of the month */
+  __days?: DateStringValue[]
+  /** @internal Range used to expand recurring events */
+  __range?: { start: AnyDateValue; end: AnyDateValue }
+  /** @internal Header configuration, replaces the month header */
+  __header?: Pick<ScheduleHeaderBaseProps, 'view' | 'navigationHandlers' | 'control'>
+  /** @internal Styles API resolver used instead of the `ResourcesMonthView` one */
+  __getStyles?: (selector: string, options?: any) => any
+  /** @internal Date used to highlight today */
+  __today?: AnyDateValue
+  /** @internal Renders only the weekday in day labels */
+  __singleDayLabel?: boolean
+}
+
+export interface ResourcesMonthViewOwnProps
+  extends StylesApiProps<ResourcesMonthViewFactory>, ResourcesDayGridInternalProps {
   /** Month displayed by the view. Any day inside the month works. */
   date: Date | DateStringValue
 

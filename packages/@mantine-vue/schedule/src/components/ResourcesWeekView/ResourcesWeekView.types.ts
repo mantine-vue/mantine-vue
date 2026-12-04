@@ -44,6 +44,7 @@ import type {
   ResourceTimeSlotClickData,
   ResourceViewDropData,
 } from '../ResourcesDayView/ResourcesDayView.types'
+import type { ResourcesMonthViewDayClickData } from '../ResourcesMonthView/ResourcesMonthView.types'
 import type { WeekLabelPayload } from '../WeekView/WeekView.types'
 
 export type ResourcesWeekViewOwnStylesNames =
@@ -55,6 +56,8 @@ export type ResourcesWeekViewOwnStylesNames =
   | 'resourcesWeekViewHeaderContent'
   | 'resourcesWeekViewDayLabelsRow'
   | 'resourcesWeekViewDayLabel'
+  | 'resourcesWeekViewDayLabelWeekday'
+  | 'resourcesWeekViewCell'
   | 'resourcesWeekViewTimeLabelsRow'
   | 'resourcesWeekViewTimeLabel'
   | 'resourcesWeekViewCorner'
@@ -87,6 +90,7 @@ export type ResourcesWeekViewCssVariables = {
   resourcesWeekView:
     | '--resources-week-view-radius'
     | '--resources-week-view-slot-width'
+    | '--resources-week-view-day-width'
     | '--resources-week-view-row-height'
     | '--resources-week-view-group-label-width'
     | '--resources-week-view-business-hours-bg'
@@ -155,6 +159,21 @@ export interface ResourcesWeekViewSlots extends EventSlots {
  * public type.
  */
 export interface ResourcesWeekViewOwnProps extends StylesApiProps<ResourcesWeekViewFactory> {
+  /**
+   * Event layout: time slots or one cell per day.
+   * @default 'time'
+   */
+  layout?: 'time' | 'days'
+
+  /**
+   * Width of each day column in `layout="days"`.
+   * @default 120px
+   */
+  dayWidth?: CSSProperties['width']
+
+  /** Date to scroll to on initial render in `layout="days"`, in `YYYY-MM-DD` format. */
+  startScrollDate?: string
+
   /** Week displayed by the view. Any day inside the week works. */
   date: Date | DateStringValue
 
@@ -348,7 +367,8 @@ export interface ResourcesWeekViewOwnProps extends StylesApiProps<ResourcesWeekV
   mode?: ScheduleMode
 
   /**
-   * If set, events can be resized by dragging their edges.
+   * If set, events can be resized by dragging their edges. In `layout="days"`, resizing snaps
+   * to whole days.
    * @default false
    */
   withEventResize?: boolean
@@ -374,7 +394,8 @@ export interface ResourcesWeekViewOwnProps extends StylesApiProps<ResourcesWeekV
   recurrenceExpansionLimit?: number
 
   /**
-   * Number of overlapping events shown per slot before the rest collapse into a "more" control.
+   * Maximum number of events visible per time slot or day cell before the "more" control shows.
+   * Minimum value is 1; the days layout also limits this value to 10.
    * @default 2
    */
   maxEventsPerTimeSlot?: number
@@ -423,6 +444,9 @@ export interface ResourcesWeekViewEmits {
   /** Emitted when the header view select picks another view level. */
   viewChange: [view: ScheduleViewLevel]
 
+  /** Emitted when a day cell is clicked in `layout="days"`. */
+  dayClick: [data: ResourcesMonthViewDayClickData]
+
   /** Emitted when an event is clicked. */
   eventClick: [event: ScheduleEventData, nativeEvent: MouseEvent]
 
@@ -435,7 +459,7 @@ export interface ResourcesWeekViewEmits {
   /** Emitted when a drag of an event ends. */
   eventDragEnd: []
 
-  /** Emitted when a time slot is clicked. */
+  /** Emitted when a time slot is clicked in `layout="time"`. */
   timeSlotClick: [data: ResourceTimeSlotClickData]
 
   /** Emitted when a slot range is selected by dragging. */

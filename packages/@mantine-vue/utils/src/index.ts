@@ -16,7 +16,13 @@ function isPlainObject(value: unknown): value is Record<string, any> {
   }
 
   const prototype = Object.getPrototypeOf(value)
-  return prototype === Object.prototype || prototype === null
+  return (
+    prototype === null ||
+    (Object.hasOwn(prototype, 'constructor') &&
+      typeof prototype.constructor === 'function' &&
+      Function.prototype.toString.call(prototype.constructor) ===
+        Function.prototype.toString.call(Object))
+  )
 }
 
 export function deepMerge<T extends Record<string, any>, U extends Record<string, any>>(
