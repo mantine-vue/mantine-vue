@@ -66,30 +66,38 @@ export function useFocusTrap(active: MaybeRefOrGetter<boolean> = true) {
   const isActive = () => toValue(active)
   const entry: FocusTrapEntry = { target: refTarget, isActive }
 
+  const timeouts = new Set<ReturnType<typeof setTimeout>>()
+
+  /** Focus is applied a tick later, and only if the node is still the connected trap target. */
+  const scheduleFocus = (node: HTMLElement) => {
+    const timeout = setTimeout(() => {
+      timeouts.delete(timeout)
+      if (refTarget.value === node && node.isConnected) {
+        focusNode(node)
+      }
+    })
+
+    timeouts.add(timeout)
+  }
+
+  const cancelPendingFocus = () => {
+    timeouts.forEach((timeout) => clearTimeout(timeout))
+    timeouts.clear()
+  }
+
   const setRef = (node: any) => {
     const element = getElement(node)
-
-    if (!isActive()) {
-      refTarget.value = element
-      return
-    }
-
-    if (element === null) {
-      refTarget.value = null
-      return
-    }
 
     if (refTarget.value === element) {
       return
     }
 
-    setTimeout(() => {
-      if (element.isConnected || element.getRootNode()) {
-        focusNode(element)
-      }
-    })
-
+    cancelPendingFocus()
     refTarget.value = element
+
+    if (element && isActive()) {
+      scheduleFocus(element)
+    }
   }
 
   const handleKeyDown = (event: KeyboardEvent) => {
@@ -115,15 +123,12 @@ export function useFocusTrap(active: MaybeRefOrGetter<boolean> = true) {
     document.addEventListener('keydown', handleKeyDown)
 
     if (isActive() && refTarget.value) {
-      setTimeout(() => {
-        if (refTarget.value) {
-          focusNode(refTarget.value)
-        }
-      })
+      scheduleFocus(refTarget.value)
     }
   })
 
   onBeforeUnmount(() => {
+    cancelPendingFocus()
     mountedTraps.delete(entry)
 
     if (typeof document !== 'undefined') {
@@ -134,12 +139,10 @@ export function useFocusTrap(active: MaybeRefOrGetter<boolean> = true) {
   watch(
     () => isActive(),
     (value) => {
+      cancelPendingFocus()
+
       if (value && refTarget.value) {
-        setTimeout(() => {
-          if (refTarget.value) {
-            focusNode(refTarget.value)
-          }
-        })
+        scheduleFocus(refTarget.value)
       }
     },
   )

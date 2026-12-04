@@ -90,4 +90,49 @@ describe('@mantine-vue/hooks/use-focus-trap', () => {
 
     wrapper.unmount()
   })
+
+  it('cancels stale initial focus when the trap target changes', async () => {
+    const first = createTrap('<button id="first"></button>')
+    const second = createTrap('<button id="second"></button>')
+    let setRef!: (node: any) => void
+
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          setRef = useFocusTrap(true)
+          return () => null
+        },
+      }),
+    )
+
+    setRef(first)
+    setRef(second)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(document.activeElement?.id).toBe('second')
+    wrapper.unmount()
+  })
+
+  it('does not focus a target that was removed before the scheduled focus', async () => {
+    const node = createTrap('<button id="removed"></button>')
+    const outside = createTrap('<button id="outside"></button>')
+    outside.querySelector<HTMLElement>('#outside')!.focus()
+    let setRef!: (node: any) => void
+
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          setRef = useFocusTrap(true)
+          return () => null
+        },
+      }),
+    )
+
+    setRef(node)
+    node.remove()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(document.activeElement?.id).toBe('outside')
+    wrapper.unmount()
+  })
 })
