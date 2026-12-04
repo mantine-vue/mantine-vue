@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { ref } from 'vue'
 import { useQueue } from './use-queue'
 
 describe('@mantine-vue/hooks/use-queue', () => {
@@ -49,5 +50,22 @@ describe('@mantine-vue/hooks/use-queue', () => {
     queue.cleanQueue()
     expect(queue.state.value).toStrictEqual([1, 2])
     expect(queue.queue.value).toStrictEqual([])
+  })
+
+  it('moves items between state and queue when the limit changes', () => {
+    const limit = ref(3)
+    const queue = useQueue({ initialValues: ['a', 'b', 'c', 'd'], limit })
+
+    limit.value = 1
+    expect(queue.state.value).toEqual(['a'])
+    expect(queue.queue.value).toEqual(['b', 'c', 'd'])
+
+    limit.value = 2
+    expect(queue.state.value).toEqual(['a', 'b'])
+    expect(queue.queue.value).toEqual(['c', 'd'])
+    queue.cleanQueue()
+    limit.value = 4
+    expect(queue.state.value).toEqual(['a', 'b'])
+    expect(queue.queue.value).toEqual([])
   })
 })
