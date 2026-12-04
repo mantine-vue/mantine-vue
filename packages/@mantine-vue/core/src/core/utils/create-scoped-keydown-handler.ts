@@ -78,13 +78,25 @@ export function createScopedKeydownHandler({
       const first = getNextIndex(-1, elements, false)
       event.stopPropagation()
       event.preventDefault()
-      if (!elements[first]?.disabled) elements[first]?.focus()
+      const firstElement = elements[first]
+      if (!firstElement?.disabled) {
+        firstElement?.focus()
+        if (activateOnFocus && firstElement?.getAttribute('aria-selected') !== 'true') {
+          firstElement?.click()
+        }
+      }
       return
     } else if (event.key === 'End') {
       const last = getPreviousIndex(elements.length, elements, false)
       event.stopPropagation()
       event.preventDefault()
-      if (!elements[last]?.disabled) elements[last]?.focus()
+      const lastElement = elements[last]
+      if (!lastElement?.disabled) {
+        lastElement?.focus()
+        if (activateOnFocus && lastElement?.getAttribute('aria-selected') !== 'true') {
+          lastElement?.click()
+        }
+      }
       return
     }
 

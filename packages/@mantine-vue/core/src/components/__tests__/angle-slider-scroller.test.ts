@@ -24,7 +24,8 @@ describe('@mantine-vue/core AngleSlider', () => {
   it('normalizes radial values by step', () => {
     expect(normalizeRadialValue(359, 1)).toBe(359)
     expect(normalizeRadialValue(360, 1)).toBe(0)
-    expect(normalizeRadialValue(11, 10)).toBe(20)
+    expect(normalizeRadialValue(11, 10)).toBe(10)
+    expect(normalizeRadialValue(16, 10)).toBe(20)
   })
 
   it('renders label, thumb and hidden input', () => {
