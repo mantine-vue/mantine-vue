@@ -117,4 +117,13 @@ describe('@mantine-vue/hooks/use-hot-key/parse-hotkey', () => {
       ),
     ).toBe(true)
   })
+
+  it('normalizes physical letter codes case-insensitively', () => {
+    expect(
+      getHotkeyMatcher('KeyA', true)(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA' })),
+    ).toBe(true)
+    expect(
+      getHotkeyMatcher('keya', true)(new KeyboardEvent('keydown', { key: 'a', code: 'KeyA' })),
+    ).toBe(true)
+  })
 })
