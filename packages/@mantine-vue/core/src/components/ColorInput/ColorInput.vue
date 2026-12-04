@@ -79,9 +79,12 @@ watch(
   },
 )
 
-/** Nothing to pick from: no picker and no swatches, or the input is read only. */
+/** Nothing to pick from: no picker and no swatches, or the input is disabled or read only. */
 const pickerDisabled = computed(
-  () => !!(attrs as any).readOnly || (!props.withPicker && !props.swatches?.length),
+  () =>
+    !!(attrs as any).disabled ||
+    !!(attrs as any).readOnly ||
+    (!props.withPicker && !props.swatches?.length),
 )
 
 async function useEyeDropper() {
