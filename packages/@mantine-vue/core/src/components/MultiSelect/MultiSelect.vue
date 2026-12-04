@@ -155,6 +155,7 @@ function remove(item: any) {
 
 const disabled = computed(() => !!(attrs as any).disabled)
 const readOnly = computed(() => !!(attrs as any).readOnly)
+const canInteract = computed(() => !readOnly.value && !disabled.value)
 
 const values = computed(() => current())
 
@@ -229,6 +230,10 @@ function onOptionSubmit(raw: string) {
 }
 
 function onInputClick() {
+  if (!canInteract.value) {
+    return
+  }
+
   // A searchable input only opens on click; a plain one toggles, so a second click closes.
   if (props.searchable) {
     combobox.openDropdown()
@@ -253,7 +258,7 @@ function onFieldInput(event: Event) {
 }
 
 function onFieldFocus(event: FocusEvent) {
-  if (props.openOnFocus && props.searchable) {
+  if (props.openOnFocus && props.searchable && canInteract.value) {
     combobox.openDropdown()
   }
 
@@ -269,7 +274,9 @@ function onFieldKeydown(event: KeyboardEvent) {
   // Without a search field there is nothing to type, so Space toggles the dropdown.
   if (event.key === ' ' && !props.searchable) {
     event.preventDefault()
-    combobox.toggleDropdown()
+    if (canInteract.value) {
+      combobox.toggleDropdown()
+    }
   }
 
   // Backspace on an empty search removes the last pill.
@@ -278,7 +285,8 @@ function onFieldKeydown(event: KeyboardEvent) {
     !search() &&
     values.value.length &&
     !event.isComposing &&
-    !readOnly.value
+    !readOnly.value &&
+    !lockup.value[String(values.value[values.value.length - 1])]?.disabled
   ) {
     remove(values.value[values.value.length - 1])
   }

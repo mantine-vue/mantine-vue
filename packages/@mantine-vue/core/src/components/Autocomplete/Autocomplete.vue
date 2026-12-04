@@ -102,6 +102,7 @@ function clear(event?: MouseEvent) {
 
 const disabled = computed(() => !!(attrs as any).disabled)
 const readOnly = computed(() => !!(attrs as any).readOnly)
+const canInteract = computed(() => !readOnly.value && !disabled.value)
 
 const showClear = computed(
   () => props.clearable && !!current() && !disabled.value && !readOnly.value,
@@ -144,7 +145,7 @@ function onInput(event: Event) {
 }
 
 function onFocus(event: FocusEvent) {
-  if (props.openOnFocus) {
+  if (props.openOnFocus && canInteract.value) {
     combobox.openDropdown()
   }
 
@@ -161,7 +162,9 @@ function onBlur(event: FocusEvent) {
 }
 
 function onClick(event: MouseEvent) {
-  combobox.openDropdown()
+  if (canInteract.value) {
+    combobox.openDropdown()
+  }
   ;(attrs as any).onClick?.(event)
 }
 
