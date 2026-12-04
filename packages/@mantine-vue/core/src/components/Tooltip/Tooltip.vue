@@ -54,17 +54,27 @@ function asElement(node: any): HTMLElement | null {
     : null
 }
 
-export { defaults, varsResolver, one, asElement }
+const REFERENCE_LISTENERS = [
+  'onClick',
+  'onMouseenter',
+  'onMouseleave',
+  'onMousemove',
+  'onPointerdown',
+  'onPointerenter',
+] as const
+
+export { defaults, varsResolver, one, asElement, REFERENCE_LISTENERS }
 </script>
 
 <script setup lang="ts">
 import {
   cloneVNode,
   computed,
-  onBeforeUnmount,
   onMounted,
   useAttrs,
   useSlots,
+  watch,
+  watchEffect,
   type VNodeChild,
 } from 'vue'
 import { mergeRefs } from '@mantine-vue/hooks'
@@ -112,20 +122,6 @@ const slots = useSlots()
 const attrs = useAttrs()
 const props = useProps('Tooltip', defaults, rawProps)
 
-let interactiveCloseTimer: ReturnType<typeof setTimeout> | undefined
-const cancelInteractiveClose = () => {
-  clearTimeout(interactiveCloseTimer)
-  interactiveCloseTimer = undefined
-}
-const closeFromPointer = () => {
-  cancelInteractiveClose()
-  if (props.interactive) {
-    interactiveCloseTimer = setTimeout(tooltip.close, 50)
-  } else {
-    tooltip.close()
-  }
-}
-
 const { dir } = useDirection()
 
 const tooltip = useTooltip({
@@ -143,7 +139,9 @@ const tooltip = useTooltip({
       ? props.offset + (props.withArrow ? (props.arrowSize ?? 4) / 2 : 0)
       : (props.offset ?? 5),
   arrowOffset: () => props.arrowOffset ?? 5,
-  events: () => props.events ?? { hover: true, focus: false, touch: false },
+  events: () => props.events ?? defaults.events,
+  interactive: () => props.interactive,
+  inline: () => props.inline,
   strategy: () => props.floatingStrategy ?? 'absolute',
   middlewares: () => props.middlewares,
   hideDetached: () => props.hideDetached,
@@ -162,103 +160,64 @@ const getStyles = useStyles({
   varsResolver,
 })
 
-const referenceHandlers = () => ({
-  onMouseenter: () => {
-    if ((props.events ?? defaults.events).hover) {
-      cancelInteractiveClose()
-      tooltip.open()
-    }
-  },
-  onMouseleave: () => {
-    if ((props.events ?? defaults.events).hover) {
-      closeFromPointer()
-    }
-  },
-  onFocus: () => {
-    if ((props.events ?? defaults.events).focus) {
-      tooltip.open()
-    }
-  },
-  onBlur: () => {
-    if ((props.events ?? defaults.events).focus) {
-      tooltip.close()
-    }
-  },
-})
+const tooltipId = () => (attrs.id as string | undefined) ?? tooltip.id
 
-const interactionHandlers = referenceHandlers()
-
-function attachReferenceHandlers(el: HTMLElement) {
-  el.addEventListener('mouseenter', interactionHandlers.onMouseenter as any)
-  el.addEventListener('mouseleave', interactionHandlers.onMouseleave as any)
-  el.addEventListener('focus', interactionHandlers.onFocus as any)
-  el.addEventListener('blur', interactionHandlers.onBlur as any)
+const referenceListeners = () => {
+  const listeners: Record<string, unknown> = {}
+  REFERENCE_LISTENERS.forEach((key) => {
+    if (attrs[key] !== undefined) {
+      listeners[key] = attrs[key]
+    }
+  })
+  return listeners
 }
 
-function detachReferenceHandlers(el: HTMLElement) {
-  el.removeEventListener('mouseenter', interactionHandlers.onMouseenter as any)
-  el.removeEventListener('mouseleave', interactionHandlers.onMouseleave as any)
-  el.removeEventListener('focus', interactionHandlers.onFocus as any)
-  el.removeEventListener('blur', interactionHandlers.onBlur as any)
+const floatingAttrs = () => {
+  const result: Record<string, unknown> = { ...attrs }
+  REFERENCE_LISTENERS.forEach((key) => delete result[key])
+  return result
 }
-
-let external: HTMLElement | null = null
 
 const resolveTarget = () =>
   typeof props.target === 'string'
     ? asElement(document.querySelector(props.target))
     : asElement(props.target?.value ?? props.target)
 
-function bindExternal() {
-  external = resolveTarget()
-
-  if (!external) {
+function describeExternalTarget(element: HTMLElement | null, onCleanup: (fn: () => void) => void) {
+  if (!element || !tooltip.opened.value) {
     return
   }
 
-  attachReferenceHandlers(external)
-  tooltip.reference.value = external
+  const previous = element.getAttribute('aria-describedby')
+  element.setAttribute('aria-describedby', tooltipId())
+  onCleanup(() =>
+    previous === null
+      ? element.removeAttribute('aria-describedby')
+      : element.setAttribute('aria-describedby', previous),
+  )
 }
 
-function unbindExternal() {
-  if (!external) {
-    return
-  }
+onMounted(() => {
+  watch(
+    () => (props.target ? resolveTarget() : undefined),
+    (element) => {
+      if (element !== undefined) {
+        tooltip.reference.value = element
+      }
+    },
+    { immediate: true },
+  )
 
-  detachReferenceHandlers(external)
-  external = null
-}
-
-let boundChild: HTMLElement | null = null
+  watchEffect((onCleanup) => {
+    if (props.target) {
+      describeExternalTarget(tooltip.reference.value, onCleanup)
+    }
+  })
+})
 
 function setChildReference(node: any) {
-  const element = asElement(node)
-
-  if (boundChild !== element) {
-    if (boundChild) {
-      detachReferenceHandlers(boundChild)
-    }
-
-    boundChild = element
-
-    if (boundChild) {
-      attachReferenceHandlers(boundChild)
-    }
-  }
-
-  tooltip.reference.value = element
+  tooltip.reference.value = asElement(node)
 }
-
-onMounted(() => props.target && bindExternal())
-onBeforeUnmount(() => {
-  cancelInteractiveClose()
-  unbindExternal()
-
-  if (boundChild) {
-    detachReferenceHandlers(boundChild)
-    boundChild = null
-  }
-})
 
 const arrowPosition = computed(() => props.arrowPosition ?? 'side')
 
@@ -273,6 +232,11 @@ const mergeStyles = computed(() =>
 )
 
 const mounted = computed(() => tooltip.opened.value)
+
+const transition = computed(() => {
+  const value = { ...defaults.transitionProps, ...props.transitionProps }
+  return tooltip.isGroupPhase.value ? { ...value, duration: 10 } : value
+})
 
 function setFloating(node: any) {
   tooltip.floating.value = asElement(node)
@@ -320,6 +284,8 @@ const renderReference = Object.assign(
     return cloneVNode(
       child,
       {
+        ...referenceListeners(),
+        ...(tooltip.opened.value ? { 'aria-describedby': tooltipId() } : null),
         [props.refProp ?? 'ref']: mergeRefs(setChildReference, (child as any).ref),
       },
       true,
@@ -334,20 +300,21 @@ const renderReference = Object.assign(
   <OptionalPortal v-bind="props.portalProps" :within-portal="props.withinPortal">
     <!-- Aliased: a bare `<Transition>` in a template resolves to Vue's built-in. -->
     <MantineTransitionComponent
-      v-bind="props.transitionProps"
+      v-bind="transition"
       :mounted="mounted"
       :keep-mounted="props.keepMounted"
     >
       <template #default="transitionStyle">
         <Box
           :ref="setFloating"
-          v-bind="{ ...attrs, ...tooltipStyles(transitionStyle) }"
+          v-bind="{ ...floatingAttrs(), ...tooltipStyles(transitionStyle) }"
+          :id="tooltipId()"
           role="tooltip"
           :data-multiline="props.multiline || undefined"
           :data-fixed="props.floatingStrategy === 'fixed' || undefined"
           :data-interactive="props.interactive && mounted ? true : undefined"
-          @mouseenter="props.interactive && (cancelInteractiveClose(), tooltip.open())"
-          @mouseleave="props.interactive && closeFromPointer()"
+          @mouseenter="tooltip.floatingHandlers.onMouseenter"
+          @mouseleave="tooltip.floatingHandlers.onMouseleave"
         >
           <component :is="renderLabel" />
           <FloatingArrow

@@ -9,6 +9,12 @@ export interface TooltipGroupContextValue {
 
   /** Shared close delay in ms. */
   closeDelay: number
+
+  /** Id of the tooltip of the group that is currently open, `null` when none is. */
+  currentId: string | null
+
+  /** Marks a tooltip of the group as the open one. */
+  setCurrentId: (id: string | null) => void
 }
 
 export interface TooltipGroupSlots {

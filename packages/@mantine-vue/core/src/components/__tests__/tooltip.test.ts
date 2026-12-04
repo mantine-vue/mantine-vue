@@ -71,10 +71,13 @@ describe('@mantine-vue/core Tooltip', () => {
       withArrow: true,
       multiline: true,
     })
-    await wrapper.find('.target').trigger('focus')
+
+    ;(wrapper.find('.target').element as HTMLElement).focus()
+    await wrapper.vm.$nextTick()
     expect(wrapper.find('.mantine-Tooltip-arrow').exists()).toBe(true)
     expect(wrapper.find('[role="tooltip"]').attributes('data-multiline')).toBe('true')
-    await wrapper.find('.target').trigger('blur')
+    ;(wrapper.find('.target').element as HTMLElement).blur()
+    await wrapper.vm.$nextTick()
     expect(wrapper.find('[role="tooltip"]').exists()).toBe(false)
     expect(render({ defaultOpened: true, disabled: true }).find('[role="tooltip"]').exists()).toBe(
       false,
