@@ -27,11 +27,13 @@ export interface PhoneInputChangeDetails {
   formattedValue: string
   /** Country data for the currently selected country, null when no country is selected */
   country: PhoneInputCountryData | null
+  /** Extension digits when `withExtension` is enabled, empty string when no extension is entered */
+  extension?: string
 }
 
 /** Props declared by `PhoneInput` itself, all other props are passed down to `InputBase`. */
 export interface PhoneInputOwnProps extends StylesApiProps<any> {
-  /** Controlled value — raw digits with + prefix, e.g. "+12025551234" */
+  /** Controlled value — raw digits with + prefix, e.g. "+12025551234", with an optional "x1234" suffix when `withExtension` is enabled */
   modelValue?: string
   /** Uncontrolled default value */
   defaultValue?: string
@@ -43,12 +45,18 @@ export interface PhoneInputOwnProps extends StylesApiProps<any> {
   onlyCountries?: string[]
   /** Hide these countries, ISO2 codes */
   excludeCountries?: string[]
+  /** Selects a country by ISO2 code when multiple countries share the detected dial code; return undefined to use the default area-code and priority detection */
+  resolveCountry?: (rawValue: string, countries: PhoneInputCountryData[]) => string | undefined
   /** Enable search in country dropdown @default true */
   searchable?: boolean
   /** Show +dialCode in input @default true */
   international?: boolean
+  /** Allow a phone extension separated by "x", e.g. "+12025551234x1234" @default false */
+  withExtension?: boolean
   /** Auto-detect country from typed dial code digits @default false */
   withCountryAutoDetect?: boolean
+  /** Handling of national trunk prefixes: 'auto' preserves ambiguous typed digits, 'strip' removes a typed prefix, 'preserve' disables prefix removal (the mask still applies) @default 'auto' */
+  nationalPrefixBehavior?: 'auto' | 'strip' | 'preserve'
   /** Custom flag renderer for country selector button and dropdown options, receives null when no country is selected */
   renderFlag?: (country: PhoneInputCountryData | null) => VNodeChild
   /** Custom renderer for country dropdown options */
