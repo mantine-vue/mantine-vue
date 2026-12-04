@@ -38,18 +38,37 @@ function getStatus(status: FormStatus, path?: unknown) {
   return paths.some((statusPath) => status[statusPath])
 }
 
-function clearListState(path: PropertyKey, state: FormStatus) {
-  if (typeof path !== 'string') {
-    return state
+/**
+ * Recalculates the dirty state of `path` against the initial values: nested entries are
+ * dropped and parent entries are recalculated, so restoring a value clears its dirty state.
+ */
+function getUpdatedDirty(
+  current: FormStatus,
+  path: PropertyKey,
+  values: unknown,
+  snapshot: unknown,
+  clear = false,
+): FormStatus {
+  const key = String(path)
+  const isDirty = (field: string) =>
+    !isEqual(getPath(field, values as any), getPath(field, snapshot as any))
+  const result = { ...current }
+
+  for (const field of Object.keys(current)) {
+    if (field.startsWith(`${key}.`)) {
+      delete result[field]
+    } else if (key.startsWith(`${field}.`)) {
+      result[field] = isDirty(field)
+    }
   }
 
-  return Object.keys(state).reduce<FormStatus>((acc, key) => {
-    if (!key.startsWith(`${path}.`)) {
-      acc[key] = state[key]
-    }
+  if (clear) {
+    delete result[key]
+  } else {
+    result[key] = isDirty(key)
+  }
 
-    return acc
-  }, {})
+  return result
 }
 
 function changeErrorIndices(
@@ -206,15 +225,13 @@ export function useForm<
   const setValues = (nextValues: Partial<Values> | ((values: Values) => Partial<Values>)) => {
     const previous = clone(values.value)
     const patch = typeof nextValues === 'function' ? nextValues(values.value) : nextValues
+    const resolvedValues = { ...values.value, ...(patch as any) }
 
     Object.keys(patch).forEach((key) => {
-      dirty.value = {
-        ...clearListState(key, dirty.value),
-        [key]: !isEqual((patch as Record<string, any>)[key], getPath(key, initialSnapshot.value)),
-      }
+      dirty.value = getUpdatedDirty(dirty.value, key, resolvedValues, initialSnapshot.value)
     })
 
-    values.value = { ...values.value, ...(patch as any) }
+    values.value = resolvedValues
 
     if (clearInputErrorOnChange) {
       errors.value = {}
@@ -241,10 +258,7 @@ export function useForm<
 
     const previous = clone(values.value)
     values.value = setPath(path, resolvedValue, values.value) as Values
-    dirty.value = {
-      ...clearListState(path, dirty.value),
-      [String(path)]: !isEqual(resolvedValue, getPath(path, initialSnapshot.value)),
-    }
+    dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
 
     if (touchTrigger === 'change') {
       touched.value[String(path)] = true
@@ -286,7 +300,7 @@ export function useForm<
 
     setFieldValue(path, initialValue)
     delete touched.value[String(path)]
-    delete dirty.value[String(path)]
+    dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value, true)
   }
 
   const validate = () => {
@@ -458,29 +472,29 @@ export function useForm<
     },
     reorderListItem: (path, payload) => {
       const previous = clone(values.value)
-      dirty.value = clearListState(path, dirty.value)
       errors.value = reorderErrors(path, payload, errors.value)
       values.value = reorderPath(path, payload, values.value) as Values
+      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
       handleValuesChange(previous, path)
     },
     insertListItem: (path, item, index) => {
       const previous = clone(values.value)
-      dirty.value = clearListState(path, dirty.value)
       errors.value = changeErrorIndices(path, index, errors.value, 1)
       values.value = insertPath(path, item, index, values.value) as Values
+      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
       handleValuesChange(previous, path)
     },
     removeListItem: (path, index) => {
       const previous = clone(values.value)
-      dirty.value = clearListState(path, dirty.value)
       errors.value = changeErrorIndices(path, index, errors.value, -1)
       values.value = removePath(path, index, values.value) as Values
+      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
       handleValuesChange(previous, path)
     },
     replaceListItem: (path, index, item) => {
       const previous = clone(values.value)
-      dirty.value = clearListState(path, dirty.value)
       values.value = replacePath(path, item, index, values.value) as Values
+      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
       handleValuesChange(previous, path)
     },
     validate,

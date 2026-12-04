@@ -42,7 +42,13 @@ export function isNotEmpty(error: any = true) {
 }
 
 export function matches(regexp: RegExp, error: any = true) {
-  return (value: string) => (regexp.test(value) ? null : error)
+  // A copy keeps `g` and `y` regexps from carrying `lastIndex` between validations.
+  const expression = new RegExp(regexp.source, regexp.flags)
+
+  return (value: string) => {
+    expression.lastIndex = 0
+    return expression.test(value) ? null : error
+  }
 }
 
 export function isEmail(error: any = true) {
@@ -51,6 +57,10 @@ export function isEmail(error: any = true) {
 
 export function isInRange(payload: { min?: number; max?: number }, error: any = true) {
   return (value: number) => {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return error
+    }
+
     if (payload.min !== undefined && value < payload.min) {
       return error
     }
@@ -103,13 +113,13 @@ function validateRulesRecord<Values>(
     return errors
   }
 
-  return Reflect.ownKeys(rules).reduce<FormErrors>((acc, ruleKey) => {
-    const rule = (rules as any)[ruleKey] as FormRule<any, Values>
+  // A root rule nested in a record is run once by its parent; only the top level runs its own.
+  if (path === '' && formRootRule in rules) {
+    errors[path] = (rules as any)[formRootRule](values, values, path)
+  }
 
-    if (ruleKey === formRootRule) {
-      acc[path] = (rule as any)(path ? getPath(path, values as any) : values, values, path)
-      return acc
-    }
+  return Object.keys(rules).reduce<FormErrors>((acc, ruleKey) => {
+    const rule = (rules as any)[ruleKey] as FormRule<any, Values>
 
     const rulePath = `${path === '' ? '' : `${path}.`}${String(ruleKey)}`
     const value = getPath(rulePath, values as any)
@@ -124,10 +134,6 @@ function validateRulesRecord<Values>(
       value.forEach((_item, index) =>
         validateRulesRecord(rule, values, `${rulePath}.${index}`, acc),
       )
-
-      if (formRootRule in rule) {
-        acc[rulePath] = (rule as any)[formRootRule](value, values, rulePath)
-      }
     }
 
     if (typeof rule === 'object' && typeof value === 'object' && value !== null) {
