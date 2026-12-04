@@ -68,7 +68,12 @@ inside the tooltip. The tooltip remains open while the pointer moves between its
 
 ## Change events
 
-Events that trigger the tooltip can be changed with the `events` prop:
+Events that trigger the tooltip can be changed with the `events` prop; it accepts an object
+with the following properties that determine which events will trigger the tooltip:
+
+- `hover` – mouse hover event, `true` by default
+- `focus` – focus/blur events excluding clicks on the target element, `false` by default
+- `touch` – events for touchscreen devices, `false` by default. Requires `hover` to be enabled
 
 ```vue
 <template>
