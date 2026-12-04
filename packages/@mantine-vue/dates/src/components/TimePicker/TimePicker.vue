@@ -162,7 +162,7 @@ function selectPreset(next: string) {
 function paste(event: ClipboardEvent) {
   if (props.readOnly || props.disabled) return
   const raw = event.clipboardData?.getData('text').trim()
-  if (!raw || !/^\d+:\d{2}(?::\d{2})?(?:\s+[aApP][mM])?$/.test(raw)) return
+  if (!raw || !/^\d+:\d{2}(?::\d{2})?$/.test(raw)) return
   const next = getParsedTime({
     time: raw,
     format: effectiveFormat.value,
@@ -177,10 +177,6 @@ function paste(event: ClipboardEvent) {
   )
     return
   event.preventDefault()
-  hours.value = next.hours
-  minutes.value = next.minutes
-  seconds.value = props.withSeconds ? next.seconds : null
-  amPm.value = next.amPm
   const result = getTimeString({
     ...next,
     seconds: props.withSeconds ? next.seconds : null,
@@ -188,7 +184,20 @@ function paste(event: ClipboardEvent) {
     withSeconds: props.withSeconds,
     amPmLabels: props.amPmLabels,
   })
-  if (result.valid) setValue(clampTime(result.value, props.min, props.max))
+  if (!result.valid) return
+  // Fields and the hidden input show the clamped value, not the pasted one.
+  const clamped = clampTime(result.value, props.min, props.max)
+  const clampedTime = getParsedTime({
+    time: clamped,
+    format: effectiveFormat.value,
+    amPmLabels: props.amPmLabels,
+  })
+  hours.value = clampedTime.hours
+  minutes.value = clampedTime.minutes
+  seconds.value = props.withSeconds ? clampedTime.seconds : null
+  amPm.value = clampedTime.amPm
+  wasInvalidBefore.value = false
+  setValue(clamped)
 }
 function openDropdown() {
   if (props.type !== 'duration' && props.withDropdown) opened.value = true
