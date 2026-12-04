@@ -22,6 +22,7 @@ interface UseEmojiGridNavigationInput {
   skinTone: () => number
   onEmojiSelect: (emoji: EmojiPickerEmoji) => void
   scrollToItem?: (itemIndex: number) => void
+  dir?: () => 'ltr' | 'rtl'
 }
 
 const INITIAL_STATE: ActiveEmojiState = { index: 0, source: 'anchor' }
@@ -33,6 +34,12 @@ const KEY_DIRECTIONS: Record<string, EmojiGridDirection> = {
   ArrowDown: 'down',
 }
 
+const RTL_KEY_DIRECTIONS: Record<string, EmojiGridDirection> = {
+  ...KEY_DIRECTIONS,
+  ArrowLeft: 'right',
+  ArrowRight: 'left',
+}
+
 /** Keyboard and pointer navigation of the virtualized emoji grid */
 export function useEmojiGridNavigation({
   items,
@@ -40,6 +47,7 @@ export function useEmojiGridNavigation({
   skinTone,
   onEmojiSelect,
   scrollToItem,
+  dir = () => 'ltr',
 }: UseEmojiGridNavigationInput) {
   const model: ComputedRef<EmojiGridModel> = computed(() => createEmojiGridModel(items()))
   const state = ref<ActiveEmojiState>(INITIAL_STATE)
@@ -74,7 +82,7 @@ export function useEmojiGridNavigation({
       return
     }
 
-    const direction = KEY_DIRECTIONS[event.key]
+    const direction = (dir() === 'rtl' ? RTL_KEY_DIRECTIONS : KEY_DIRECTIONS)[event.key]
     if (direction) {
       event.preventDefault()
       const nextIndex =
