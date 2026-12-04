@@ -186,8 +186,19 @@ const expandedEvents = computed(() =>
   ),
 )
 
+const eventsRange = computed(() => {
+  const days = weeks.value.flatMap((week) => visibleDays(week))
+  return props.withOutsideDays && days.length > 0
+    ? { rangeStart: days[0], rangeEnd: days[days.length - 1] }
+    : { rangeStart: undefined, rangeEnd: undefined }
+})
+
 const eventsByDay = computed(() =>
-  getMobileMonthViewEvents({ date: month.value, events: expandedEvents.value }),
+  getMobileMonthViewEvents({
+    date: month.value,
+    events: expandedEvents.value,
+    ...eventsRange.value,
+  }),
 )
 
 const weekdays = computed(() =>
