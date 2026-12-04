@@ -95,4 +95,88 @@ describe('@mantine-vue/core Splitter', () => {
     expect(onCollapseChange).toHaveBeenNthCalledWith(1, 0, true)
     expect(onCollapseChange).toHaveBeenNthCalledWith(2, 0, false)
   })
+
+  it('merges per-handle styles and props and overrides thumb visibility independently', async () => {
+    const onKeydown = vi.fn()
+    const onDblclick = vi.fn()
+    const { wrapper } = render(
+      {
+        withHandle: false,
+        classNames: { handle: 'shared-handle' },
+        styles: { handle: { color: 'red' } },
+        getHandleProps: (index: number) => ({
+          class: `handle-${index}`,
+          style: { backgroundColor: 'blue' },
+          mod: { locked: index === 0 },
+          withHandle: index === 1,
+          disabled: index === 0,
+          tabindex: 2,
+          'aria-label': `Resize pane ${index + 1}`,
+          onKeydown,
+          onDblclick,
+        }),
+      },
+      [20, 30, 50],
+    )
+
+    const [first, second] = wrapper.findAll('[role="separator"]')
+    expect(first.classes()).toEqual(expect.arrayContaining(['shared-handle', 'handle-0']))
+    expect(first.attributes('style')).toContain('color: red')
+    expect(first.attributes('style')).toContain('background-color: blue')
+    expect(first.attributes('data-locked')).toBeDefined()
+    expect(first.attributes('data-disabled')).toBeDefined()
+    expect(first.attributes('aria-disabled')).toBe('true')
+    expect(first.attributes('aria-label')).toBe('Resize pane 1')
+    expect(first.attributes('tabindex')).toBe('-1')
+    expect(first.attributes('data-index')).toBe('0')
+    expect(first.element.children).toHaveLength(0)
+    expect(second.attributes('data-index')).toBe('1')
+    expect(second.attributes('tabindex')).toBe('2')
+    expect(second.element.children).toHaveLength(1)
+
+    await first.trigger('keydown', { key: 'ArrowRight' })
+    expect(first.attributes('aria-valuenow')).toBe('20')
+    await second.trigger('keydown', { key: 'ArrowRight' })
+    expect(wrapper.findAll('[role="separator"]')[1].attributes('aria-valuenow')).toBe('31')
+    expect(onKeydown).toHaveBeenCalledTimes(2)
+    await wrapper.findAll('[role="separator"]')[1].trigger('dblclick')
+    expect(wrapper.findAll('[role="separator"]')[1].attributes('aria-valuenow')).toBe('30')
+    expect(onDblclick).toHaveBeenCalledTimes(1)
+  })
+
+  it('uses the root thumb visibility unless a handle overrides it', () => {
+    const withRoot = render({ getHandleProps: () => ({}) }).wrapper
+    expect(withRoot.find('[role="separator"]').element.children).toHaveLength(1)
+    const overridden = render({ getHandleProps: () => ({ withHandle: false }) }).wrapper
+    expect(overridden.find('[role="separator"]').element.children).toHaveLength(0)
+  })
+
+  it('preserves keyed pane content when an earlier pane is removed', async () => {
+    const panes = ref(['first', 'second', 'transcript'])
+    const wrapper = mount({
+      render: () =>
+        h(MantineProvider, { env: 'test' }, () =>
+          h(
+            Splitter,
+            { sizes: panes.value.length === 3 ? [20, 30, 50] : [40, 60] },
+            {
+              default: () =>
+                panes.value.map((key) =>
+                  h(SplitterPane, { key, defaultSize: 30 }, () =>
+                    key === 'transcript' ? h('input', { 'aria-label': 'Transcript' }) : key,
+                  ),
+                ),
+            },
+          ),
+        ),
+    })
+
+    const transcript = wrapper.find('input').element as HTMLInputElement
+    transcript.value = 'Updated transcript'
+    panes.value = ['second', 'transcript']
+    await nextTick()
+
+    expect(wrapper.find('input').element).toBe(transcript)
+    expect(transcript.value).toBe('Updated transcript')
+  })
 })

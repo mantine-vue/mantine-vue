@@ -38,7 +38,7 @@ export interface UseSplitterReturnValue {
   readonly collapsed: boolean[]
   readonly activeHandle: number
   setContainer: (node: any) => void
-  getHandleProps: (index: number) => Record<string, any>
+  getHandleProps: (index: number, disabled?: boolean) => Record<string, any>
   setSizes: (sizes: number[]) => void
   collapse: (panelIndex: number) => void
   expand: (panelIndex: number) => void
@@ -303,10 +303,9 @@ export function useSplitter(options: UseSplitterOptions): UseSplitterReturnValue
     updateSizes(next)
   }
 
-  const finishDrag = (event: PointerEvent) => {
+  const stopDragging = () => {
     if (!drag.active) return
     cancelAnimationFrame(frame)
-    flushResize(event)
     drag.active = false
     const index = drag.handleIndex
     drag.handleIndex = -1
@@ -317,6 +316,13 @@ export function useSplitter(options: UseSplitterOptions): UseSplitterReturnValue
     documentController?.abort()
     documentController = null
     options.onResizeEnd?.(index, [...liveSizes])
+  }
+
+  const finishDrag = (event: PointerEvent) => {
+    if (!drag.active) return
+    cancelAnimationFrame(frame)
+    flushResize(event)
+    stopDragging()
   }
 
   const flushResize = (event: PointerEvent) => {
@@ -350,17 +356,21 @@ export function useSplitter(options: UseSplitterOptions): UseSplitterReturnValue
     frame = requestAnimationFrame(() => flushResize(event))
   }
 
-  const setHandle = (handleIndex: number, node: any) => {
+  const setHandle = (handleIndex: number, node: any, disabled: boolean) => {
     handleControllers.get(handleIndex)?.abort()
     handleControllers.delete(handleIndex)
     const element = (node?.$el ?? node) as HTMLElement | null
-    if (!element) return
+    if (!element) {
+      // The handle was removed or replaced (for example, it became disabled) mid-drag.
+      if (drag.active && drag.handleIndex === handleIndex) stopDragging()
+      return
+    }
     const controller = new AbortController()
     handleControllers.set(handleIndex, controller)
     element.addEventListener(
       'pointerdown',
       (event) => {
-        if (event.button !== 0 || !container.value) return
+        if (disabled || event.button !== 0 || !container.value) return
         const horizontal = options.orientation() === 'horizontal'
         const rect = container.value.getBoundingClientRect()
         drag.active = true
@@ -416,6 +426,18 @@ export function useSplitter(options: UseSplitterOptions): UseSplitterReturnValue
     }
   }
 
+  /** Cached per handle and disabled state, so re-renders do not detach and re-attach listeners. */
+  const handleRefs = new Map<string, (node: any) => void>()
+  const getHandleRef = (index: number, disabled: boolean) => {
+    const key = `${index}-${disabled}`
+    let callback = handleRefs.get(key)
+    if (!callback) {
+      callback = (node: any) => setHandle(index, node, disabled)
+      handleRefs.set(key, callback)
+    }
+    return callback
+  }
+
   onBeforeUnmount(() => {
     documentController?.abort()
     handleControllers.forEach((controller) => controller.abort())
@@ -440,18 +462,21 @@ export function useSplitter(options: UseSplitterOptions): UseSplitterReturnValue
     setContainer: (node) => {
       container.value = node?.$el ?? node ?? null
     },
-    getHandleProps: (index) => ({
-      ref: (node: any) => setHandle(index, node),
+    getHandleProps: (index, disabled = false) => ({
+      ref: getHandleRef(index, disabled),
       role: 'separator',
       'aria-orientation': options.orientation(),
       'aria-valuenow': Math.round(currentSizes.value[index] ?? 0),
       'aria-valuemin': Math.round(getMin(options.panels.value[index])),
       'aria-valuemax': Math.round(getMax(options.panels.value[index])),
-      tabindex: 0,
-      onKeydown: (event: KeyboardEvent) => onKeydown(event, index),
-      onDblclick: () => options.resetOnDoubleClick() && reset(index),
+      'aria-disabled': disabled || undefined,
+      tabindex: disabled ? -1 : 0,
+      onKeydown: (event: KeyboardEvent) => !disabled && onKeydown(event, index),
+      onDblclick: () => !disabled && options.resetOnDoubleClick() && reset(index),
       'data-active': activeHandle.value === index || undefined,
       'data-orientation': options.orientation(),
+      'data-index': index,
+      'data-disabled': disabled || undefined,
     }),
     setSizes: updateSizes,
     collapse,
