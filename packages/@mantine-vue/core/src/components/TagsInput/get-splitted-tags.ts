@@ -16,13 +16,10 @@ export function getSplittedTags({
   isDuplicate,
   onDuplicate,
 }: GetSplittedTagsInput): string[] {
-  const pattern = new RegExp(
-    `[${splitChars.map((char: string) => char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')}]`,
-  )
   const result = [...currentTags]
 
-  value
-    .split(pattern)
+  splitChars
+    .reduce<string[]>((parts, char) => parts.flatMap((part) => part.split(char)), [value])
     .map((tag: string) => tag.trim())
     .filter(Boolean)
     .forEach((tag: string) => {

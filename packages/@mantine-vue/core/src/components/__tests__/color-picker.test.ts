@@ -25,6 +25,8 @@ describe('@mantine-vue/core color converters', () => {
     expect(convertHsvaTo('hexa', { h: 0, s: 100, v: 100, a: 0.5 })).toBe('#ff000080')
     expect(isColorValid('hsl(120, 100%, 50%)')).toBe(true)
     expect(isColorValid('not-a-color')).toBe(false)
+    expect(isColorValid('foo hsl(120, 100%, 50%)')).toBe(false)
+    expect(isColorValid('hsl(120, 100%, 50%) bar')).toBe(false)
   })
 })
 

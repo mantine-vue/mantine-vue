@@ -96,6 +96,29 @@ describe('@mantine-vue/core Slider', () => {
     expect(wrapper.find('.mantine-Slider-root').attributes('data-orientation')).toBe('vertical')
     expect(wrapper.find('[role="slider"]').attributes('aria-orientation')).toBe('vertical')
   })
+  it('keeps keyboard navigation within min and max when domain is wider', async () => {
+    const wrapper = render(Slider, {
+      defaultValue: 80,
+      min: 10,
+      max: 90,
+      domain: [0, 100],
+      step: 10,
+    })
+    const thumb = () => wrapper.find('[role="slider"]')
+
+    await thumb().trigger('keydown', { key: 'ArrowRight' })
+    expect(thumb().attributes('aria-valuenow')).toBe('90')
+    await thumb().trigger('keydown', { key: 'ArrowRight' })
+    expect(thumb().attributes('aria-valuenow')).toBe('90')
+
+    await thumb().trigger('keydown', { key: 'Home' })
+    expect(thumb().attributes('aria-valuenow')).toBe('10')
+    await thumb().trigger('keydown', { key: 'ArrowLeft' })
+    expect(thumb().attributes('aria-valuenow')).toBe('10')
+
+    await thumb().trigger('keydown', { key: 'End' })
+    expect(thumb().attributes('aria-valuenow')).toBe('90')
+  })
 })
 
 describe('@mantine-vue/core RangeSlider', () => {
@@ -130,5 +153,44 @@ describe('@mantine-vue/core RangeSlider', () => {
     expect(onChange).toHaveBeenLastCalledWith([50, 60])
     expect(onChangeEnd).toHaveBeenLastCalledWith([50, 60])
     expect(wrapper.findAll('[role="slider"]')[1].attributes('aria-valuenow')).toBe('60')
+  })
+
+  it('does not push the other thumb outside of domain', async () => {
+    const wrapper = render(RangeSlider, {
+      defaultValue: [50, 60],
+      domain: [30, 70],
+      minRange: 10,
+      step: 10,
+      pushOnOverlap: true,
+    })
+    const thumbs = () => wrapper.findAll('[role="slider"]')
+    const values = () => thumbs().map((thumb) => thumb.attributes('aria-valuenow'))
+
+    await thumbs()[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(values()).toEqual(['60', '70'])
+    await thumbs()[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(values()).toEqual(['60', '70'])
+
+    for (let index = 0; index < 4; index += 1) {
+      await thumbs()[1].trigger('keydown', { key: 'ArrowLeft' })
+    }
+    expect(values()).toEqual(['30', '40'])
+  })
+
+  it('does not push the other thumb outside of min and max when domain is wider', async () => {
+    const wrapper = render(RangeSlider, {
+      defaultValue: [70, 80],
+      min: 10,
+      max: 90,
+      domain: [0, 100],
+      minRange: 10,
+      step: 10,
+      pushOnOverlap: true,
+    })
+    const thumbs = () => wrapper.findAll('[role="slider"]')
+
+    await thumbs()[0].trigger('keydown', { key: 'ArrowRight' })
+    await thumbs()[0].trigger('keydown', { key: 'ArrowRight' })
+    expect(thumbs().map((thumb) => thumb.attributes('aria-valuenow'))).toEqual(['80', '90'])
   })
 })

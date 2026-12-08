@@ -7,6 +7,9 @@ import { nested } from './Splitter.demo.nested'
 import { redistribute } from './Splitter.demo.redistribute'
 import { lineSize } from './Splitter.demo.lineSize'
 import { withHandle } from './Splitter.demo.withHandle'
+import { createVueDemo } from '@/demo'
+import HandlePropsDemo from './Splitter.demo.handleProps.vue'
+import handlePropsCode from './Splitter.demo.handleProps.vue?raw'
 
 export const SplitterDemos = {
   usage,
@@ -18,4 +21,5 @@ export const SplitterDemos = {
   redistribute,
   lineSize,
   withHandle,
+  handleProps: createVueDemo(HandlePropsDemo, handlePropsCode),
 }

@@ -26,6 +26,14 @@ The `change` event receives the raw value and a details object containing the fo
 
 <Demo data={PhoneInputDemos.controlled} />
 
+## Phone extensions
+
+Set `with-extension` to allow extensions separated by `x`, for example `+12025551234x1234`.
+The extension is included in the value and available separately as `details.extension` in the `change` event.
+With this prop, `details.extension` is an empty string when no extension digits are entered:
+
+<Demo data={PhoneInputDemos.extension} />
+
 ## Preferred countries
 
 Use `preferred-countries` prop to pin countries to the top of the dropdown.
@@ -61,6 +69,46 @@ Without the prop, the country still changes when a number starting with `+` and 
 Area codes, for example `+1 204` for Canada, are detected only with the prop:
 
 <Demo data={PhoneInputDemos.countryAutoDetect} />
+
+## Shared dial codes
+
+Countries sharing a dial code are selected by area code and priority by default.
+Use `resolveCountry` to choose one by ISO2 code, or return `undefined` to keep the default:
+
+```vue
+<script setup lang="ts">
+import { PhoneInput, type PhoneInputCountryData } from '@mantine-vue/core'
+
+function resolveCountry(value: string, countries: PhoneInputCountryData[]) {
+  return value.startsWith('+77') && countries.some((country) => country.iso2 === 'kz')
+    ? 'kz'
+    : undefined
+}
+</script>
+
+<template>
+  <PhoneInput default-country="ru" with-country-auto-detect :resolve-country="resolveCountry" />
+</template>
+```
+
+## National prefixes
+
+`PhoneInput` removes known trunk prefixes from pasted national numbers. For example, pasting
+`8 999 123-45-67` with Russia selected produces `+79991234567`. Clearing the input emits `''`.
+
+In an empty international input, a typed leading trunk prefix is also removed.
+Typing an explicit dial code, such as `+7`, preserves the national digits that follow in both `"auto"` and `"strip"` modes.
+
+Ambiguous digits typed after a prefilled dial code are preserved by default. Set `national-prefix-behavior="strip"`
+when users should enter numbers in national form, or `"preserve"` to disable prefix removal.
+
+With `"strip"`, unprefixed numbers use the selected country. Include `+` to enter another country's dial code:
+
+```vue
+<template>
+  <PhoneInput default-country="ru" national-prefix-behavior="strip" />
+</template>
+```
 
 ## Localization
 

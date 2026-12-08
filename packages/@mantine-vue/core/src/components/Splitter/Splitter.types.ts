@@ -16,6 +16,27 @@ export interface SplitterSlots {
   handleIcon?: () => VNodeChild
 }
 
+/** Props returned by `getHandleProps` and applied to an individual resize handle. */
+export interface SplitterHandleProps {
+  /** Determines whether the thumb with grip icon is displayed, overrides the root `withHandle` prop */
+  withHandle?: boolean
+
+  /** Disables dragging, keyboard resizing and double-click reset for this handle */
+  disabled?: boolean
+
+  /** Class added to the handle element */
+  class?: any
+
+  /** Style added to the handle element */
+  style?: any
+
+  /** Element modifiers transformed into `data-` attributes */
+  mod?: BoxMod
+
+  /** Any other attribute, `data-*` attribute or event listener passed to the handle element */
+  [key: string]: any
+}
+
 /** Props declared by `Splitter` itself. See `SplitterProps` for the full public type. */
 export interface SplitterOwnProps extends StylesApiProps<SplitterFactory> {
   /**
@@ -73,6 +94,9 @@ export interface SplitterOwnProps extends StylesApiProps<SplitterFactory> {
    * @default true
    */
   withHandle?: boolean
+
+  /** Returns props for the handle between panes at `index` and `index + 1` */
+  getHandleProps?: (index: number) => SplitterHandleProps
 
   /**
    * If set, double clicking a handle resets the adjacent panes to their default sizes.

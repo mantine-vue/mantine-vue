@@ -119,6 +119,33 @@ describe('@mantine-vue/core Tabs', () => {
     expect(activePanel(wrapper)?.text()).toBe('tab-1 panel')
   })
 
+  it('activates tabs with Home and End keys', async () => {
+    const wrapper = renderTabs({ defaultValue: 'tab-1' })
+
+    await getTabs(wrapper)[0].trigger('keydown', { key: 'End' })
+    expect(getTabs(wrapper)[2].element).toBe(document.activeElement)
+    expect(activePanel(wrapper)?.text()).toBe('tab-3 panel')
+
+    await getTabs(wrapper)[2].trigger('keydown', { key: 'Home' })
+    expect(getTabs(wrapper)[0].element).toBe(document.activeElement)
+    expect(activePanel(wrapper)?.text()).toBe('tab-1 panel')
+  })
+
+  it('does not deactivate a selected tab with repeated Home or End keys', async () => {
+    const wrapper = renderTabs({ defaultValue: 'tab-1', allowTabDeactivation: true })
+
+    await getTabs(wrapper)[0].trigger('keydown', { key: 'Home' })
+    expect(activePanel(wrapper)?.text()).toBe('tab-1 panel')
+
+    await getTabs(wrapper)[0].trigger('keydown', { key: 'End' })
+    await getTabs(wrapper)[2].trigger('keydown', { key: 'End' })
+    expect(activePanel(wrapper)?.text()).toBe('tab-3 panel')
+
+    await getTabs(wrapper)[2].trigger('keydown', { key: 'Home' })
+    await getTabs(wrapper)[0].trigger('keydown', { key: 'Home' })
+    expect(activePanel(wrapper)?.text()).toBe('tab-1 panel')
+  })
+
   it('unmounts inactive panel content when keepMounted is false', () => {
     const wrapper = renderTabs({ defaultValue: 'tab-1', keepMounted: false })
     const panels = wrapper.findAll('[role="tabpanel"]')

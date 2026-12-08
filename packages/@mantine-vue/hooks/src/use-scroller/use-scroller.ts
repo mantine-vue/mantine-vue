@@ -77,6 +77,9 @@ export function useScroller<T extends HTMLElement = HTMLDivElement>({
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(updateScrollState)
         resizeObserver.observe(safeNode)
+        if (safeNode.firstElementChild) {
+          resizeObserver.observe(safeNode.firstElementChild)
+        }
       }
 
       updateScrollState()

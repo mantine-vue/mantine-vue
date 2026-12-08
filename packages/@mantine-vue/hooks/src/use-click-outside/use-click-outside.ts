@@ -31,6 +31,10 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
   let activeEvents: string[] = []
   let activeCapture = false
   const listener = (event: Event) => {
+    if (!document.body) {
+      return
+    }
+
     const target = event.target as Node | null
     if (!target || (!document.body.contains(target) && (target as Element).tagName !== 'HTML'))
       return

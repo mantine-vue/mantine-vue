@@ -86,7 +86,7 @@ export { varsResolver, defaultProps, getSizeValues }
 
 <script setup lang="ts">
 import { computed, ref, useAttrs, useSlots, watch } from 'vue'
-import { Box, useProps, useStyles } from '@mantine-vue/core'
+import { Box, useDirection, useProps, useStyles } from '@mantine-vue/core'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
 import { useEmojiGridNavigation } from '../../composables/use-emoji-grid-navigation'
 import { useEmojiSearch } from '../../composables/use-emoji-search'
@@ -230,12 +230,14 @@ function handleEmojiSelect(emoji: EmojiPickerEmoji) {
   emit('emojiSelect', emoji)
 }
 
+const { dir } = useDirection()
 const navigation = useEmojiGridNavigation({
   items: () => flattenedItems.value,
   resetKey: () => query.value,
   skinTone: () => skinTone.value,
   onEmojiSelect: handleEmojiSelect,
   scrollToItem: (itemIndex) => grid.value?.scrollToItem(itemIndex, 'auto'),
+  dir: () => dir.value,
 })
 
 function handleGridKeydown(event: KeyboardEvent) {

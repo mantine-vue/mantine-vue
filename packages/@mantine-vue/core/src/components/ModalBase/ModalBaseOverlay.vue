@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<ModalBaseOverlayOwnProps>(), {
 const attrs = useAttrs()
 const ctx = useModalBaseContext()
 const transition = useModalTransition(props.transitionProps)
+const isMounted = computed(() => props.visible ?? ctx.opened)
 const overlayAttrs = computed(() => {
   const forwarded = { ...attrs }
   delete forwarded.onClick
@@ -31,12 +32,16 @@ function handleClick(event: MouseEvent) {
 </script>
 
 <template>
-  <MantineTransition :mounted="props.visible ?? ctx.opened" v-bind="transition" transition="fade">
+  <MantineTransition :mounted="isMounted" v-bind="transition" transition="fade">
     <template #default="transitionStyles">
       <Overlay
         v-bind="overlayAttrs"
         fixed
-        :style="[attrs.style as any, transitionStyles]"
+        :style="[
+          attrs.style as any,
+          transitionStyles,
+          !isMounted ? { pointerEvents: 'none' } : undefined,
+        ]"
         :z-index="ctx.zIndex"
         :unstyled="ctx.unstyled"
         @click="handleClick"

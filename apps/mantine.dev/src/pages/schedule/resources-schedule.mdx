@@ -28,6 +28,23 @@ Set `defaultView="week"` to open the schedule in week view by default.
 
 <Demo data={ResourcesScheduleDemos.weekView} />
 
+## Week day cells
+
+Set `:week-view-props="{ layout: 'days' }"` to show a compact [day-cell week](/schedule/resources-week-view/#day-cells).
+Use the `day-click` event to handle cell clicks:
+
+```vue
+<template>
+  <ResourcesSchedule
+    :resources="resources"
+    :events="events"
+    default-view="week"
+    :week-view-props="{ layout: 'days', dayWidth: 120 }"
+    @day-click="({ date, resourceId }) => console.log(date, resourceId)"
+  />
+</template>
+```
+
 ## View-specific props
 
 Use `dayViewProps`, `weekViewProps` and `monthViewProps` to pass props specific to each view.
@@ -48,7 +65,7 @@ Set `withExternalEventDrop` to drag external items onto the schedule. The `exter
 
 ## Event resize
 
-Enable event resizing with the `withEventResize` prop. Resizing is available in day and week views where events can be resized by dragging their edges. In week view, resizing is constrained to the event's own day.
+Enable event resizing with the `withEventResize` prop. Events can be resized by dragging their edges. In the time layout, week events cannot be resized across days. In month view and the week day-cell layout, resizing snaps to whole days and keeps the time of day.
 
 Use `eventDragInterval` and `eventResizeInterval` to control drag and resize snapping
 independently. Set `withInteractiveBackgroundEvents` to make background events clickable

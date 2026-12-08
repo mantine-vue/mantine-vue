@@ -176,7 +176,8 @@ export interface ResourcesScheduleOwnProps extends StylesApiProps<ResourcesSched
   mode?: ScheduleMode
 
   /**
-   * If set, events can be resized in the day and week views.
+   * If set, events can be resized by dragging their edges. Resizing snaps to whole days in the
+   * month view and in the week view with `layout="days"`.
    * @default false
    */
   withEventResize?: boolean
@@ -195,7 +196,7 @@ export interface ResourcesScheduleOwnProps extends StylesApiProps<ResourcesSched
   /** If set, drops and resizes that would make the event overlap another event are rejected. Pass a function to decide per pair of events: return `true` to forbid the overlap. The function runs while dragging and resizing to compute live feedback, it must be pure and cheap. @default false */
   preventEventOverlap?: PreventEventOverlap
 
-  /** If set, background events can be focused and clicked in day and week views. */
+  /** If set, background events can be focused and clicked in time layouts. Day-cell layouts do not render background events separately. */
   withInteractiveBackgroundEvents?: boolean
 
   /**
@@ -245,7 +246,7 @@ export interface ResourcesScheduleEmits {
   /** Emitted when a time slot is clicked in the day or week view. */
   timeSlotClick: [data: ResourceTimeSlotClickData]
 
-  /** Emitted when a day cell is clicked in the month view. */
+  /** Emitted when a day cell is clicked in the month view or the week view with `layout="days"`. */
   dayClick: [data: ResourcesMonthViewDayClickData]
 
   /** Emitted when a range is selected by dragging. */

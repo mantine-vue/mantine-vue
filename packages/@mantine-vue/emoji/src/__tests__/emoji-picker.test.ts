@@ -1,7 +1,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { h, nextTick } from 'vue'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MantineProvider, rem } from '@mantine-vue/core'
+import { DirectionProvider, MantineProvider, rem } from '@mantine-vue/core'
 import { EmojiPicker, EmojiPickerInput, EmojiPickerPopover, type EmojiPickerData } from '../index'
 
 const mockScrollToIndex = vi.fn()
@@ -159,6 +159,29 @@ describe('@mantine-vue/emoji/EmojiPicker', () => {
     expect(grid.getAttribute('aria-activedescendant')).toBe(emojiButtons()[1].id)
     grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
     expect(onEmojiSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'wave' }))
+  })
+
+  it('mirrors ArrowLeft and ArrowRight in RTL', async () => {
+    const wrapper = mount(MantineProvider, {
+      props: { env: 'test' },
+      slots: {
+        default: () =>
+          h(DirectionProvider, { initialDirection: 'rtl' }, () => h(EmojiPicker, { data })),
+      },
+      attachTo: document.body,
+    })
+    wrappers.push(wrapper)
+    await flush()
+    const grid = document.querySelector<HTMLElement>('[role="grid"]')!
+    grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    await flush()
+    grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }))
+    await flush()
+    expect(emojiButtons()[1].hasAttribute('data-focused')).toBe(true)
+
+    grid.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    await flush()
+    expect(emojiButtons()[0].hasAttribute('data-focused')).toBe(true)
   })
 
   it('scrolls to category when category navigation button is clicked', async () => {

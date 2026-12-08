@@ -144,7 +144,7 @@ export interface InputOwnProps extends StylesApiProps<InputFactory> {
   size?: MantineSize | (string & {}) | number
 
   /**
-   * Sets `cursor: pointer` on the input, useful for read-only comboboxes.
+   * Determines whether the input should use the theme cursor type, useful for read-only comboboxes.
    *
    * @default false
    */

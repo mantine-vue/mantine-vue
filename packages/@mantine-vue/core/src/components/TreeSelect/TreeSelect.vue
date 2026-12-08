@@ -236,6 +236,7 @@ const submit = (value: string) => {
 const renderRoot = (): VNodeChild => {
   const disabled = !!(attrs as any).disabled
   const readOnly = !!(attrs as any).readOnly
+  const canInteract = !readOnly && !disabled
   const multiValues = selectedArray()
   const hasValue = isMulti() ? multiValues.length > 0 : current() != null
   const canClear = props.clearable && hasValue && !disabled && !readOnly
@@ -305,8 +306,14 @@ const renderRoot = (): VNodeChild => {
         setSearch((event.target as HTMLInputElement).value)
         combobox.openDropdown()
       },
-      onFocus: () => props.openOnFocus && props.searchable && combobox.openDropdown(),
-      onClick: () => (props.searchable ? combobox.openDropdown() : combobox.toggleDropdown()),
+      onFocus: () =>
+        props.openOnFocus && props.searchable && canInteract && combobox.openDropdown(),
+      onClick: () => {
+        if (canInteract) {
+          if (props.searchable) combobox.openDropdown()
+          else combobox.toggleDropdown()
+        }
+      },
       onBlur: () => combobox.closeDropdown(),
       onKeydown: (event: KeyboardEvent) => handleKeydown(event, multi),
     })
@@ -381,8 +388,14 @@ const renderRoot = (): VNodeChild => {
             setSearch((event.target as HTMLInputElement).value)
             combobox.openDropdown()
           },
-          onFocus: () => props.openOnFocus && props.searchable && combobox.openDropdown(),
-          onClick: () => (props.searchable ? combobox.openDropdown() : combobox.toggleDropdown()),
+          onFocus: () =>
+            props.openOnFocus && props.searchable && canInteract && combobox.openDropdown(),
+          onClick: () => {
+            if (canInteract) {
+              if (props.searchable) combobox.openDropdown()
+              else combobox.toggleDropdown()
+            }
+          },
           onKeydown: (event: KeyboardEvent) => handleKeydown(event, false),
           onBlur: () => {
             combobox.closeDropdown()

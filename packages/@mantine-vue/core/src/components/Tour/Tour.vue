@@ -158,7 +158,7 @@ const floatingMiddleware = computed(() => [
     overTarget.value ? ({ rects }) => -(rects.reference.height + rects.floating.height) / 2 : 12,
   ),
   ...(overTarget.value ? [] : [flip()]),
-  shift({ padding: 8, crossAxis: overTarget.value }),
+  shift({ padding: 8, crossAxis: true }),
 ])
 const { floatingStyles, update } = useFloating(targetElement, floating, {
   open: showTooltip,

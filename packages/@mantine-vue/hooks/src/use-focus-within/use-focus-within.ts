@@ -10,6 +10,31 @@ export interface UseFocusWithinReturnValue<T extends HTMLElement = HTMLElement> 
   focused: Ref<boolean>
 }
 
+/** Checks whether focus is inside `node`, following shadow roots and slots. */
+function containsFocus(node: HTMLElement) {
+  let root = node.getRootNode() as Document | ShadowRoot
+  while (!root.activeElement && 'host' in root) {
+    root = root.host.getRootNode() as Document | ShadowRoot
+  }
+  let activeElement = root.activeElement
+  if (activeElement === node.ownerDocument.body && !activeElement.matches(':focus')) {
+    return false
+  }
+
+  while (activeElement) {
+    if (node.contains(activeElement)) {
+      return true
+    }
+    activeElement =
+      activeElement.assignedSlot ||
+      activeElement.parentElement ||
+      (activeElement.getRootNode() as ShadowRoot).host ||
+      null
+  }
+
+  return false
+}
+
 export function useFocusWithin<T extends HTMLElement = HTMLElement>(
   options: UseFocusWithinOptions = {},
 ): UseFocusWithinReturnValue<T> {
@@ -19,9 +44,13 @@ export function useFocusWithin<T extends HTMLElement = HTMLElement>(
   watch(
     refTarget,
     (node, _, onCleanup) => {
-      focused.value = false
+      if (!node) {
+        focused.value = false
+        return
+      }
 
-      if (!node) return
+      // A target that already contains focus when it is attached is reported as focused.
+      focused.value = containsFocus(node)
 
       let active = true
 

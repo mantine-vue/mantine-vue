@@ -58,11 +58,14 @@ export function useResizeObserver<T extends Element = HTMLElement>(
         if (entry) {
           cancelAnimationFrame(frameId)
           frameId = requestAnimationFrame(() => {
-            const boxSize = entry.borderBoxSize?.[0] || entry.contentBoxSize?.[0]
-            if (boxSize) {
+            const useContentBox = toValue(options)?.box === 'content-box'
+            const boxSize = useContentBox
+              ? undefined
+              : entry.borderBoxSize?.[0] || entry.contentBoxSize?.[0]
+            if (useContentBox || boxSize) {
               rect.value = {
-                width: boxSize.inlineSize,
-                height: boxSize.blockSize,
+                width: boxSize?.inlineSize ?? entry.contentRect.width,
+                height: boxSize?.blockSize ?? entry.contentRect.height,
                 x: entry.contentRect.x,
                 y: entry.contentRect.y,
                 top: entry.contentRect.top,

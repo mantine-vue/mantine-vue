@@ -175,6 +175,7 @@ function split(input: string) {
 const current = computed(() => valuesOf())
 const disabled = computed(() => !!(attrs as any).disabled)
 const readOnly = computed(() => !!(attrs as any).readOnly)
+const canInteract = computed(() => !readOnly.value && !disabled.value)
 
 const canClear = computed(
   () => props.clearable && current.value.length > 0 && !disabled.value && !readOnly.value,
@@ -246,7 +247,7 @@ function onFieldPaste(event: ClipboardEvent) {
 }
 
 function onFieldFocus(event: FocusEvent) {
-  if (props.openOnFocus) {
+  if (props.openOnFocus && canInteract.value) {
     combobox.openDropdown()
   }
 
@@ -360,7 +361,7 @@ const hiddenWhenEmpty = computed(
             @paste="onFieldPaste"
             @focus="onFieldFocus"
             @blur="onFieldBlur"
-            @click="combobox.openDropdown()"
+            @click="canInteract && combobox.openDropdown()"
             @keydown="onFieldKeydown"
           />
         </PillGroup>

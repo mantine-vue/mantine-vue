@@ -11,6 +11,11 @@ The `use-document-visibility` hook returns a readonly ref with the current [docu
 
 <Demo data={UseDocumentVisibilityDemos.usage} />
 
+## Server-side rendering
+
+The hook returns `'visible'` on the server. In the browser, it reads the actual state when the hook is
+created, so hidden tabs never report `'visible'`, and it updates on every `visibilitychange` event.
+
 ## Definition
 
 ```ts

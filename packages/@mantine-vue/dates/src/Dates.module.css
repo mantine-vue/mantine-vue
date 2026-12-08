@@ -38,7 +38,7 @@
   align-items: center;
   user-select: none;
   opacity: 1;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   color: var(--mantine-color-text);
 }
 
@@ -85,7 +85,7 @@
   text-transform: capitalize;
   color: inherit;
   font-family: inherit;
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
   padding: 0 rem(16px) 0 0;
   line-height: var(--dch-control-size);
   height: var(--dch-control-size);
@@ -171,7 +171,7 @@
   font-weight: inherit;
   color: inherit;
   border-radius: var(--mantine-radius-default);
-  cursor: pointer;
+  cursor: var(--mantine-cursor-type);
 }
 
 .weekControl:where(:disabled, [data-disabled]) {

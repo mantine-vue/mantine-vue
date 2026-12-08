@@ -785,7 +785,6 @@ const isDraggableEvent = (event: ScheduleEventData) =>
             v-bind="staticStyles('weekViewDayLabel')"
             :data-weekday-index="dayIndex"
             :data-weekend="column.isWeekend || undefined"
-            :aria-label="`${getLabel('weekday', props.labels)} ${column.key}`"
             :tabindex="isStatic ? -1 : dayIndex === 0 ? 0 : -1"
             @keydown="isStatic ? undefined : handleDayLabelKeydown($event, dayIndex)"
             @click="isStatic ? undefined : clickDayLabel(column.date)"

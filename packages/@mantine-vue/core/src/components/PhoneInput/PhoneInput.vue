@@ -16,6 +16,7 @@ const defaultProps = {
   size: 'sm',
   searchable: true,
   international: true,
+  nationalPrefixBehavior: 'auto',
   maxDropdownHeight: 250,
   searchPlaceholder: 'Search countries',
   selectCountryLabel: 'Select country',
@@ -32,11 +33,12 @@ import {
   Combobox,
   ComboboxChevron,
   ComboboxDropdown,
+  ComboboxDropdownTarget,
   ComboboxEmpty,
+  ComboboxEventsTarget,
   ComboboxOption,
   ComboboxOptions,
   ComboboxSearch,
-  ComboboxTarget,
   useCombobox,
 } from '../Combobox'
 import { InputBase } from '../InputBase'
@@ -44,10 +46,15 @@ import { ScrollAreaAutosize } from '../ScrollArea'
 import { UnstyledButton } from '../UnstyledButton'
 import { buildRawValue } from './build-raw-value/build-raw-value'
 import { computeCursorPosition } from './compute-cursor-position/compute-cursor-position'
-import { clampToMask, formatPhoneNumber } from './format-phone-number/format-phone-number'
+import {
+  clampToMask,
+  formatPhoneNumber,
+  getMaskDigitCount,
+} from './format-phone-number/format-phone-number'
 import { filterCountries, getCountries } from './get-countries/get-countries'
 import { getDigits } from './get-digits/get-digits'
 import { guessCountry, matchesAreaCode } from './guess-country/guess-country'
+import { parsePhoneValue } from './parse-phone-value/parse-phone-value'
 import { ALL_COUNTRIES, type PhoneInputCountryData } from './phone-data'
 import type {
   PhoneInputChangeDetails,
@@ -63,7 +70,9 @@ const rawProps = withDefaults(defineProps<PhoneInputOwnProps>(), {
   defaultValue: undefined,
   searchable: undefined,
   international: undefined,
+  withExtension: false,
   withCountryAutoDetect: false,
+  nationalPrefixBehavior: undefined,
   dropdownOpened: undefined,
   withChevron: false,
   readOnly: false,
@@ -88,7 +97,12 @@ const getStyles = useStyles({
 
 const inputElement = ref<HTMLInputElement | null>(null)
 let countryLocked = false
+let nationalPrefixConsumed = false
+let nationalPrefixAmbiguous = false
+let userEnteredDialCode = false
 let lastEmittedValue: string | undefined
+let lastEmittedResolver = props.resolveCountry
+let lastEmittedDetectedCountry: string | undefined
 
 const countriesData = computed(() =>
   getCountries(ALL_COUNTRIES, {
@@ -103,16 +117,35 @@ const preferredList = computed(() => countriesData.value.preferredList)
 const findCountryByIso2 = (iso2: string) =>
   filteredCountries.value.find((country) => country.iso2 === iso2.toLowerCase())
 
+const detectCountry = (rawValue: string) => {
+  const { phoneNumber } = parsePhoneValue(rawValue, props.withExtension)
+  const detected = guessCountry(phoneNumber, filteredCountries.value)
+  if (!detected || !props.resolveCountry) {
+    return { country: detected, resolvedByCallback: false }
+  }
+
+  const candidates = filteredCountries.value.filter(
+    (country) => country.dialCode === detected.dialCode,
+  )
+  if (candidates.length < 2) {
+    return { country: detected, resolvedByCallback: false }
+  }
+
+  const iso2 = props.resolveCountry(phoneNumber, candidates)
+  const resolved = candidates.find((country) => country.iso2 === iso2?.toLowerCase())
+  return { country: resolved ?? detected, resolvedByCallback: !!resolved }
+}
+
 const initialValue = props.modelValue ?? props.defaultValue
-const inferredFromValue = initialValue
-  ? guessCountry(initialValue, filteredCountries.value)
-  : undefined
+const initialDetection = initialValue ? detectCountry(initialValue) : undefined
+const inferredFromValue = initialDetection?.country
 const defaultCountryData = props.defaultCountry
   ? findCountryByIso2(props.defaultCountry)
   : undefined
 const initialCountry = inferredFromValue || defaultCountryData || null
 
 const selectedCountry = ref<PhoneInputCountryData | null>(initialCountry)
+let countryResolvedByCallback = initialDetection?.resolvedByCallback ?? false
 const search = ref('')
 const activeOptionId = ref<string | null>(null)
 
@@ -121,6 +154,15 @@ const [value, setValue] = useUncontrolled<string>({
   defaultValue: props.defaultValue,
   finalValue: initialCountry && props.international ? `+${initialCountry.dialCode}` : '',
 })
+
+const parsedValue = computed(() => parsePhoneValue(value.value, props.withExtension))
+
+const formatValue = (rawValue: string, country: PhoneInputCountryData | null) => {
+  const { phoneNumber, extension: phoneExtension } = parsePhoneValue(rawValue, props.withExtension)
+  const formatted =
+    phoneNumber === '+' ? '+' : country ? formatPhoneNumber(phoneNumber, country) : phoneNumber
+  return phoneExtension === undefined ? formatted : `${formatted.trimEnd()} x${phoneExtension}`
+}
 
 const combobox = useCombobox({
   opened: () => props.dropdownOpened,
@@ -140,9 +182,13 @@ const isDetectedCountryDifferent = (
   detected: PhoneInputCountryData,
   current: PhoneInputCountryData | null,
   rawValue: string,
+  resolvedByCallback = false,
 ) =>
   detected.iso2 !== current?.iso2 &&
-  (detected.dialCode !== current?.dialCode || matchesAreaCode(detected, rawValue))
+  (detected.dialCode !== current?.dialCode ||
+    matchesAreaCode(detected, parsePhoneValue(rawValue, props.withExtension).phoneNumber) ||
+    resolvedByCallback ||
+    countryResolvedByCallback)
 
 function setCountry(country: PhoneInputCountryData) {
   selectedCountry.value = country
@@ -150,16 +196,44 @@ function setCountry(country: PhoneInputCountryData) {
 }
 
 watch(
-  [() => props.modelValue, filteredCountries],
+  [
+    () => props.modelValue,
+    filteredCountries,
+    () => props.resolveCountry,
+    () => props.withExtension,
+  ],
   () => {
     const current = props.modelValue
-    const isOwnEcho = current !== undefined && current === lastEmittedValue
-    const detected =
-      current && !isOwnEcho ? guessCountry(current, filteredCountries.value) : undefined
+    if (current !== undefined && current !== lastEmittedValue) {
+      userEnteredDialCode = false
+      nationalPrefixConsumed = false
+      nationalPrefixAmbiguous = false
+    }
+
+    const isOwnEcho =
+      current !== undefined &&
+      current === lastEmittedValue &&
+      (countryLocked ||
+        props.resolveCountry === lastEmittedResolver ||
+        detectCountry(current).country?.iso2 === lastEmittedDetectedCountry)
+    const { country: detected, resolvedByCallback } =
+      current && !isOwnEcho
+        ? detectCountry(current)
+        : { country: undefined, resolvedByCallback: false }
 
     if (detected) {
-      if (isDetectedCountryDifferent(detected, selectedCountry.value, current ?? '')) {
+      if (
+        isDetectedCountryDifferent(
+          detected,
+          selectedCountry.value,
+          current ?? '',
+          resolvedByCallback,
+        )
+      ) {
+        countryResolvedByCallback = resolvedByCallback
         setCountry(detected)
+      } else if (detected.iso2 === selectedCountry.value?.iso2) {
+        countryResolvedByCallback = resolvedByCallback
       }
       return
     }
@@ -169,6 +243,7 @@ watch(
       !filteredCountries.value.find((country) => country.iso2 === selectedCountry.value!.iso2)
     ) {
       const fallback = filteredCountries.value[0] || null
+      countryResolvedByCallback = false
       selectedCountry.value = fallback
       if (fallback) emit('country-change', fallback)
     }
@@ -183,13 +258,7 @@ watch(search, () => {
 const toDisplayValue = (formatted: string, country: PhoneInputCountryData | null) =>
   props.international || !country ? formatted : formatted.replace(`+${country.dialCode} `, '')
 
-const formattedValue = computed(() =>
-  value.value === '+'
-    ? '+'
-    : selectedCountry.value
-      ? formatPhoneNumber(value.value, selectedCountry.value)
-      : value.value,
-)
+const formattedValue = computed(() => formatValue(value.value, selectedCountry.value))
 const displayValue = computed(() => toDisplayValue(formattedValue.value, selectedCountry.value))
 
 function setInputRef(node: any) {
@@ -233,14 +302,21 @@ function focusInputAfterDialCode(country: PhoneInputCountryData, rawValue: strin
 
 function emitChange(rawValue: string, details: PhoneInputChangeDetails) {
   lastEmittedValue = rawValue
+  lastEmittedResolver = props.resolveCountry
+  lastEmittedDetectedCountry = detectCountry(rawValue).country?.iso2
   setValue(rawValue)
   emit('update:modelValue', rawValue)
-  emit('change', rawValue, details)
+  emit(
+    'change',
+    rawValue,
+    props.withExtension
+      ? { ...details, extension: parsePhoneValue(rawValue, true).extension ?? '' }
+      : details,
+  )
 }
 
 function handleValueChange(rawValue: string, country: PhoneInputCountryData | null) {
-  const formatted = country ? formatPhoneNumber(rawValue, country) : rawValue
-  emitChange(rawValue, { formattedValue: formatted, country })
+  emitChange(rawValue, { formattedValue: formatValue(rawValue, country), country })
 }
 
 function handleInput(event: Event) {
@@ -248,14 +324,22 @@ function handleInput(event: Event) {
   const input = event.currentTarget as HTMLInputElement
   const restartIndex = Math.max(input.value.lastIndexOf('+'), 0)
   const inputValue = input.value.slice(restartIndex)
+  const { phoneNumber: inputNumber, extension: inputExtension } = parsePhoneValue(
+    inputValue,
+    props.withExtension,
+  )
   const cursorPos = Math.max((input.selectionStart ?? input.value.length) - restartIndex, 0)
-  const digitsOnly = getDigits(inputValue).replace(/^\+/, '')
-  const hasPlus = inputValue.includes('+')
+  const digitsOnly = getDigits(inputNumber).replace(/^\+/, '')
+  const hasPlus = inputNumber.includes('+')
   const current = selectedCountry.value
+  const phoneValue = parsedValue.value.phoneNumber
   const autoDetectEnabled = props.withCountryAutoDetect || !current
   const canAutoDetect = autoDetectEnabled && !countryLocked
 
   if (!digitsOnly) {
+    nationalPrefixConsumed = false
+    nationalPrefixAmbiguous = false
+    userEnteredDialCode = hasPlus
     if (props.withCountryAutoDetect || !current) {
       countryLocked = false
     }
@@ -263,23 +347,18 @@ function handleInput(event: Event) {
     if (hasPlus) {
       emitChange('+', { formattedValue: '+', country: current })
       syncInput(1)
-    } else if (props.withCountryAutoDetect || !current || !props.international) {
+    } else {
       handleValueChange('', current)
       syncInput()
-    } else {
-      const minRaw = `+${current.dialCode}`
-      handleValueChange(minRaw, current)
-      syncInput(formatPhoneNumber(minRaw, current).length)
     }
     return
   }
 
-  const typedRaw = getDigits(inputValue)
+  const typedRaw = getDigits(inputNumber)
   const hasInternationalPrefix = typedRaw.startsWith('+')
-  const dialCodeTyped = hasInternationalPrefix || (autoDetectEnabled && props.international)
   const typedCountry =
-    current && dialCodeTyped && (countryLocked || !autoDetectEnabled)
-      ? guessCountry(typedRaw, filteredCountries.value)
+    current && hasInternationalPrefix && (countryLocked || !autoDetectEnabled)
+      ? detectCountry(typedRaw).country
       : undefined
   const dialCodeChanged = !!typedCountry && typedCountry.dialCode !== current?.dialCode
   const dialCodeIncomplete = hasInternationalPrefix && !canAutoDetect && !typedCountry
@@ -289,40 +368,154 @@ function handleInput(event: Event) {
     countryLocked = false
   }
 
-  const fullRaw = buildRawValue(inputValue, {
+  const international = !!props.international
+  const nationalPrefixBehavior = props.nationalPrefixBehavior
+  const preferSelectedCountry = !!current && !hasInternationalPrefix
+
+  const nationalDigits =
+    international && typedRaw.startsWith(`+${current?.dialCode}`)
+      ? typedRaw.slice((current?.dialCode.length ?? 0) + 1)
+      : typedRaw.replace(/^\+/, '')
+  const hasNationalPrefix =
+    !!current?.nationalPrefix && nationalDigits.startsWith(current.nationalPrefix)
+  const previousDisplay = current
+    ? toDisplayValue(formatPhoneNumber(phoneValue, current), current)
+    : phoneValue
+  const addedLength = inputNumber.length - previousDisplay.length
+  const isInsertion =
+    addedLength > 0 &&
+    Array.from({ length: previousDisplay.length + 1 }, (_, index) => index).some(
+      (index) =>
+        inputNumber.slice(0, index) + inputNumber.slice(index + addedLength) === previousDisplay,
+    )
+  const replacesValue =
+    !inputNumber.startsWith(previousDisplay) &&
+    !previousDisplay.startsWith(inputNumber) &&
+    !isInsertion
+  if (!previousDisplay || replacesValue || restartIndex > 0 || phoneValue === '+') {
+    userEnteredDialCode = hasInternationalPrefix
+  }
+
+  if (!hasNationalPrefix || replacesValue || restartIndex > 0 || userEnteredDialCode) {
+    nationalPrefixAmbiguous = false
+  }
+  if (hasNationalPrefix && phoneValue === `+${current!.dialCode}` && !userEnteredDialCode) {
+    nationalPrefixAmbiguous = true
+  }
+
+  const forceNationalPrefix =
+    (nationalPrefixBehavior === 'strip' ||
+      (nationalPrefixBehavior === 'auto' && international && !hasInternationalPrefix)) &&
+    hasNationalPrefix &&
+    !userEnteredDialCode &&
+    !nationalPrefixConsumed &&
+    (!phoneValue ||
+      phoneValue === `+${current!.dialCode}` ||
+      (replacesValue &&
+        (nationalDigits.length === current!.nationalPrefix?.length ||
+          inputNumber[0] !== previousDisplay[0]))) &&
+    (!hasInternationalPrefix || nationalDigits === current!.nationalPrefix)
+  const normalizeNationalPrefix =
+    nationalPrefixBehavior !== 'preserve' &&
+    (!hasNationalPrefix ||
+      current!.nationalPrefix === '0' ||
+      forceNationalPrefix ||
+      (nationalDigits.length > getMaskDigitCount(current!.format) &&
+        (!phoneValue ||
+          phoneValue === `+${current!.dialCode}` ||
+          replacesValue ||
+          nationalPrefixAmbiguous)))
+
+  const fullRaw = buildRawValue(inputNumber, {
     canAutoDetect: detectNow,
-    international: !!props.international,
+    international,
     selectedCountry: current,
+    normalizeNationalPrefix,
+    forceNationalPrefix,
+    preferSelectedCountry,
   })
+  if (hasNationalPrefix && fullRaw !== `+${current!.dialCode}${nationalDigits}`) {
+    nationalPrefixAmbiguous = false
+  }
   let country = current
 
   if (detectNow) {
-    const detected = guessCountry(fullRaw, filteredCountries.value)
-    if (detected && isDetectedCountryDifferent(detected, current, fullRaw)) {
+    const { country: detected, resolvedByCallback } = detectCountry(fullRaw)
+    if (detected && isDetectedCountryDifferent(detected, current, fullRaw, resolvedByCallback)) {
       country = detected
+      countryResolvedByCallback = resolvedByCallback
       setCountry(detected)
+    } else if (detected?.iso2 === country?.iso2) {
+      countryResolvedByCallback = resolvedByCallback
     }
   }
 
-  const newRaw = detectNow ? fullRaw : clampToMask(fullRaw, country)
-  const newFormatted = country ? formatPhoneNumber(newRaw, country) : newRaw
-  const newDisplayRaw =
-    props.international || !country ? newRaw : newRaw.slice(country.dialCode.length + 1)
-  const newCursor = computeCursorPosition(
-    inputValue,
-    cursorPos,
-    newDisplayRaw,
-    toDisplayValue(newFormatted, country),
-  )
+  const newRaw = clampToMask(fullRaw, country)
+  if (international && !hasInternationalPrefix && fullRaw === `+${typedRaw}`) {
+    userEnteredDialCode = true
+  }
 
-  emitChange(newRaw, { formattedValue: newFormatted, country })
+  nationalPrefixConsumed = forceNationalPrefix && newRaw === `+${country?.dialCode}`
+  const newValue = inputExtension === undefined ? newRaw : `${newRaw}x${inputExtension}`
+  const newFormatted = formatValue(newValue, country)
+  const formattedNumber = country ? formatPhoneNumber(newRaw, country) : newRaw
+  const newDisplayRaw =
+    international || !country ? newRaw : newRaw.slice(country.dialCode.length + 1)
+  const extensionIndex = inputExtension === undefined ? -1 : inputValue.search(/x/i)
+  const newCursor =
+    inputExtension !== undefined && cursorPos > extensionIndex
+      ? toDisplayValue(newFormatted, country).length -
+        inputExtension.length +
+        inputValue.slice(extensionIndex + 1, cursorPos).replace(/\D/g, '').length
+      : computeCursorPosition(
+          inputNumber,
+          Math.min(cursorPos, inputNumber.length),
+          newDisplayRaw,
+          toDisplayValue(formattedNumber, country),
+          !!(event as InputEvent).inputType?.startsWith('delete'),
+        )
+
+  emitChange(newValue, { formattedValue: newFormatted, country })
   syncInput(newCursor)
 }
 
 function handleKeydown(event: KeyboardEvent) {
   ;(attrs as any).onKeydown?.(event)
 
-  if (props.readOnly || !combobox.dropdownOpened || event.isComposing) {
+  if (props.readOnly || event.defaultPrevented || event.isComposing) {
+    return
+  }
+
+  const input = event.currentTarget as HTMLInputElement
+  const cursor = input.selectionStart
+  if (
+    cursor !== null &&
+    cursor === input.selectionEnd &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.shiftKey
+  ) {
+    if (event.key === 'Backspace' && cursor > 0) {
+      let start = cursor - 1
+      while (start > 0 && !/[\d+x]/i.test(input.value[start])) {
+        start--
+      }
+      input.setSelectionRange(start, cursor)
+    } else if (event.key === 'Delete' && cursor < input.value.length) {
+      let start = cursor
+      while (start < input.value.length && !/[\dx]/i.test(input.value[start])) {
+        start++
+      }
+      if (start < input.value.length) {
+        input.setSelectionRange(start, start + 1)
+      } else if (input.value !== '+') {
+        event.preventDefault()
+      }
+    }
+  }
+
+  if (!combobox.dropdownOpened) {
     return
   }
 
@@ -348,9 +541,14 @@ function handleCountrySelect(iso2: string) {
 
   const previousCountry = selectedCountry.value
   countryLocked = true
+  countryResolvedByCallback = false
+  nationalPrefixConsumed = false
+  nationalPrefixAmbiguous = false
+  userEnteredDialCode = false
   setCountry(country)
 
-  const currentDigits = value.value.replace(/\D/g, '')
+  const { phoneNumber: phoneValue, extension } = parsedValue.value
+  const currentDigits = phoneValue.replace(/\D/g, '')
   const oldDialCode = previousCountry?.dialCode
   const newRaw =
     oldDialCode && currentDigits.startsWith(oldDialCode)
@@ -358,7 +556,7 @@ function handleCountrySelect(iso2: string) {
       : `+${country.dialCode}`
 
   const clamped = clampToMask(newRaw, country)
-  handleValueChange(clamped, country)
+  handleValueChange(extension === undefined ? clamped : `${clamped}x${extension}`, country)
   combobox.closeDropdown()
   focusInputAfterDialCode(country, clamped)
 }
@@ -451,42 +649,45 @@ defineExpose({ inputElement })
     :read-only="props.readOnly"
     @option-submit="handleCountrySelect"
   >
-    <ComboboxTarget
-      target-type="input"
-      :with-keyboard-navigation="false"
-      :with-aria-attributes="false"
-    >
-      <InputBase
-        v-bind="inputAttrs"
-        :root-ref="setInputRef"
-        type="tel"
-        component="input"
-        __static-selector="PhoneInput"
-        :__styles-api-props="props"
-        :class-names="props.classNames"
-        :styles="props.styles"
-        :unstyled="props.unstyled"
-        :autocomplete="props.autoComplete ?? 'off'"
-        :aria-controls="combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined"
-        :aria-activedescendant="combobox.dropdownOpened ? activeOptionId || undefined : undefined"
-        :data-expanded="combobox.dropdownOpened || undefined"
-        :data-mantine-stop-propagation="combobox.dropdownOpened || undefined"
-        :left-section="countryButton"
-        left-section-pointer-events="all"
-        :left-section-width="leftSectionWidth[props.size as string]"
-        :size="props.size"
-        :disabled="props.disabled"
-        :read-only="props.readOnly"
-        :model-value="displayValue"
-        @input="handleInput"
-        @keydown="handleKeydown"
+    <ComboboxDropdownTarget>
+      <ComboboxEventsTarget
+        target-type="input"
+        :with-keyboard-navigation="false"
+        :with-aria-attributes="false"
       >
-        <template v-if="slots.label" #label><slot name="label" /></template>
-        <template v-if="slots.description" #description><slot name="description" /></template>
-        <template v-if="slots.error" #error><slot name="error" /></template>
-        <template v-if="slots.rightSection" #rightSection><slot name="rightSection" /></template>
-      </InputBase>
-    </ComboboxTarget>
+        <InputBase
+          v-bind="inputAttrs"
+          :root-ref="setInputRef"
+          type="tel"
+          :inputmode="props.withExtension ? 'text' : undefined"
+          component="input"
+          __static-selector="PhoneInput"
+          :__styles-api-props="props"
+          :class-names="props.classNames"
+          :styles="props.styles"
+          :unstyled="props.unstyled"
+          :autocomplete="props.autoComplete ?? 'off'"
+          :aria-controls="combobox.dropdownOpened && combobox.listId ? combobox.listId : undefined"
+          :aria-activedescendant="combobox.dropdownOpened ? activeOptionId || undefined : undefined"
+          :data-expanded="combobox.dropdownOpened || undefined"
+          :data-mantine-stop-propagation="combobox.dropdownOpened || undefined"
+          :left-section="countryButton"
+          left-section-pointer-events="all"
+          :left-section-width="leftSectionWidth[props.size as string]"
+          :size="props.size"
+          :disabled="props.disabled"
+          :read-only="props.readOnly"
+          :model-value="displayValue"
+          @input="handleInput"
+          @keydown="handleKeydown"
+        >
+          <template v-if="slots.label" #label><slot name="label" /></template>
+          <template v-if="slots.description" #description><slot name="description" /></template>
+          <template v-if="slots.error" #error><slot name="error" /></template>
+          <template v-if="slots.rightSection" #rightSection><slot name="rightSection" /></template>
+        </InputBase>
+      </ComboboxEventsTarget>
+    </ComboboxDropdownTarget>
 
     <ComboboxDropdown :hidden="props.readOnly || props.disabled">
       <ComboboxSearch

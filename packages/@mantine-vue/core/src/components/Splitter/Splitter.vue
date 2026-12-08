@@ -57,6 +57,7 @@ defineOptions({
 const rawProps = withDefaults(defineProps<SplitterOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   withHandle: undefined,
+  getHandleProps: undefined,
   resetOnDoubleClick: undefined,
   handleIcon: undefined,
   unstyled: false,
@@ -156,17 +157,41 @@ const renderItems = (): VNodeChild => {
     // A handle goes before every pane except the first.
     if (index > 0) {
       const handleIndex = index - 1
+      const {
+        class: handleClass,
+        style: handleStyle,
+        mod: handleMod,
+        withHandle: handleWithHandle = props.withHandle,
+        disabled,
+        onKeydown,
+        onDblclick,
+        tabindex,
+        tabIndex,
+        ...handleOthers
+      } = props.getHandleProps?.(handleIndex) || {}
+      const handleProps = splitter.getHandleProps(handleIndex, disabled)
 
       items.push(
         h(
           Box,
           {
             key: `handle-${handleIndex}`,
-            ...getStyles('handle'),
-            ...splitter.getHandleProps(handleIndex),
+            ...getStyles('handle', { className: handleClass, style: handleStyle }),
+            mod: handleMod,
+            ...handleOthers,
+            ...handleProps,
+            tabindex: disabled ? -1 : (tabindex ?? tabIndex ?? handleProps.tabindex),
+            onKeydown: (event: KeyboardEvent) => {
+              onKeydown?.(event)
+              handleProps.onKeydown(event)
+            },
+            onDblclick: (event: MouseEvent) => {
+              onDblclick?.(event)
+              handleProps.onDblclick(event)
+            },
           },
           () =>
-            props.withHandle
+            handleWithHandle
               ? h(
                   'div',
                   {
@@ -186,7 +211,7 @@ const renderItems = (): VNodeChild => {
       )
     }
 
-    items.push(cloneVNode(child, { key: `pane-${index}`, __index: index }, true))
+    items.push(cloneVNode(child, { key: child.key ?? `pane-${index}`, __index: index }, true))
   })
 
   return items

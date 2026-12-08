@@ -110,6 +110,8 @@ watch(current, (value) => {
 
 const precision = computed(() => props.precision ?? getPrecision(props.step))
 const domain = computed(() => props.domain ?? ([props.min, props.max] as [number, number]))
+const minValue = computed(() => Math.max(props.min, domain.value[0]))
+const maxValue = computed(() => Math.min(props.max, domain.value[1]))
 
 const getStyles = useStyles({
   name: 'Slider',
@@ -145,7 +147,7 @@ function update(raw: number, end = false) {
     )
   }
 
-  next = getFloatingValue(clamp(next, props.min, props.max), precision.value)
+  next = getFloatingValue(clamp(next, minValue.value, maxValue.value), precision.value)
   setCurrent(next)
   valueRef.value = next
 
@@ -173,6 +175,24 @@ function onKeydown(event: KeyboardEvent) {
     event.key === 'ArrowDown' ||
     (event.key === 'ArrowLeft' && direction.dir.value === 'ltr') ||
     (event.key === 'ArrowRight' && direction.dir.value === 'rtl')
+
+  if (event.key === 'Home' || event.key === 'End') {
+    event.preventDefault()
+    thumb.value?.focus()
+    const marks = props.restrictToMarks && props.marks?.length ? props.marks : null
+    const sortedMarks = marks ? [...marks].sort((a, b) => a.value - b.value) : null
+    const next = sortedMarks
+      ? event.key === 'Home'
+        ? sortedMarks[0].value
+        : sortedMarks[sortedMarks.length - 1].value
+      : event.key === 'Home'
+        ? minValue.value
+        : maxValue.value
+    setCurrent(next)
+    valueRef.value = next
+    emit('change-end', next)
+    return
+  }
 
   if (!increase && !decrease) {
     return

@@ -522,12 +522,22 @@ function onKeydown(event: KeyboardEvent) {
     }
   }
 
-  if (!props.readOnly && props.withKeyboardEvents && event.key === 'ArrowUp') {
+  if (
+    !event.defaultPrevented &&
+    !props.readOnly &&
+    props.withKeyboardEvents &&
+    event.key === 'ArrowUp'
+  ) {
     event.preventDefault()
     stepValue(1)
   }
 
-  if (!props.readOnly && props.withKeyboardEvents && event.key === 'ArrowDown') {
+  if (
+    !event.defaultPrevented &&
+    !props.readOnly &&
+    props.withKeyboardEvents &&
+    event.key === 'ArrowDown'
+  ) {
     event.preventDefault()
     stepValue(-1)
   }

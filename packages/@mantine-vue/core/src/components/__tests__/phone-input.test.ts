@@ -165,11 +165,15 @@ describe('@mantine-vue/core/PhoneInput', () => {
     expect(input().value).toBe('(202) 555-1234')
   })
 
-  it('restores dial code when input is cleared', async () => {
+  it('emits an empty value when input is cleared', async () => {
     const onChange = vi.fn()
     render({ defaultValue: '+12025551234', onChange })
     await typeValue('')
-    expect(onChange).toHaveBeenLastCalledWith('+1', expect.anything())
+    expect(onChange).toHaveBeenLastCalledWith('', {
+      formattedValue: '',
+      country: expect.objectContaining({ iso2: 'us' }),
+    })
+    expect(input().value).toBe('')
   })
 
   it('clamps raw value to mask length', async () => {
@@ -219,4 +223,201 @@ describe('@mantine-vue/core/PhoneInput', () => {
     await flush()
     expect(document.body.textContent).toContain('Nothing found')
   })
+  it('normalizes pasted national numbers with trunk prefixes', async () => {
+    const onChange = vi.fn()
+    render({ defaultCountry: 'ru', onChange })
+    await typeValue('8 (999) 123-45-67')
+    expect(onChange).toHaveBeenLastCalledWith(
+      '+79991234567',
+      expect.objectContaining({ formattedValue: '+7 (999) 123-45-67' }),
+    )
+  })
+
+  it('normalizes a zero-prefix national number', async () => {
+    const onChange = vi.fn()
+    render({ defaultCountry: 'gb', onChange })
+    await typeValue('020 7946 0958')
+    expect(onChange).toHaveBeenLastCalledWith(
+      '+442079460958',
+      expect.objectContaining({ formattedValue: '+44 2079 460958' }),
+    )
+  })
+
+  it('preserves pasted national prefixes when nationalPrefixBehavior is preserve', async () => {
+    const onChange = vi.fn()
+    render({ defaultCountry: 'ru', nationalPrefixBehavior: 'preserve', onChange })
+    await typeValue('8999')
+    expect(onChange).toHaveBeenLastCalledWith('+78999', expect.anything())
+  })
+
+  it('keeps national digits with auto-detection enabled in strip mode', async () => {
+    const onChange = vi.fn()
+    render({
+      defaultCountry: 'ru',
+      withCountryAutoDetect: true,
+      nationalPrefixBehavior: 'strip',
+      onChange,
+    })
+    await typeValue('9121234567')
+    expect(onChange).toHaveBeenLastCalledWith(
+      '+79121234567',
+      expect.objectContaining({ country: expect.objectContaining({ iso2: 'ru' }) }),
+    )
+  })
+
+  it('keeps the selected country for national input with auto-detection enabled', async () => {
+    const onChange = vi.fn()
+    render({ international: false, withCountryAutoDetect: true, onChange })
+    await typeValue('2025551234')
+    expect(onChange).toHaveBeenLastCalledWith(
+      '+12025551234',
+      expect.objectContaining({ country: expect.objectContaining({ iso2: 'us' }) }),
+    )
+  })
+
+  it('uses resolveCountry to choose among countries sharing a dial code', () => {
+    const resolveCountry = vi.fn(() => 'kz')
+    render({
+      defaultCountry: undefined,
+      defaultValue: '+79991234567',
+      resolveCountry,
+      onlyCountries: ['ru', 'kz'],
+    })
+    expect(countryButton().getAttribute('aria-label')).toBe('Kazakhstan')
+    expect(resolveCountry).toHaveBeenCalledWith(
+      '+79991234567',
+      expect.arrayContaining([
+        expect.objectContaining({ iso2: 'ru' }),
+        expect.objectContaining({ iso2: 'kz' }),
+      ]),
+    )
+  })
+
+  it('uses the default detection when resolveCountry returns undefined', () => {
+    render({
+      defaultCountry: undefined,
+      defaultValue: '+79991234567',
+      resolveCountry: () => undefined,
+      onlyCountries: ['ru', 'kz'],
+    })
+    expect(countryButton().getAttribute('aria-label')).toBe('Russia')
+  })
+
+  it('moves the selection over formatting characters on Backspace', async () => {
+    render({ defaultCountry: 'by', defaultValue: '+3755' })
+    const element = input()
+    element.focus()
+    expect(element.value).toBe('+375 (5')
+    element.setSelectionRange(6, 6)
+    element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true }))
+    expect(element.selectionStart).toBe(3)
+    expect(element.selectionEnd).toBe(6)
+  })
+
+  it('respects deletion prevented by keydown listeners', async () => {
+    const onChange = vi.fn()
+    render({
+      defaultCountry: 'by',
+      defaultValue: '+3755',
+      onChange,
+      onKeydown: (event: KeyboardEvent) => event.preventDefault(),
+    })
+    const element = input()
+    element.focus()
+    element.setSelectionRange(4, 4)
+    element.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }),
+    )
+    expect(element.selectionStart).toBe(4)
+    expect(element.selectionEnd).toBe(4)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  describe('extensions', () => {
+    it('formats an uncontrolled default value with an extension', () => {
+      render({ withExtension: true, defaultValue: '+12025551234x1234' })
+      expect(input().value).toBe('+1 (202) 555-1234 x1234')
+      expect(input().getAttribute('inputmode')).toBe('text')
+    })
+
+    it('updates the extension from controlled props', async () => {
+      const value = ref('+12025551234x1234')
+      const wrapper = mount(MantineProvider, {
+        props: { env: 'test' },
+        slots: {
+          default: () => h(PhoneInput, { withExtension: true, modelValue: value.value }),
+        },
+        attachTo: document.body,
+      })
+      wrappers.push(wrapper)
+      value.value = '+12025551234x009'
+      await flush()
+      expect(input().value).toBe('+1 (202) 555-1234 x009')
+      value.value = '+12025551234'
+      await flush()
+      expect(input().value).toBe('+1 (202) 555-1234')
+    })
+
+    it('emits extension digits in change details', async () => {
+      const onChange = vi.fn()
+      render({ withExtension: true, onChange })
+      await typeValue('+1 (202) 555-1234 x12')
+      expect(onChange).toHaveBeenLastCalledWith('+12025551234x12', {
+        formattedValue: '+1 (202) 555-1234 x12',
+        country: expect.objectContaining({ iso2: 'us' }),
+        extension: '12',
+      })
+    })
+
+    it('supports an extension when the country is unknown', async () => {
+      const onChange = vi.fn()
+      render({ defaultCountry: undefined, withExtension: true, onChange })
+      await typeValue('+999x1234')
+      expect(input().value).toBe('+999 x1234')
+      expect(onChange).toHaveBeenLastCalledWith('+999x1234', {
+        formattedValue: '+999 x1234',
+        country: null,
+        extension: '1234',
+      })
+    })
+
+    it('does not enable extensions by default', async () => {
+      const onChange = vi.fn()
+      render({ defaultValue: '+12025551234', onChange })
+      await typeValue('+1 (202) 555-1234x1234')
+      expect(input().value).toBe('+1 (202) 555-1234')
+      expect(onChange).toHaveBeenLastCalledWith('+12025551234', {
+        formattedValue: '+1 (202) 555-1234',
+        country: expect.objectContaining({ iso2: 'us' }),
+      })
+    })
+  })
+
+  it.each([true, false])(
+    'toggles the country dropdown once per click (searchable=%s)',
+    async (searchable) => {
+      const onDropdownOpen = vi.fn()
+      const onDropdownClose = vi.fn()
+      render({
+        searchable,
+        comboboxProps: { withinPortal: false, transitionProps: { duration: 0 } },
+        onDropdownOpen,
+        onDropdownClose,
+      })
+      const button = countryButton()
+
+      button.click()
+      await flush()
+      expect(button.getAttribute('aria-expanded')).toBe('true')
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1)
+
+      button.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+      button.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      button.click()
+      await flush()
+      expect(button.getAttribute('aria-expanded')).toBe('false')
+      expect(onDropdownClose).toHaveBeenCalledTimes(1)
+      expect(onDropdownOpen).toHaveBeenCalledTimes(1)
+    },
+  )
 })
