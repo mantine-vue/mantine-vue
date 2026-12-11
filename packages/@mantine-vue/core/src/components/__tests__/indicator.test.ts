@@ -13,8 +13,8 @@ function withProvider(props: Record<string, any> = {}, children?: any) {
 describe('@mantine-vue/core Indicator', () => {
   it('returns position variables for offset object', () => {
     expect(getPositionVariables('bottom-end', { x: 12, y: 20 })).toMatchObject({
-      '--indicator-bottom': '1.25rem',
-      '--indicator-right': '0.75rem',
+      '--indicator-bottom': 'calc(1.25rem * var(--mantine-scale))',
+      '--indicator-right': 'calc(0.75rem * var(--mantine-scale))',
       '--indicator-translate-x': '50%',
       '--indicator-translate-y': '50%',
     })
@@ -40,11 +40,17 @@ describe('@mantine-vue/core Indicator', () => {
     expect(indicator.text()).toBe('99+')
     expect(root.text()).toContain('Target')
     expect(root.attributes('style')).toContain('--indicator-color: var(--mantine-color-red-6)')
-    expect(root.attributes('style')).toContain('--indicator-size: 0.875rem')
+    expect(root.attributes('style')).toContain(
+      '--indicator-size: calc(0.875rem * var(--mantine-scale))',
+    )
     expect(root.attributes('style')).toContain('--indicator-radius: var(--mantine-radius-xl)')
     expect(root.attributes('style')).toContain('--indicator-z-index: 300')
-    expect(root.attributes('style')).toContain('--indicator-bottom: 0.5rem')
-    expect(root.attributes('style')).toContain('--indicator-left: 0.5rem')
+    expect(root.attributes('style')).toContain(
+      '--indicator-bottom: calc(0.5rem * var(--mantine-scale))',
+    )
+    expect(root.attributes('style')).toContain(
+      '--indicator-left: calc(0.5rem * var(--mantine-scale))',
+    )
   })
 
   it('supports disabled, showZero, inline and indicator mods', () => {

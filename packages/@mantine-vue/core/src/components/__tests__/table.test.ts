@@ -114,7 +114,7 @@ describe('@mantine-vue/core Table', () => {
     expect(wrapper.find('.mantine-ScrollArea-root').exists()).toBe(true)
     expect(
       wrapper.find('.mantine-TableScrollContainer-scrollContainer').attributes('style'),
-    ).toContain('--table-min-width: 31.25rem')
+    ).toContain('--table-min-width: calc(31.25rem * var(--mantine-scale))')
 
     const native = withProvider(() =>
       h(TableScrollContainer, { minWidth: 320, type: 'native' }, () =>

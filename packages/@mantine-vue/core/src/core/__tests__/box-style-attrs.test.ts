@@ -22,7 +22,7 @@ describe('@mantine-vue/core Box style props received as attrs', () => {
 
   it('applies style props in canonical order, whatever order they were passed in', () => {
     // `mt` is passed first; if it were applied first, the `margin` shorthand would override it
-    const wrapper = render(() => h(Box, { id: 'box', mt: 4, m: 10 }))
+    const wrapper = render(() => h(Box, { id: 'box', mt: '0.25rem', m: '0.625rem' }))
     const { style } = wrapper.find('#box').element as HTMLElement
 
     expect(style.marginTop).toBe('0.25rem')
