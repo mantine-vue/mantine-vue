@@ -50,7 +50,9 @@ describe('@mantine-vue/core reusable primitives', () => {
     expect(overlay.attributes('data-center')).toBe('true')
     expect(overlay.attributes('data-fixed')).toBe('true')
     expect(overlay.attributes('style')).toContain('--overlay-bg: rgba(255, 255, 255, 0.25)')
-    expect(overlay.attributes('style')).toContain('--overlay-filter: blur(0.25rem)')
+    expect(overlay.attributes('style')).toContain(
+      '--overlay-filter: blur(calc(0.25rem * var(--mantine-scale)))',
+    )
     expect(overlay.attributes('style')).toContain('--overlay-radius: var(--mantine-radius-sm)')
   })
 

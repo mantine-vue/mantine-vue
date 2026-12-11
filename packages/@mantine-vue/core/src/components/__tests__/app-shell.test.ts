@@ -44,11 +44,19 @@ describe('@mantine-vue/core AppShell variables', () => {
       mode: 'fixed',
     })
 
-    expect(result.baseStyles['--app-shell-navbar-width']).toBe('15rem')
-    expect(result.baseStyles['--app-shell-navbar-offset']).toBe('15rem')
-    expect(result.baseStyles['--app-shell-aside-width']).toBe('11.25rem')
-    expect(result.baseStyles['--app-shell-header-offset']).toBe('3.75rem')
-    expect(result.baseStyles['--app-shell-footer-offset']).toBe('2.5rem')
+    expect(result.baseStyles['--app-shell-navbar-width']).toBe('calc(15rem * var(--mantine-scale))')
+    expect(result.baseStyles['--app-shell-navbar-offset']).toBe(
+      'calc(15rem * var(--mantine-scale))',
+    )
+    expect(result.baseStyles['--app-shell-aside-width']).toBe(
+      'calc(11.25rem * var(--mantine-scale))',
+    )
+    expect(result.baseStyles['--app-shell-header-offset']).toBe(
+      'calc(3.75rem * var(--mantine-scale))',
+    )
+    expect(result.baseStyles['--app-shell-footer-offset']).toBe(
+      'calc(2.5rem * var(--mantine-scale))',
+    )
     expect(result.baseStyles['--app-shell-padding']).toBe('var(--mantine-spacing-md)')
   })
 
@@ -107,7 +115,7 @@ describe('@mantine-vue/core AppShell', () => {
 
     expect(root.attributes('data-mode')).toBe('static')
     expect(inlineStyles).toContain('#dashboard-shell')
-    expect(inlineStyles).toContain('--app-shell-navbar-width: 12.5rem')
+    expect(inlineStyles).toContain('--app-shell-navbar-width: calc(12.5rem * var(--mantine-scale))')
     expect(inlineStyles).toContain('@media')
   })
 

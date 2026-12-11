@@ -29,7 +29,9 @@ describe('@mantine-vue/core shared inline styles', () => {
 
     const className = cards[0].classes().find((name) => name.startsWith('mantine-vue-'))!
     expect(cards.every((card) => card.classes().includes(className))).toBe(true)
-    expect(styles[0].element.textContent).toContain(`.${className}{padding: 0.375rem;}`)
+    expect(styles[0].element.textContent).toContain(
+      `.${className}{padding: calc(0.375rem * var(--mantine-scale));}`,
+    )
     expect(styles[0].element.textContent).toContain('@media (min-width: 48em)')
     wrapper.unmount()
   })
@@ -99,8 +101,8 @@ describe('@mantine-vue/core shared inline styles', () => {
 
     const styles = wrapper.findAll(INLINE_STYLES).map((style) => style.element.textContent)
     expect(styles).toHaveLength(2)
-    expect(styles.join('\n')).toContain('padding: 0.375rem;')
-    expect(styles.join('\n')).toContain('padding: 0.625rem;')
+    expect(styles.join('\n')).toContain('padding: calc(0.375rem * var(--mantine-scale));')
+    expect(styles.join('\n')).toContain('padding: calc(0.625rem * var(--mantine-scale));')
   })
 
   it('does not leave the rule inside a deactivated KeepAlive subtree', async () => {

@@ -27,7 +27,9 @@ describe('@mantine-vue/core Burger', () => {
     expect(root.attributes('type')).toBe('button')
     expect(root.attributes('style')).toContain('--burger-color: var(--mantine-color-red-6)')
     expect(root.attributes('style')).toContain('--burger-size: var(--burger-size-lg)')
-    expect(root.attributes('style')).toContain('--burger-line-size: 0.1875rem')
+    expect(root.attributes('style')).toContain(
+      '--burger-line-size: calc(0.1875rem * var(--mantine-scale))',
+    )
     expect(root.attributes('style')).toContain('--burger-transition-duration: 150ms')
     expect(root.attributes('style')).toContain('--burger-transition-timing-function: linear')
     expect(burger.attributes('data-reduce-motion')).toBe('true')

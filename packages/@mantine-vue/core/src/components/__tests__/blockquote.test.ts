@@ -31,7 +31,7 @@ describe('@mantine-vue/core Blockquote', () => {
 
     expect(root.text()).toContain('Quote')
     expect(root.attributes('style')).toContain('--bq-bd: var(--mantine-color-red-6)')
-    expect(root.attributes('style')).toContain('--bq-icon-size: 2rem')
+    expect(root.attributes('style')).toContain('--bq-icon-size: calc(2rem * var(--mantine-scale))')
     expect(root.attributes('style')).toContain('--bq-radius: var(--mantine-radius-md)')
     expect(root.attributes('style')).toContain('--bq-text-wrap: balance')
     expect(wrapper.find('#icon').exists()).toBe(true)

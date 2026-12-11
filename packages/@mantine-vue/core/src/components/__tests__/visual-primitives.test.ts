@@ -51,7 +51,9 @@ describe('@mantine-vue/core visual primitives', () => {
 
     expect(node.attributes('data-visible')).toBe('true')
     expect(node.attributes('data-animate')).toBe('true')
-    expect(node.attributes('style')).toContain('--skeleton-height: 1.5rem')
+    expect(node.attributes('style')).toContain(
+      '--skeleton-height: calc(1.5rem * var(--mantine-scale))',
+    )
     expect(node.attributes('style')).toContain('--skeleton-width: 50%')
     expect(node.attributes('style')).toContain('--skeleton-radius: var(--mantine-radius-sm)')
   })
@@ -62,7 +64,7 @@ describe('@mantine-vue/core visual primitives', () => {
     )
     const node = wrapper.find('.mantine-ColorSwatch-root')
 
-    expect(node.attributes('style')).toContain('--cs-size: 2rem')
+    expect(node.attributes('style')).toContain('--cs-size: calc(2rem * var(--mantine-scale))')
     expect(wrapper.findAll('span').length).toBe(5)
     expect(wrapper.find('#check').text()).toBe('ok')
   })

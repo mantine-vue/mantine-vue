@@ -42,7 +42,7 @@ describe('@mantine-vue/core AngleSlider', () => {
     expect(wrapper.find('[role="slider"]').attributes('style')).toContain('rotate(45deg)')
     expect((wrapper.find('input[type="hidden"]').element as HTMLInputElement).value).toBe('45')
     expect(wrapper.find('.mantine-AngleSlider-root').attributes('style')).toContain(
-      '--slider-size: 5rem',
+      '--slider-size: calc(5rem * var(--mantine-scale))',
     )
   })
 
@@ -105,7 +105,7 @@ describe('@mantine-vue/core Scroller', () => {
     expect(wrapper.text()).toContain('Two')
     expect(wrapper.findAll('.mantine-Scroller-control')).toHaveLength(2)
     expect(wrapper.find('.mantine-Scroller-root').attributes('style')).toContain(
-      '--scroller-control-size: 2.5rem',
+      '--scroller-control-size: calc(2.5rem * var(--mantine-scale))',
     )
   })
 

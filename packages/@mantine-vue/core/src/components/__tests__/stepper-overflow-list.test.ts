@@ -88,7 +88,7 @@ describe('@mantine-vue/core Stepper', () => {
     expect(wrapper.text()).toContain('Step 0')
     expect(wrapper.text()).toContain('I0')
     expect(wrapper.find('.mantine-Stepper-root').attributes('style')).toContain(
-      '--stepper-icon-size: 1.875rem',
+      '--stepper-icon-size: calc(1.875rem * var(--mantine-scale))',
     )
   })
 

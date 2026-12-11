@@ -41,7 +41,7 @@ describe('@mantine-vue/core Button', () => {
     expect(root.attributes('style')).toContain('--button-radius: var(--mantine-radius-sm)')
     expect(root.attributes('style')).toContain('--button-color: var(--mantine-color-red-6)')
     expect(root.attributes('style')).toContain(
-      '--button-bd: 0.0625rem solid var(--mantine-color-red-6)',
+      '--button-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-red-6)',
     )
     expect(root.attributes('style')).toContain('--button-justify: space-between')
     expect(wrapper.find('.mantine-Button-label').text()).toBe('Save')
@@ -139,7 +139,9 @@ describe('@mantine-vue/core Button', () => {
 
     expect(group.attributes('role')).toBe('group')
     expect(group.attributes('data-orientation')).toBe('vertical')
-    expect(group.attributes('style')).toContain('--button-border-width: 0.125rem')
+    expect(group.attributes('style')).toContain(
+      '--button-border-width: calc(0.125rem * var(--mantine-scale))',
+    )
     expect(section.attributes('style')).toContain(
       '--section-height: var(--section-height-compact-md)',
     )
