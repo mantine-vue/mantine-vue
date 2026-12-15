@@ -39,7 +39,7 @@ describe('@mantine-vue/core primitive components', () => {
     expect(style).toContain('background: var(--mantine-color-red-5)')
     expect(style).toContain('color: var(--mantine-color-blue-text)')
     expect(style).toContain('margin-block: var(--mantine-spacing-xl)')
-    expect(style).toContain('margin-inline: -0.5rem')
+    expect(style).toContain('margin-inline: calc(-0.5rem * var(--mantine-scale))')
     expect(style).toContain('border-radius: var(--mantine-radius-md)')
     expect(style).toContain('font-size: var(--mantine-font-size-sm)')
     expect(style).toContain('position: relative')
@@ -99,9 +99,9 @@ describe('@mantine-vue/core primitive components', () => {
     const wrapper = withProvider(Space, { w: 16, h: '2rem' })
     const node = wrapper.find('div')
 
-    expect(node.attributes('style')).toContain('width: 1rem')
+    expect(node.attributes('style')).toContain('width: calc(1rem * var(--mantine-scale))')
     expect(node.attributes('style')).toContain('height: 2rem')
-    expect(node.attributes('style')).toContain('min-width: 1rem')
+    expect(node.attributes('style')).toContain('min-width: calc(1rem * var(--mantine-scale))')
     expect(node.attributes('style')).toContain('min-height: 2rem')
   })
 
@@ -116,6 +116,32 @@ describe('@mantine-vue/core primitive components', () => {
     expect(node.attributes('style')).toContain('gap: var(--mantine-spacing-md)')
     expect(node.attributes('style')).toContain('align-items: center')
     expect(wrapper.html()).toContain('@media (min-width: 48em)')
+  })
+
+  it('resolves numeric string spacing props the same way as numbers', () => {
+    const scaled = 'calc(0.1875rem * var(--mantine-scale))'
+
+    for (const gap of [3, '3', '3px']) {
+      const group = withProvider(Group, { gap }, () => [h('div', '1')])
+      expect(group.find('.mantine-Group-root').attributes('style')).toContain(
+        `--group-gap: ${scaled}`,
+      )
+
+      const stack = withProvider(Stack, { gap })
+      expect(stack.find('.mantine-Stack-root').attributes('style')).toContain(
+        `--stack-gap: ${scaled}`,
+      )
+
+      const flex = withProvider(Flex, { gap })
+      expect(flex.find('.mantine-Flex-root').attributes('style')).toContain(`gap: ${scaled}`)
+    }
+
+    for (const value of [3, '3']) {
+      const box = mount(Box, { props: { m: value, p: value } })
+      const style = box.find('div').attributes('style')
+      expect(style).toContain(`margin: ${scaled}`)
+      expect(style).toContain(`padding: ${scaled}`)
+    }
   })
 
   it('resolves Stack and Group variables through createVarsResolver', () => {

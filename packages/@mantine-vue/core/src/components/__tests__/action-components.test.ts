@@ -52,7 +52,7 @@ describe('@mantine-vue/core action components', () => {
     expect(root.attributes('style')).toContain('--ai-radius: var(--mantine-radius-sm)')
     expect(root.attributes('style')).toContain('--ai-color: var(--mantine-color-red-6)')
     expect(root.attributes('style')).toContain(
-      '--ai-bd: 0.0625rem solid var(--mantine-color-red-6)',
+      '--ai-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-red-6)',
     )
     expect(wrapper.find('#icon').text()).toBe('A')
   })
@@ -83,7 +83,9 @@ describe('@mantine-vue/core action components', () => {
 
     expect(group.attributes('role')).toBe('group')
     expect(group.attributes('data-orientation')).toBe('vertical')
-    expect(group.attributes('style')).toContain('--ai-border-width: 0.125rem')
+    expect(group.attributes('style')).toContain(
+      '--ai-border-width: calc(0.125rem * var(--mantine-scale))',
+    )
     expect(section.attributes('style')).toContain('--section-height: var(--section-height-lg)')
     expect(section.attributes('style')).toContain('--section-bg: #228be6')
   })
@@ -101,7 +103,9 @@ describe('@mantine-vue/core action components', () => {
     expect(root.attributes('data-disabled')).toBe('true')
     expect(root.attributes('style')).toContain('--cb-size: var(--cb-size-xl)')
     expect(root.attributes('style')).toContain('--cb-radius: var(--mantine-radius-md)')
-    expect(root.attributes('style')).toContain('--cb-icon-size: 0.75rem')
+    expect(root.attributes('style')).toContain(
+      '--cb-icon-size: calc(0.75rem * var(--mantine-scale))',
+    )
     expect(wrapper.find('svg').exists()).toBe(true)
   })
 })

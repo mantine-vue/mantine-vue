@@ -20,7 +20,7 @@ describe('@mantine-vue/core Affix', () => {
     expect(root.text()).toBe('Affixed')
     expect(root.attributes('style')).toContain('--affix-z-index: 123')
     expect(root.attributes('style')).toContain('--affix-top: var(--mantine-spacing-md)')
-    expect(root.attributes('style')).toContain('--affix-left: 0.75rem')
+    expect(root.attributes('style')).toContain('--affix-left: calc(0.75rem * var(--mantine-scale))')
   })
 })
 

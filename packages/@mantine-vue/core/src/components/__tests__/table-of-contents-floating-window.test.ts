@@ -39,7 +39,7 @@ describe('@mantine-vue/core TableOfContents', () => {
     expect(controls[1].attributes('data-heading-id')).toBe('details')
     expect(controls[1].attributes('style')).toContain('--depth-offset: 2')
     expect(wrapper.find('.mantine-TableOfContents-root').attributes('style')).toContain(
-      '--toc-depth-offset: 1rem',
+      '--toc-depth-offset: calc(1rem * var(--mantine-scale))',
     )
   })
 

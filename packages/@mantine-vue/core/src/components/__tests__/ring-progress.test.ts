@@ -21,7 +21,7 @@ describe('@mantine-vue/core RingProgress', () => {
     expect(wrapper.find('.mantine-RingProgress-label').text()).toBe('Progress label')
     expect(wrapper.find('svg').attributes('viewBox')).toBe('0 0 100 100')
     expect(wrapper.find('.mantine-RingProgress-root').attributes('style')).toContain(
-      '--rp-size: 6.25rem',
+      '--rp-size: calc(6.25rem * var(--mantine-scale))',
     )
   })
 

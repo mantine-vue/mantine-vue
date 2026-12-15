@@ -24,7 +24,9 @@ describe('@mantine-vue/core Spoiler', () => {
     const content = wrapper.find('.mantine-Spoiler-content')
 
     expect(content.attributes('role')).toBe('region')
-    expect(content.attributes('style')).toContain('max-height: 1.25rem')
+    expect(content.attributes('style')).toContain(
+      'max-height: calc(1.25rem * var(--mantine-scale))',
+    )
     expect(wrapper.text()).toContain('Hidden content')
   })
 

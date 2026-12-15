@@ -50,7 +50,7 @@ describe('@mantine-vue/core Alert', () => {
     expect(root.attributes('style')).toContain('--alert-radius: var(--mantine-radius-sm)')
     expect(root.attributes('style')).toContain('--alert-color: var(--mantine-color-red-6)')
     expect(root.attributes('style')).toContain(
-      '--alert-bd: 0.0625rem solid var(--mantine-color-red-6)',
+      '--alert-bd: calc(0.0625rem * var(--mantine-scale)) solid var(--mantine-color-red-6)',
     )
     expect(wrapper.find('.mantine-Alert-title').attributes('data-with-close-button')).toBe('')
 

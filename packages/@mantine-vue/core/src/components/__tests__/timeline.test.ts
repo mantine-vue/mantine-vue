@@ -36,8 +36,12 @@ describe('@mantine-vue/core Timeline', () => {
     const root = wrapper.find('.mantine-Timeline-root')
 
     expect(root.attributes('data-align')).toBe('right')
-    expect(root.attributes('style')).toContain('--tl-bullet-size: 1.5rem')
-    expect(root.attributes('style')).toContain('--tl-line-width: 0.125rem')
+    expect(root.attributes('style')).toContain(
+      '--tl-bullet-size: calc(1.5rem * var(--mantine-scale))',
+    )
+    expect(root.attributes('style')).toContain(
+      '--tl-line-width: calc(0.125rem * var(--mantine-scale))',
+    )
     expect(root.attributes('style')).toContain('--tl-radius: var(--mantine-radius-sm)')
     expect(wrapper.text()).toContain('First')
     expect(wrapper.text()).toContain('1')
