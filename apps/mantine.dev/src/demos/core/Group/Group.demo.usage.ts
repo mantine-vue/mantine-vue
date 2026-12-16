@@ -33,7 +33,6 @@ export const usage: MantineDemo = {
   type: 'configurator',
   component: Wrapper,
   code,
-  centered: true,
   controls: [
     {
       type: 'select',
