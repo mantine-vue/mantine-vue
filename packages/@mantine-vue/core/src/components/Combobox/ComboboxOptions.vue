@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, useAttrs } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box, omitAttrs } from '../../core'
+import { Box, omitAttrs, useProps } from '../../core'
 import { useComboboxContext } from './Combobox.context'
 import type { ComboboxOptionsProps, ComboboxSlots } from './Combobox.types'
 
@@ -10,7 +10,8 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<ComboboxOptionsProps>()
+const rawProps = defineProps<ComboboxOptionsProps>()
+const props = useProps('ComboboxOptions', null, rawProps)
 
 defineSlots<ComboboxSlots>()
 
@@ -28,7 +29,13 @@ onMounted(() => ctx.store.setListId(id.value))
 const listAttrs = computed(() => omitAttrs(attrs, ['onMousedown']))
 
 const listStyles = computed(() =>
-  ctx.getStyles('options', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('options', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: props.classNames,
+    styles: props.styles,
+    props,
+  }),
 )
 
 /** Prevents the target from losing focus when the list is clicked. */

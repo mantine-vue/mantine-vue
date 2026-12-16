@@ -190,6 +190,9 @@ export interface NumberInputProps extends StylesApiProps<NumberInputFactory> {
    */
   withKeyboardEvents?: boolean
 
+  /** Called with the next value before it is accepted; return `false` to reject the change. */
+  isAllowed?: (values: NumberInputValueChangePayload) => boolean
+
   /**
    * If set, leading zeros are removed when the input loses focus.
    *

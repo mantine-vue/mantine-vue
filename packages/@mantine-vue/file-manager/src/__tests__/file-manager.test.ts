@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, shallowRef } from 'vue'
 import { FileManager } from '../components/FileManager'
 import { useFileManager } from '../composables/use-file-manager'
 import { useVirtualRows } from '../composables/use-virtual-rows'
@@ -980,7 +980,7 @@ describe('virtualization', () => {
     const host = defineComponent({
       setup() {
         const rows = useVirtualRows({
-          container: { value: element } as any,
+          container: shallowRef(element),
           count: () => 1000,
           rowHeight: () => 10,
           enabled: () => true,

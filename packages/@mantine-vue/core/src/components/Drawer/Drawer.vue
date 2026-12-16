@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
-import { getDefaultZIndex, hasNode, resolveNode } from '../../core'
+import { getDefaultZIndex, hasNode, resolveNode, useProps } from '../../core'
 import { useDrawerStackContext } from './Drawer.context'
 import {
   DrawerBody,
@@ -47,6 +47,9 @@ const emit = defineEmits<{ close: [] }>()
 
 const slots = useSlots()
 const attrs = useAttrs()
+
+/** Theme `defaultProps` of `Drawer`; explicit props and attributes take precedence. */
+const themeProps = useProps('Drawer', null, {} as Record<string, any>)
 
 /** `null` outside a `Drawer.Stack`, which is the normal case for a lone drawer. */
 const stackCtx = useDrawerStackContext()
@@ -141,7 +144,9 @@ const rootProps = computed(() => {
   const result: Record<string, unknown> = {}
 
   for (const key of Object.keys(props)) {
-    if (!(DRAWER_ONLY_PROPS as readonly string[]).includes(key)) {
+    // Unset props leave room for the theme `defaultProps` bound before them.
+    const value = (props as Record<string, unknown>)[key]
+    if (value !== undefined && !(DRAWER_ONLY_PROPS as readonly string[]).includes(key)) {
       result[key] = (props as Record<string, unknown>)[key]
     }
   }
@@ -160,7 +165,7 @@ const renderTitle = () => title.value as VNodeChild
 
 <template>
   <DrawerRoot
-    v-bind="{ ...attrs, ...rootProps, ...stackProps }"
+    v-bind="{ ...themeProps, ...attrs, ...rootProps, ...stackProps }"
     :opened="props.opened"
     :keep-mounted="props.keepMounted"
     :z-index="resolvedZIndex"

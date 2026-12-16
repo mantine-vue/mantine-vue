@@ -64,7 +64,9 @@ const dataAttributes = computed(() => getDataAttributes(ctx, props.__options))
 const elementStyles = computed(() =>
   ctx.getStyles(props.__element, {
     className: [resolved.className, attrs.class],
+    classNames: resolved.classNames,
     style: [resolved.style, attrs.style],
+    styles: resolved.styles,
     props: resolved,
   }),
 )

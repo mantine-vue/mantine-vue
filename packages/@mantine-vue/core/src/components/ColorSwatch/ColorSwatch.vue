@@ -58,7 +58,11 @@ defineExpose({ rootElement })
 </script>
 
 <template>
-  <Box v-bind="{ ...attrs, ...getStyles('root', { focusable: true }) }" :rootRef="setRootRef">
+  <Box
+    v-bind="{ ...attrs, ...getStyles('root', { focusable: true }) }"
+    :size="props.size"
+    :rootRef="setRootRef"
+  >
     <span v-bind="getStyles('alphaOverlay')" />
     <span v-if="props.withShadow" v-bind="getStyles('shadowOverlay')" />
     <span v-bind="getStyles('colorOverlay', { style: { backgroundColor: props.color } })" />

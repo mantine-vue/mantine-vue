@@ -44,7 +44,7 @@ defineExpose({ rootElement })
     :component="props.component"
     :class="[props.unstyled ? null : classes.root, attrs.class]"
     __static-selector="Anchor"
-    :mod="{ underline: props.underline }"
+    :mod="[{ underline: props.underline }, (attrs as any).mod]"
     :rootRef="setRootRef"
   >
     <slot />

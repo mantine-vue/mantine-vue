@@ -1,8 +1,11 @@
 import { factory } from '../../../core'
 import TabsListComponent from './TabsList.vue'
 import type { TabsListFactory } from './TabsList.types'
+import classes from '../Tabs.module.css'
 
-export const TabsList = factory<TabsListFactory>(TabsListComponent)
+export const TabsList = factory<TabsListFactory>(TabsListComponent, {
+  classes,
+})
 
 export type {
   TabsListFactory,

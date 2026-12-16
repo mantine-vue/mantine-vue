@@ -19,5 +19,5 @@ export function getMarkColor({
     return `var(--mantine-color-${parsed.color}-${defaultShade})`
   }
 
-  return parsed.value
+  return `var(${parsed.variable})`
 }

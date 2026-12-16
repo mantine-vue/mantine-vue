@@ -6,14 +6,14 @@ import {
   DrawerOverlay,
   DrawerTitle,
 } from './Drawer.compound'
-import { factory } from '../../core'
+import { factory, withStaticApi } from '../../core'
 import DrawerComponent from './Drawer.vue'
 import type { DrawerFactory } from './Drawer.types'
 import DrawerRootComponent, { varsResolver } from './DrawerRoot.vue'
 import DrawerStackComponent from './DrawerStack.vue'
 import classes from './Drawer.module.css'
 
-export const DrawerRoot = DrawerRootComponent
+export const DrawerRoot = withStaticApi(DrawerRootComponent, { classes, varsResolver })
 export const DrawerStack = DrawerStackComponent
 
 export { DrawerBody, DrawerCloseButton, DrawerContent, DrawerHeader, DrawerOverlay, DrawerTitle }

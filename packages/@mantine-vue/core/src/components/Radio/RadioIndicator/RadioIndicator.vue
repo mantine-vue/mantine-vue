@@ -60,29 +60,30 @@ export { varsResolver }
 import type { RootRefProps } from '../../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../../core'
+import { Box, useProps, useStyles } from '../../../core'
 import { RadioIcon } from '../RadioIcon'
 import { useRadioCardContext } from '../RadioCard/RadioCard'
 import type { RadioIndicatorOwnProps, RadioIndicatorSlots } from './RadioIndicator.types'
 import classes from './RadioIndicator.module.css'
 
 defineOptions({ name: 'RadioIndicator', inheritAttrs: false })
-const props = withDefaults(defineProps<RadioIndicatorOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<RadioIndicatorOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   color: undefined,
-  size: 'sm',
+  size: undefined,
   radius: undefined,
   iconColor: undefined,
   autoContrast: undefined,
   icon: undefined,
   checked: undefined,
-  variant: 'filled',
+  variant: undefined,
   mod: undefined,
   classNames: undefined,
   styles: undefined,
   vars: undefined,
 })
 defineSlots<RadioIndicatorSlots>()
+const props = useProps('RadioIndicator', { size: 'sm', variant: 'filled' } as const, rawProps)
 const attrs = useAttrs()
 const cardContext = useRadioCardContext()
 const getStyles = useStyles({
@@ -119,6 +120,7 @@ defineExpose({ rootElement })
       ...getStyles('indicator', { className: attrs.class, style: attrs.style as any }),
     }"
     :variant="props.variant"
+    :size="props.size"
     :mod="[{ checked, disabled: props.disabled }, props.mod]"
   >
     <slot name="icon" v-bind="iconStyles">

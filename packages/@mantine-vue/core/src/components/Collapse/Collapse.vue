@@ -12,12 +12,12 @@ const defaultProps = {
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef, useCollapse, useHorizontalCollapse, useReducedMotion } from '@mantine-vue/hooks'
-import { Box, useMantineEnv, useMantineTheme } from '../../core'
+import { Box, getStyleObject, useMantineEnv, useMantineTheme, useProps } from '../../core'
 import type { CollapseOwnProps, CollapseSlots } from './Collapse.types'
 
 defineOptions({ name: 'Collapse', inheritAttrs: false })
 
-const props = withDefaults(defineProps<CollapseOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<CollapseOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   orientation: undefined,
   transitionDuration: undefined,
@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<CollapseOwnProps & RootRefProps<Element>>
   keepMounted: undefined,
 })
 defineSlots<CollapseSlots>()
+const props = useProps('Collapse', defaultProps, rawProps)
 
 const emit = defineEmits<{
   'transition-end': []
@@ -36,15 +37,11 @@ const attrs = useAttrs()
 const env = useMantineEnv()
 const theme = useMantineTheme()
 const shouldReduceMotion = useReducedMotion(false, { getInitialValueInEffect: false })
-const transitionDuration = computed(
-  () => props.transitionDuration ?? defaultProps.transitionDuration,
-)
-const transitionTimingFunction = computed(
-  () => props.transitionTimingFunction ?? defaultProps.transitionTimingFunction,
-)
-const animateOpacity = computed(() => props.animateOpacity ?? defaultProps.animateOpacity)
-const orientation = computed(() => props.orientation ?? defaultProps.orientation)
-const keepMounted = computed(() => props.keepMounted ?? defaultProps.keepMounted)
+const transitionDuration = computed(() => props.transitionDuration)
+const transitionTimingFunction = computed(() => props.transitionTimingFunction)
+const animateOpacity = computed(() => props.animateOpacity)
+const orientation = computed(() => props.orientation)
+const keepMounted = computed(() => props.keepMounted)
 const duration = computed(() =>
   theme.value.respectReducedMotion && shouldReduceMotion.value ? 0 : transitionDuration.value,
 )
@@ -70,7 +67,7 @@ const shouldRenderAnimated = computed(
 const zeroDurationProps = computed(() => ({
   ...attrs,
   style: {
-    ...(attrs.style as any),
+    ...getStyleObject(attrs.style),
     display: props.expanded ? undefined : 'none',
   },
 }))
@@ -78,11 +75,11 @@ const animatedProps = computed(() => ({
   ...attrs,
   ...activeCollapse.value.getCollapseProps({
     style: {
-      ...(attrs.style as any),
       opacity: props.expanded || !animateOpacity.value ? 1 : 0,
       transition: animateOpacity.value
         ? `opacity ${duration.value}ms ${transitionTimingFunction.value}`
         : 'none',
+      ...getStyleObject(attrs.style),
     },
   }),
 }))
@@ -105,7 +102,11 @@ defineExpose({ rootElement })
   >
     <slot />
   </Box>
-  <Box v-else-if="duration !== 0 && shouldRenderAnimated" v-bind="animatedProps">
+  <Box
+    :rootRef="setRootRef"
+    v-else-if="duration !== 0 && shouldRenderAnimated"
+    v-bind="animatedProps"
+  >
     <slot />
   </Box>
 </template>

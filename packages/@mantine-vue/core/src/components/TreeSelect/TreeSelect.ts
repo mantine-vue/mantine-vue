@@ -1,3 +1,4 @@
+import { withStaticApi } from '../../core'
 import { Combobox } from '../Combobox'
 import { InputBase } from '../InputBase'
 import TreeSelectComponent from './TreeSelect.vue'
@@ -6,7 +7,7 @@ import classes from './TreeSelect.module.css'
 
 export const TreeSelectOption = TreeSelectOptionComponent
 
-export const TreeSelect = Object.assign(TreeSelectComponent, {
+export const TreeSelect = withStaticApi(TreeSelectComponent, {
   classes: { ...InputBase.classes, ...Combobox.classes, ...classes },
 })
 

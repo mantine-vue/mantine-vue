@@ -1,28 +1,26 @@
-<script setup lang="ts">
-import { useAttrs } from 'vue'
+<script lang="ts">
+import { defineComponent, h } from 'vue'
 import { PopoverTarget } from '../Popover'
-import type { ComboboxDropdownTargetProps, ComboboxSlots } from './Combobox.types'
+import { useComboboxContext } from './Combobox.context'
+import { childrenOne } from './combobox-utils'
 
-defineOptions({
+/**
+ * Anchors the dropdown without adding any combobox behaviour, for cases where the
+ * element the dropdown hangs off is not the element that receives the events.
+ */
+export default defineComponent({
   name: 'ComboboxDropdownTarget',
   inheritAttrs: false,
+  props: {
+    refProp: { type: String, default: 'ref' },
+  },
+  setup(props, { attrs, slots }) {
+    useComboboxContext()
+
+    return () => {
+      const child = childrenOne(slots, 'Combobox.DropdownTarget')
+      return h(PopoverTarget, { ...attrs, refProp: props.refProp }, () => child)
+    }
+  },
 })
-
-const props = withDefaults(defineProps<ComboboxDropdownTargetProps>(), {
-  refProp: 'ref',
-})
-
-defineSlots<ComboboxSlots>()
-
-const attrs = useAttrs()
 </script>
-
-<template>
-  <!--
-    Anchors the dropdown without adding any combobox behaviour, for cases where the
-    element the dropdown hangs off is not the element that receives the events.
-  -->
-  <PopoverTarget v-bind="attrs" :ref-prop="props.refProp">
-    <slot />
-  </PopoverTarget>
-</template>

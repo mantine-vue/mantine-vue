@@ -1,14 +1,15 @@
+import { withStaticApi } from '../../core'
 import PopoverComponent, { varsResolver } from './Popover.vue'
 import PopoverContextMenuComponent from './PopoverContextMenu.vue'
 import PopoverDropdownComponent from './PopoverDropdown.vue'
 import PopoverTargetComponent from './PopoverTarget.vue'
 import classes from './Popover.module.css'
 
-export const PopoverTarget = PopoverTargetComponent
-export const PopoverDropdown = PopoverDropdownComponent
-export const PopoverContextMenu = PopoverContextMenuComponent
+export const PopoverTarget = withStaticApi(PopoverTargetComponent, {})
+export const PopoverDropdown = withStaticApi(PopoverDropdownComponent, { classes })
+export const PopoverContextMenu = withStaticApi(PopoverContextMenuComponent, {})
 
-export const Popover = Object.assign(PopoverComponent, {
+export const Popover = withStaticApi(PopoverComponent, {
   classes,
   varsResolver,
   Target: PopoverTarget,

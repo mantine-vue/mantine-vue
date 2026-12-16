@@ -1,3 +1,4 @@
+import { withStaticApi } from '../../core'
 import ComboboxComponent from './Combobox.vue'
 import ComboboxChevronComponent from './ComboboxChevron.vue'
 import ComboboxClearButtonComponent from './ComboboxClearButton.vue'
@@ -10,30 +11,43 @@ import ComboboxOptionsComponent from './ComboboxOptions.vue'
 import ComboboxSearchComponent from './ComboboxSearch.vue'
 import { createComboboxSection } from './create-combobox-section'
 import { createComboboxTarget } from './create-combobox-target'
-import { varsResolver } from './combobox-utils'
+import { chevronVarsResolver, varsResolver } from './combobox-utils'
 import classes from './Combobox.module.css'
 
 /** Anchors the dropdown *and* receives the combobox events. */
-export const ComboboxTarget = createComboboxTarget('ComboboxTarget', true)
+/** Anchors the dropdown *and* receives the combobox events. */
+export const ComboboxTarget = withStaticApi(createComboboxTarget('ComboboxTarget', true), {})
 
 /** Receives the combobox events without anchoring the dropdown. */
-export const ComboboxEventsTarget = createComboboxTarget('ComboboxEventsTarget', false)
+export const ComboboxEventsTarget = withStaticApi(
+  createComboboxTarget('ComboboxEventsTarget', false),
+  {},
+)
 
-export const ComboboxDropdownTarget = ComboboxDropdownTargetComponent
-export const ComboboxDropdown = ComboboxDropdownComponent
-export const ComboboxOptions = ComboboxOptionsComponent
-export const ComboboxOption = ComboboxOptionComponent
-export const ComboboxSearch = ComboboxSearchComponent
-export const ComboboxGroup = ComboboxGroupComponent
-export const ComboboxChevron = ComboboxChevronComponent
-export const ComboboxClearButton = ComboboxClearButtonComponent
-export const ComboboxHiddenInput = ComboboxHiddenInputComponent
+export const ComboboxDropdownTarget = withStaticApi(ComboboxDropdownTargetComponent, {})
+export const ComboboxDropdown = withStaticApi(ComboboxDropdownComponent, { classes })
+export const ComboboxOptions = withStaticApi(ComboboxOptionsComponent, { classes })
+export const ComboboxOption = withStaticApi(ComboboxOptionComponent, { classes })
+export const ComboboxSearch = withStaticApi(ComboboxSearchComponent, { classes })
+export const ComboboxGroup = withStaticApi(ComboboxGroupComponent, { classes })
+export const ComboboxChevron = withStaticApi(ComboboxChevronComponent, {
+  classes,
+  varsResolver: chevronVarsResolver,
+})
+export const ComboboxClearButton = withStaticApi(ComboboxClearButtonComponent, {})
+export const ComboboxHiddenInput = withStaticApi(ComboboxHiddenInputComponent, {})
 
-export const ComboboxEmpty = createComboboxSection('ComboboxEmpty', 'empty')
-export const ComboboxHeader = createComboboxSection('ComboboxHeader', 'header')
-export const ComboboxFooter = createComboboxSection('ComboboxFooter', 'footer')
+export const ComboboxEmpty = withStaticApi(createComboboxSection('ComboboxEmpty', 'empty'), {
+  classes,
+})
+export const ComboboxHeader = withStaticApi(createComboboxSection('ComboboxHeader', 'header'), {
+  classes,
+})
+export const ComboboxFooter = withStaticApi(createComboboxSection('ComboboxFooter', 'footer'), {
+  classes,
+})
 
-export const Combobox = Object.assign(ComboboxComponent, {
+export const Combobox = withStaticApi(ComboboxComponent, {
   classes,
   varsResolver,
   Target: ComboboxTarget,

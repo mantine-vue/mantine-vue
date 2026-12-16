@@ -28,7 +28,7 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { Comment, ref, computed, useAttrs, useSlots } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
 import { AccordionChevron } from '../Accordion'
 import { Collapse } from '../Collapse'
 import { UnstyledButton } from '../UnstyledButton'
@@ -37,7 +37,7 @@ import classes from './NavLink.module.css'
 
 defineOptions({ name: 'NavLink', inheritAttrs: false })
 
-const props = withDefaults(defineProps<NavLinkOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<NavLinkOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   component: 'a',
   label: undefined,
@@ -57,6 +57,8 @@ const props = withDefaults(defineProps<NavLinkOwnProps & RootRefProps<Element>>(
   vars: undefined,
 })
 defineSlots<NavLinkSlots>()
+
+const props = useProps('NavLink', null, rawProps)
 
 const emit = defineEmits<{
   'update:opened': [opened: boolean]
@@ -89,7 +91,6 @@ const rightSection = computed(() => resolveNode(props.rightSection, slots.rightS
 const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSection))
 const label = computed(() => resolveNode(props.label, slots.label))
 const description = computed(() => resolveNode(props.description, slots.description))
-const descriptionPresent = computed(() => Boolean(props.description || slots.description))
 const rootAttrs = computed(() => {
   const { onClick: _onClick, onKeydown: _onKeydown, onKeyDown: _onKeyDown, ...rest } = attrs
   return rest
@@ -164,11 +165,7 @@ defineExpose({ rootElement })
     /></Box>
     <Box v-bind="getStyles('body')" :mod="{ 'no-wrap': props.noWrap }">
       <Box component="span" v-bind="getStyles('label')"><component :is="renderLabel" /></Box>
-      <Box
-        v-if="descriptionPresent"
-        component="span"
-        :mod="{ active: props.active }"
-        v-bind="getStyles('description')"
+      <Box component="span" :mod="{ active: props.active }" v-bind="getStyles('description')"
         ><component :is="renderDescription"
       /></Box>
     </Box>

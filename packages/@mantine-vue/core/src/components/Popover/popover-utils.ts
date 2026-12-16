@@ -50,9 +50,10 @@ function flattenChildren(nodes: VNodeChild[]): VNode[] {
 export function one(slots: any, name: string): VNode {
   const children = flattenChildren(slots.default?.() ?? [])
 
-  if (children.length !== 1) {
+  // Text, numbers and several nodes cannot receive the reference ref.
+  if (children.length !== 1 || children[0].type === Text) {
     throw new Error(
-      `${name} component children should be a single element or component that accepts ref`,
+      `${name} component children should be an element or a component that accepts ref. Fragments, strings, numbers and other primitive values are not supported`,
     )
   }
 

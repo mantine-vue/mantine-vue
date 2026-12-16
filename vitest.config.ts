@@ -22,6 +22,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@mantine-vue-tests/core': r('./packages/@mantine-vue/core/src/test-utils'),
       '@mantine-vue/utils': r('./packages/@mantine-vue/utils/src'),
       '@mantine-vue/hooks': r('./packages/@mantine-vue/hooks/src'),
       '@mantine-vue/core': r('./packages/@mantine-vue/core/src'),

@@ -24,6 +24,7 @@ defineExpose({ rootElement })
   <Box
     :rootRef="setRootRef"
     v-bind="attrs"
+    :variant="attrs.variant ?? (props as any).variant"
     :w="props.w"
     :h="props.h"
     :miw="props.miw ?? props.w"

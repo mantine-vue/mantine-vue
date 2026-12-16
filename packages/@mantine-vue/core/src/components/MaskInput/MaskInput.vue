@@ -80,10 +80,10 @@ const selection = (element = input.value): MaskInputState['selection'] =>
  */
 const commit = (masked: string, cursor?: number, notify = true, currentValue?: string) => {
   const initial = resolveMaskOptions(options(), rawValue.value)
-  const nextProcessed = processInput(masked, initial.slots, initial.transform)
+  const nextProcessed = processInput(masked, initial.slots, initial.transform, initial.slotChar)
   const nextRaw = extractRaw(nextProcessed, initial.slots)
   const resolved = resolveMaskOptions(options(), nextRaw)
-  const reprocessed = processInput(masked, resolved.slots, resolved.transform)
+  const reprocessed = processInput(masked, resolved.slots, resolved.transform, resolved.slotChar)
   const resolvedRaw = extractRaw(reprocessed, resolved.slots)
   const showSlots = props.alwaysShowMask || (focused.value && props.showMaskOnFocus)
   let nextDisplay = buildDisplayValue(reprocessed, resolved.slots, resolved.slotChar, showSlots)

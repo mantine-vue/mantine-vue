@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { hasNode, resolveNode } from '../../core'
+import { computed, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
+import { getDefaultZIndex, hasNode, resolveNode, useProps } from '../../core'
+import { useModalStackContext } from './Modal.context'
 import {
   ModalBody,
   ModalCloseButton,
@@ -36,21 +37,96 @@ const props = withDefaults(defineProps<ModalProps>(), {
   title: undefined,
   withOverlay: true,
   withCloseButton: true,
+  stackId: undefined,
+  zIndex: undefined,
 })
 
 defineSlots<ModalSlots>()
 
-const emit = defineEmits<{
-  close: []
-}>()
+const emit = defineEmits<{ close: [] }>()
 
 const slots = useSlots()
 const attrs = useAttrs()
 
+/** Theme `defaultProps` of `Modal`; explicit props and attributes take precedence. */
+const themeProps = useProps('Modal', null, {} as Record<string, any>)
+
+/** `null` outside a `Modal.Stack`, which is the normal case for a lone modal. */
+const stackCtx = useModalStackContext()
+
+// Register/deregister with the stack when opened changes
+watch(
+  () => props.opened,
+  (opened) => {
+    if (stackCtx && props.stackId) {
+      if (opened) {
+        stackCtx.addModal(
+          props.stackId,
+          typeof props.zIndex === 'number' ? props.zIndex : getDefaultZIndex('modal'),
+        )
+      } else {
+        stackCtx.removeModal(props.stackId)
+      }
+    }
+  },
+  { immediate: true },
+)
+
+/** Inside a stack the z-index is derived from the position, so modals layer correctly. */
+const resolvedZIndex = computed(() => {
+  if (stackCtx && props.stackId) {
+    return stackCtx.getZIndex(props.stackId)
+  }
+
+  return props.zIndex
+})
+
+/** Only the modal on top of the stack reacts to `Escape` and traps focus. */
+const stackProps = computed(() => {
+  if (!stackCtx || !props.stackId) {
+    return {}
+  }
+
+  const isCurrent = stackCtx.currentId === props.stackId
+
+  return {
+    closeOnEscape: isCurrent,
+    trapFocus: isCurrent,
+    __handledEscapeEvents: stackCtx.handledEscapeEvents,
+  }
+})
+
+/** One overlay for the whole stack: only the topmost modal renders it. */
+const overlayVisible = computed(() => {
+  if (!props.withOverlay) {
+    return false
+  }
+
+  if (stackCtx && props.stackId) {
+    return stackCtx.currentId === props.stackId
+  }
+
+  return props.opened
+})
+
+/** Modals below the top of the stack stay mounted but hidden. */
+const contentHidden = computed(() => {
+  if (stackCtx && props.stackId && props.opened) {
+    return props.stackId !== stackCtx.currentId
+  }
+
+  return false
+})
+
+/** Inside a stack the overlay must not re-animate as modals open on top of it. */
+const overlayTransitionProps = computed(() =>
+  stackCtx && props.stackId ? { duration: 0 } : undefined,
+)
+
 /**
  * `Modal` declares every `Modal.Root` prop, so they no longer arrive as fallthrough
- * attributes and have to be forwarded explicitly. Only the props `Modal` consumes itself
- * are held back.
+ * attributes and have to be forwarded explicitly. Only the props `Modal` consumes
+ * itself are held back.
  */
 const MODAL_ONLY_PROPS = [
   'title',
@@ -58,6 +134,8 @@ const MODAL_ONLY_PROPS = [
   'overlayProps',
   'withCloseButton',
   'closeButtonProps',
+  'stackId',
+  'zIndex',
   'opened',
   'keepMounted',
 ] as const
@@ -66,7 +144,9 @@ const rootProps = computed(() => {
   const result: Record<string, unknown> = {}
 
   for (const key of Object.keys(props)) {
-    if (!(MODAL_ONLY_PROPS as readonly string[]).includes(key)) {
+    // Unset props leave room for the theme `defaultProps` bound before them.
+    const value = (props as Record<string, unknown>)[key]
+    if (value !== undefined && !(MODAL_ONLY_PROPS as readonly string[]).includes(key)) {
       result[key] = (props as Record<string, unknown>)[key]
     }
   }
@@ -85,14 +165,20 @@ const renderTitle = () => title.value as VNodeChild
 
 <template>
   <ModalRoot
-    v-bind="{ ...attrs, ...rootProps }"
+    v-bind="{ ...themeProps, ...attrs, ...rootProps, ...stackProps }"
     :opened="props.opened"
     :keep-mounted="props.keepMounted"
+    :z-index="resolvedZIndex"
     @close="emit('close')"
   >
-    <ModalOverlay v-if="props.withOverlay" v-bind="props.overlayProps" />
+    <ModalOverlay
+      v-if="props.withOverlay"
+      v-bind="props.overlayProps"
+      :visible="overlayVisible"
+      :transition-props="overlayTransitionProps"
+    />
 
-    <ModalContent>
+    <ModalContent :__hidden="contentHidden">
       <ModalHeader v-if="withHeader">
         <ModalTitle v-if="hasNode(title)">
           <component :is="renderTitle" />

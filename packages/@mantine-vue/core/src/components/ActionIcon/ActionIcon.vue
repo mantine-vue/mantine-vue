@@ -74,7 +74,7 @@ const rootProps = computed(() => ({
   variant: props.variant,
   size: props.size,
   disabled: props.disabled || props.loading,
-  'aria-busy': props.loading || undefined,
+  'aria-busy': props.loading || (attrs as any)['aria-busy'] || undefined,
   mod: [
     { loading: props.loading, disabled: props.disabled || Boolean(attrs['data-disabled']) },
     (attrs as any).mod,

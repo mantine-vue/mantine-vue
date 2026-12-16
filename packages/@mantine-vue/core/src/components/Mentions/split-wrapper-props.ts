@@ -28,6 +28,7 @@ const WRAPPER_PROPS = new Set<string>([
   'withSuccessStyles',
   'inputSize',
   'pointer',
+  'rootRef',
   'loading',
   'loadingPosition',
   'loaderProps',

@@ -56,30 +56,35 @@ export { varsResolver }
 import type { RootRefProps } from '../../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../../core'
+import { Box, useProps, useStyles } from '../../../core'
 import { CheckboxIcon } from '../CheckIcon'
 import { useCheckboxCardContext } from '../CheckboxCard/CheckboxCard'
 import type { CheckboxIndicatorOwnProps, CheckboxIndicatorSlots } from './CheckboxIndicator.types'
 import classes from './CheckboxIndicator.module.css'
 
 defineOptions({ name: 'CheckboxIndicator', inheritAttrs: false })
-const props = withDefaults(defineProps<CheckboxIndicatorOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<CheckboxIndicatorOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   color: undefined,
-  size: 'sm',
-  radius: 'sm',
+  size: undefined,
+  radius: undefined,
   iconColor: undefined,
   autoContrast: undefined,
   icon: undefined,
   checked: undefined,
   indeterminate: undefined,
-  variant: 'filled',
+  variant: undefined,
   mod: undefined,
   classNames: undefined,
   styles: undefined,
   vars: undefined,
 })
 defineSlots<CheckboxIndicatorSlots>()
+const props = useProps(
+  'CheckboxIndicator',
+  { size: 'sm', radius: 'sm', variant: 'filled' } as const,
+  rawProps,
+)
 const attrs = useAttrs()
 const cardContext = useCheckboxCardContext()
 const getStyles = useStyles({
@@ -121,6 +126,7 @@ defineExpose({ rootElement })
       ...getStyles('indicator', { className: attrs.class, style: attrs.style as any }),
     }"
     :variant="props.variant"
+    :size="props.size"
     :mod="[{ checked, indeterminate, disabled: props.disabled }, props.mod]"
   >
     <slot name="icon" v-bind="{ indeterminate, ...iconStyles }">

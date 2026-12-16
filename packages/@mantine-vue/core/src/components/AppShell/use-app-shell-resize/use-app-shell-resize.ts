@@ -1,4 +1,13 @@
-import { computed, reactive, ref, shallowReactive, toValue, type MaybeRefOrGetter } from 'vue'
+import {
+  computed,
+  reactive,
+  ref,
+  shallowReactive,
+  toValue,
+  unref,
+  type MaybeRef,
+  type MaybeRefOrGetter,
+} from 'vue'
 import type {
   AppShellResizeController,
   AppShellResizeSection,
@@ -8,9 +17,21 @@ import type {
 } from '../AppShell.types'
 import { RESIZE_SECTION_NAMES } from './resize-section-config'
 
+type ResizeCallbackKey = 'onResize' | 'onResizeEnd' | 'onCollapseChange'
+
+/**
+ * Section options and `initialSizes` accept refs or getters. Callbacks accept refs only: a plain
+ * function is the callback itself, not a getter.
+ */
 export type UseAppShellResizeOptions = {
-  [Key in keyof UseAppShellResizeInput]?: MaybeRefOrGetter<UseAppShellResizeInput[Key]>
+  [Key in Exclude<keyof UseAppShellResizeInput, ResizeCallbackKey>]?: MaybeRefOrGetter<
+    UseAppShellResizeInput[Key]
+  >
+} & {
+  [Key in ResizeCallbackKey]?: MaybeRef<UseAppShellResizeInput[Key]>
 }
+
+const CALLBACK_KEYS: readonly string[] = ['onResize', 'onResizeEnd', 'onCollapseChange']
 
 export function useAppShellResize(input: UseAppShellResizeOptions = {}): AppShellResizeController {
   const sizes = reactive<AppShellResizeSizes>({})
@@ -18,7 +39,9 @@ export function useAppShellResize(input: UseAppShellResizeOptions = {}): AppShel
   const activeSection = ref<AppShellResizeSection | null>(null)
   const collapsed: Partial<Record<AppShellResizeSection, boolean>> = {}
   const getInput = <K extends keyof UseAppShellResizeInput>(key: K) =>
-    toValue(input[key]) as UseAppShellResizeInput[K]
+    (CALLBACK_KEYS.includes(key)
+      ? unref(input[key] as MaybeRef<unknown>)
+      : toValue(input[key] as MaybeRefOrGetter<unknown>)) as UseAppShellResizeInput[K]
 
   const resolvedSizes = computed(() => {
     const result: AppShellResizeSizes = {}
@@ -48,25 +71,35 @@ export function useAppShellResize(input: UseAppShellResizeOptions = {}): AppShel
       reset: () => clearSize(section),
     }) as unknown as AppShellResizeSectionController
 
+  const options = computed(() => ({
+    navbar: getInput('navbar'),
+    aside: getInput('aside'),
+    header: getInput('header'),
+    footer: getInput('footer'),
+  }))
+
   const controller = shallowReactive({
     navbar: sectionController('navbar'),
     aside: sectionController('aside'),
     header: sectionController('header'),
     footer: sectionController('footer'),
-    sizes: computed(() => resolvedSizes.value),
+    // `shallowReactive` does not unwrap refs, so ref-backed fields are exposed as getters to
+    // match `AppShellResizeController` (plain values).
+    get sizes() {
+      return resolvedSizes.value
+    },
     resetAll: () => {
       RESIZE_SECTION_NAMES.forEach((section) => {
         touched[section] = true
         delete sizes[section]
       })
     },
-    options: computed(() => ({
-      navbar: getInput('navbar'),
-      aside: getInput('aside'),
-      header: getInput('header'),
-      footer: getInput('footer'),
-    })),
-    activeSection,
+    get options() {
+      return options.value
+    },
+    get activeSection() {
+      return activeSection.value
+    },
     startResize: (section: AppShellResizeSection) => {
       activeSection.value = section
     },

@@ -125,7 +125,7 @@ defineExpose({ rootElement })
       ...attrs,
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
     }"
-    :w="size"
+    :size="size"
   >
     <div
       v-if="hasNode(label)"

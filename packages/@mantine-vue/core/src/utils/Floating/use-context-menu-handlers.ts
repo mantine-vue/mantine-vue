@@ -1,11 +1,10 @@
 import { ref } from 'vue'
 import { useLongPress } from '@mantine-vue/hooks'
 
-function call(handler: unknown, event: Event) {
-  if (Array.isArray(handler)) handler.forEach((item) => typeof item === 'function' && item(event))
-  else if (typeof handler === 'function') handler(event)
-}
-
+/**
+ * The returned handlers are merged into the child with `cloneVNode(child, handlers, true)`,
+ * which keeps the child's own listeners and runs them first, so they are not chained here.
+ */
 export function useContextMenuHandlers(options: {
   childProps: Record<string, any>
   disabled?: boolean
@@ -17,6 +16,8 @@ export function useContextMenuHandlers(options: {
   const touchActive = ref(false)
   const gestureHandled = ref(false)
   const touchTarget = ref<EventTarget | null>(null)
+  /** A press that starts while disabled never opens, even if it is enabled before the delay. */
+  let startedDisabled = false
   const openAtPoint = (clientX: number, clientY: number, contextElement: object | null) => {
     options.setReference({
       getBoundingClientRect: () => ({
@@ -36,7 +37,9 @@ export function useContextMenuHandlers(options: {
   }
   const longPress = useLongPress(
     (event) => {
-      if (options.disabled || gestureHandled.value || !('touches' in event)) return
+      if (options.disabled || startedDisabled || gestureHandled.value || !('touches' in event)) {
+        return
+      }
       const touch = event.touches[0] ?? event.changedTouches[0]
       if (!touch) return
       openAtPoint(touch.clientX, touch.clientY, touchTarget.value as object | null)
@@ -50,6 +53,7 @@ export function useContextMenuHandlers(options: {
         touchActive.value = true
         gestureHandled.value = false
         touchTarget.value = event.currentTarget
+        startedDisabled = !!options.disabled
       },
       onFinish: (event) => {
         touchActive.value = false
@@ -64,11 +68,9 @@ export function useContextMenuHandlers(options: {
   )
   return {
     onMousedown: (event: MouseEvent) => {
-      call(options.childProps.onMousedown ?? options.childProps.onMouseDown, event)
       if (!options.disabled && event.button === 2) event.stopPropagation()
     },
     onContextmenu: (event: MouseEvent) => {
-      call(options.childProps.onContextmenu ?? options.childProps.onContextMenu, event)
       if (options.disabled || event.defaultPrevented) return
       event.preventDefault()
       if (gestureHandled.value) return
@@ -76,29 +78,28 @@ export function useContextMenuHandlers(options: {
       if (touchActive.value) gestureHandled.value = true
     },
     onTouchstart: (event: TouchEvent) => {
-      call(options.childProps.onTouchstart ?? options.childProps.onTouchStart, event)
       longPress.onTouchstart?.(event)
     },
     onTouchend: (event: TouchEvent) => {
-      call(options.childProps.onTouchend ?? options.childProps.onTouchEnd, event)
       longPress.onTouchend?.(event)
     },
     onTouchcancel: (event: TouchEvent) => {
-      call(options.childProps.onTouchcancel ?? options.childProps.onTouchCancel, event)
       longPress.onTouchcancel?.(event)
     },
     onTouchmove: (event: TouchEvent) => {
-      call(options.childProps.onTouchmove ?? options.childProps.onTouchMove, event)
       longPress.onTouchmove?.(event)
     },
-    style: options.disabled
-      ? options.childProps.style
-      : {
-          ...options.childProps.style,
-          WebkitTouchCallout: 'none',
-          WebkitUserSelect: 'none',
-          userSelect: 'none',
-        },
+    // A getter: `disabled` can change after the handlers are created.
+    get style() {
+      return options.disabled
+        ? options.childProps.style
+        : {
+            ...options.childProps.style,
+            WebkitTouchCallout: 'none',
+            WebkitUserSelect: 'none',
+            userSelect: 'none',
+          }
+    },
     get 'data-expanded'() {
       return options.opened || undefined
     },

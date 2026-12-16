@@ -1,5 +1,7 @@
 import { defineComponent, h } from 'vue'
+import { omitAttrs, useProps, withStaticApi } from '../../core'
 import { useDrawerContext } from './Drawer.context'
+import classes from './Drawer.module.css'
 
 /**
  * Builds one of the compound parts of `Drawer` – `Drawer.Body`, `Drawer.Header` and so
@@ -16,7 +18,7 @@ export function createDrawerCompoundComponent(
   selector: string,
   extra?: (ctx: any) => Record<string, any>,
 ) {
-  return defineComponent({
+  const component = defineComponent({
     name,
     inheritAttrs: false,
     props: {
@@ -26,18 +28,28 @@ export function createDrawerCompoundComponent(
     },
     setup(props, { attrs, slots }) {
       const ctx = useDrawerContext()
+      // Theme `defaultProps` of the part apply like on any other component.
+      const resolved = useProps(name, null, attrs as Record<string, any>)
 
       return () =>
         h(
           Base,
           {
-            ...attrs,
+            ...omitAttrs(resolved, ['classNames', 'styles']),
             ...props,
-            ...ctx.getStyles(selector, { className: attrs.class, style: attrs.style }),
+            ...ctx.getStyles(selector, {
+              className: attrs.class,
+              style: attrs.style,
+              classNames: resolved.classNames,
+              styles: resolved.styles,
+              props: resolved,
+            }),
             ...extra?.(ctx),
           },
           slots,
         )
     },
   })
+
+  return withStaticApi(component, { classes })
 }

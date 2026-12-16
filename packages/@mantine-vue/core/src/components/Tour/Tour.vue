@@ -18,20 +18,8 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue'
-import {
-  computed,
-  Fragment,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowRef,
-  useAttrs,
-  useSlots,
-  watch,
-  type VNode,
-} from 'vue'
+import { flip, offset, shift, size, useFloating } from '@floating-ui/vue'
+import { computed, Fragment, ref, shallowRef, useAttrs, useSlots, watch, type VNode } from 'vue'
 import { assignRef, useId } from '@mantine-vue/hooks'
 import { Box, omitAttrs, useDirection, useProps, useStyles } from '../../core'
 import { getFloatingPosition } from '../../utils/Floating'
@@ -44,8 +32,12 @@ import { Transition as MantineTransition } from '../Transition'
 import { defaultTourLabels, provideTourContext } from './Tour.context'
 import { getOverlayHitPath } from './get-overlay-hit-path'
 import { isElementInView } from './is-element-in-view'
+import { pressAwareAutoUpdate } from './press-aware-auto-update'
 import TourBeaconPositioned from './TourBeaconPositioned.vue'
 import TourStep from './TourStep.vue'
+import { resolveTarget, useTargetElement } from './use-target-element'
+import { useTooltipAutoFocus } from './use-tooltip-auto-focus'
+import { useTourState } from './use-tour-state'
 import type { TourEmits, TourOwnProps, TourStepData } from './Tour.types'
 import classes from './Tour.module.css'
 
@@ -81,27 +73,12 @@ const id = useId()
 const maskId = computed(() => `${id.value}-mask`)
 const titleId = computed(() => `${id.value}-title`)
 const bodyId = computed(() => `${id.value}-body`)
-const titleMounted = ref(false)
-const bodyMounted = ref(false)
-const internalStep = ref(props.defaultStep)
-const beaconOpenStep = ref<number | null>(null)
+const registeredTitleId = ref<string | null>(null)
+const registeredBodyId = ref<string | null>(null)
+const beaconToFocus = ref<number | null>(null)
 const rootElement = ref<Element | null>(null)
 const floating = ref<HTMLElement | null>(null)
-const targetElement = ref<HTMLElement | null>(null)
 const targetRect = ref<{ top: number; left: number; width: number; height: number } | null>(null)
-const mutationObserver = ref<MutationObserver>()
-
-const currentStep = computed(() =>
-  rawProps.step === undefined ? internalStep.value : rawProps.step,
-)
-const displayStepIndex = computed(() =>
-  props.mode === 'beacon' && beaconOpenStep.value !== null
-    ? beaconOpenStep.value
-    : currentStep.value,
-)
-const showTooltip = computed(
-  () => props.active && (props.mode === 'guided' || beaconOpenStep.value !== null),
-)
 
 function flatten(nodes: any[]): any[] {
   return nodes.flatMap((node) =>
@@ -109,6 +86,7 @@ function flatten(nodes: any[]): any[] {
   )
 }
 const steps = shallowRef<TourStepData[]>([])
+let latestSteps: TourStepData[] = []
 
 function getSteps(nodes: VNode[]) {
   return flatten(nodes).flatMap((node) => {
@@ -125,16 +103,23 @@ function areStepsEqual(current: TourStepData[], next: TourStepData[]) {
     const nextStep = next[index]
     const keys = new Set([...Object.keys(step), ...Object.keys(nextStep)])
     keys.delete('content')
-    return [...keys].every(
-      (key) => step[key as keyof TourStepData] === nextStep[key as keyof TourStepData],
-    )
+    return [...keys].every((key) => {
+      const value = step[key as keyof TourStepData]
+      const nextValue = nextStep[key as keyof TourStepData]
+      // Inline callbacks are recreated on every render, the latest ones are read from `latestSteps`
+      return value === nextValue || (typeof value === 'function' && typeof nextValue === 'function')
+    })
   })
 }
 
 const renderSteps = Object.assign(
   (slotProps: { nodes?: () => VNode[] }) => {
     const nextSteps = getSteps(slotProps.nodes?.() ?? [])
-    if (!areStepsEqual(steps.value, nextSteps)) steps.value = nextSteps
+    // Compares with the untracked `latestSteps`: reading `steps` here would make this render
+    // depend on its own write and loop when a step has a VNode title
+    const changed = !areStepsEqual(latestSteps, nextSteps)
+    latestSteps = nextSteps
+    if (changed) steps.value = nextSteps
     return null
   },
   { props: { nodes: { type: Function, required: false } } },
@@ -144,29 +129,203 @@ const labels = computed(() => ({ ...defaultTourLabels, ...props.labels }))
 const resolvedPadding = computed(
   () => displayStep.value?.spotlightPadding ?? props.spotlightPadding,
 )
-const resolvedRadius = computed(() => displayStep.value?.spotlightRadius ?? props.spotlightRadius)
+const resolvedRadius = computed(
+  () => displayStep.value?.spotlightRadius ?? props.spotlightRadius ?? 4,
+)
 const resolvedWithOverlay = computed(() => displayStep.value?.withOverlay ?? props.withOverlay)
+const focusTrapActive = computed(
+  () =>
+    showTooltip.value &&
+    props.mode === 'guided' &&
+    !!resolvedWithOverlay.value &&
+    !props.withOverlayInteraction,
+)
 const isCentered = computed(() => !targetElement.value)
+
+// Step state
+
+function emitStepOpen(index: number) {
+  emit('stepOpen', index)
+  latestSteps[index]?.onStepOpen?.()
+}
+function emitStepClose(index: number) {
+  emit('stepClose', index)
+  latestSteps[index]?.onStepClose?.()
+}
+
+const { setStep, beaconOpenStep, openBeaconStep, showTooltip, displayStepIndex, close } =
+  useTourState({
+    active: () => props.active,
+    step: () => rawProps.step,
+    defaultStep: () => props.defaultStep,
+    mode: () => props.mode,
+    stepsCount: () => steps.value.length,
+    closeOnEscape: () => props.closeOnEscape,
+    withKeyboardNavigation: () => props.withKeyboardNavigation,
+    targetElement: () => targetElement.value,
+    onClose: () => emit('close'),
+    onStepChange: (value) => {
+      emit('update:step', value)
+      emit('stepChange', value)
+    },
+    onStepOpen: emitStepOpen,
+    onStepClose: emitStepClose,
+  })
+
+function openBeacon(index: number) {
+  beaconToFocus.value = index
+  openBeaconStep(index)
+}
+watch(
+  () => props.active,
+  (active) => {
+    if (!active) beaconToFocus.value = null
+  },
+)
+
+// Target element and rect
+
+const targetElement = useTargetElement(() =>
+  showTooltip.value ? displayStep.value?.target : undefined,
+)
+
+function updateRect() {
+  const element = targetElement.value
+  if (!element) return
+  const r = element.getBoundingClientRect()
+  const previous = targetRect.value
+  if (
+    previous &&
+    previous.top === r.top &&
+    previous.left === r.left &&
+    previous.width === r.width &&
+    previous.height === r.height
+  )
+    return
+  targetRect.value = { top: r.top, left: r.left, width: r.width, height: r.height }
+}
+watch(
+  targetElement,
+  (element) => {
+    if (element) updateRect()
+    else targetRect.value = null
+  },
+  { immediate: true },
+)
+
+function scrollTargetIntoView(element: HTMLElement) {
+  if (props.scrollToHandler) props.scrollToHandler(element)
+  else if (!isElementInView(element))
+    element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
+watch(
+  [() => props.active, targetElement, () => props.withScrollIntoView],
+  ([active, element, withScrollIntoView]) => {
+    if (active && withScrollIntoView && element) scrollTargetIntoView(element)
+  },
+  { immediate: true, flush: 'post' },
+)
+
+function nextTargetNeedsScroll() {
+  if (!props.withScrollIntoView || props.scrollToHandler) return false
+  const element = resolveTarget(displayStep.value?.target)
+  return !!element && !isElementInView(element)
+}
+
+// Tooltip positioning
 
 const stepPosition = computed(() => displayStep.value?.position ?? 'bottom')
 const overTarget = computed(() => stepPosition.value === 'center')
 const placement = computed(() =>
   getFloatingPosition(dir.value, stepPosition.value === 'center' ? 'bottom' : stepPosition.value),
 )
-const floatingMiddleware = computed(() => [
-  offset(
-    overTarget.value ? ({ rects }) => -(rects.reference.height + rects.floating.height) / 2 : 12,
-  ),
-  ...(overTarget.value ? [] : [flip()]),
-  shift({ padding: 8, crossAxis: true }),
-])
-const { floatingStyles, update } = useFloating(targetElement, floating, {
+const constrainedWidth = ref<number>(props.maxWidth)
+const floatingMiddleware = computed(() => {
+  const isSidePlacement = placement.value.startsWith('left') || placement.value.startsWith('right')
+  return [
+    offset(
+      overTarget.value ? ({ rects }) => -(rects.reference.height + rects.floating.height) / 2 : 12,
+    ),
+    ...(overTarget.value
+      ? []
+      : [flip(isSidePlacement ? { fallbackAxisSideDirection: 'end' } : undefined)]),
+    shift({ padding: 8, crossAxis: true }),
+    size({
+      padding: 8,
+      apply({ availableWidth, placement: resolvedPlacement }) {
+        const side = resolvedPlacement.split('-')[0]
+        constrainedWidth.value =
+          side === 'left' || side === 'right'
+            ? props.maxWidth
+            : Math.min(props.maxWidth, availableWidth)
+      },
+    }),
+  ]
+})
+const { floatingStyles } = useFloating(targetElement, floating, {
   open: showTooltip,
   placement,
   transform: false,
   middleware: floatingMiddleware,
-  whileElementsMounted: autoUpdate,
+  whileElementsMounted: (reference, floatingElement, update) =>
+    pressAwareAutoUpdate(reference, floatingElement, () => {
+      update()
+      updateRect()
+    }),
 })
+
+// Animates the tooltip between step targets that are already in view
+const hasPositioned = ref(false)
+watch(
+  () => props.active,
+  (active, _, onCleanup) => {
+    if (!active) {
+      hasPositioned.value = false
+      return
+    }
+    const frame = requestAnimationFrame(() => (hasPositioned.value = true))
+    onCleanup(() => cancelAnimationFrame(frame))
+  },
+  { immediate: true },
+)
+
+const stepMoving = ref(false)
+let previousStep = { index: displayStepIndex.value, shown: showTooltip.value }
+watch([displayStepIndex, showTooltip], ([index, shown], _, onCleanup) => {
+  const previous = previousStep
+  previousStep = { index, shown }
+
+  if (
+    !shown ||
+    !hasPositioned.value ||
+    !previous.shown ||
+    previous.index === index ||
+    nextTargetNeedsScroll()
+  ) {
+    stepMoving.value = false
+    return
+  }
+
+  stepMoving.value = true
+  const timer = setTimeout(() => (stepMoving.value = false), props.stepTransitionDuration)
+  onCleanup(() => clearTimeout(timer))
+})
+const animateStep = computed(() => hasPositioned.value && stepMoving.value)
+
+// Focus
+
+const autoFocusRef = useTooltipAutoFocus({
+  autoFocus: () => showTooltip.value && !focusTrapActive.value,
+  opened: () => showTooltip.value,
+  step: () => displayStepIndex.value,
+})
+function setTooltipRef(node: any) {
+  const element: HTMLElement | null = node?.$el ?? node ?? null
+  floating.value = element
+  autoFocusRef(element)
+}
+
+// Styles
 
 const getStyles = useStyles({
   name: 'Tour',
@@ -181,120 +340,42 @@ const getStyles = useStyles({
 })
 const rootStyles = computed(() => getStyles('root', { className: attrs.class, style: attrs.style }))
 const tooltipStyles = computed(() => getStyles('tooltip'))
-
-function setStep(value: number) {
-  if (rawProps.step === undefined) internalStep.value = value
-  if (props.mode === 'beacon' && beaconOpenStep.value !== null) beaconOpenStep.value = value
-  emit('update:step', value)
-  emit('stepChange', value)
-}
-function close() {
-  beaconOpenStep.value = null
-  emit('close')
-}
-function resolveTarget(): HTMLElement | null {
-  const target = displayStep.value?.target
-  if (!target || typeof document === 'undefined') return null
-  return typeof target === 'string' ? document.querySelector<HTMLElement>(target) : target.value
-}
-function updateRect() {
-  const rect = targetElement.value?.getBoundingClientRect()
-  targetRect.value = rect
-    ? { top: rect.top, left: rect.left, width: rect.width, height: rect.height }
-    : null
-  update()
-}
-function setResolvedTarget() {
-  mutationObserver.value?.disconnect()
-  targetElement.value = showTooltip.value ? resolveTarget() : null
-  if (!targetElement.value && showTooltip.value && typeof displayStep.value?.target === 'string') {
-    mutationObserver.value = new MutationObserver(() => {
-      const found = resolveTarget()
-      if (found) {
-        targetElement.value = found
-        mutationObserver.value?.disconnect()
-        nextTick(updateRect)
-      }
-    })
-    mutationObserver.value.observe(document.body, { childList: true, subtree: true })
-  }
-  nextTick(() => {
-    updateRect()
-    if (props.withScrollIntoView && targetElement.value) {
-      if (props.scrollToHandler) props.scrollToHandler(targetElement.value)
-      else if (!isElementInView(targetElement.value))
-        targetElement.value.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    }
-  })
-}
-
-let reportedStep: number | null = null
-watch(
-  [showTooltip, displayStepIndex],
-  () => {
-    const next = showTooltip.value ? displayStepIndex.value : null
-    if (reportedStep === next) return
-    if (reportedStep !== null) {
-      steps.value[reportedStep]?.onStepClose?.()
-      emit('stepClose', reportedStep)
-    }
-    reportedStep = next
-    if (next !== null) {
-      steps.value[next]?.onStepOpen?.()
-      emit('stepOpen', next)
-    }
-  },
-  { immediate: true },
-)
-watch([showTooltip, displayStepIndex, () => displayStep.value?.target], setResolvedTarget, {
-  immediate: true,
-})
-watch(
-  () => props.active,
-  (active, previous) => {
-    if (previous && !active && rawProps.step === undefined) internalStep.value = props.defaultStep
-    if (!active) beaconOpenStep.value = null
-  },
+const spotlightStyles = computed(() =>
+  getStyles('spotlight', {
+    style: animateStep.value ? { transition: 'all 150ms ease' } : undefined,
+  }),
 )
 
-function onKeydown(event: KeyboardEvent) {
-  if (!showTooltip.value || event.isComposing) return
-  if (
-    event.key === 'Escape' &&
-    props.closeOnEscape &&
-    (event.target as HTMLElement)?.dataset?.mantineStopPropagation !== 'true'
-  ) {
-    close()
-    return
-  }
-  if (
-    props.mode !== 'guided' ||
-    !props.withKeyboardNavigation ||
-    targetElement.value?.contains(event.target as Node)
-  )
-    return
-  const nextKey = dir.value === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-  const previousKey = dir.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-  if (event.key === nextKey) {
-    event.preventDefault()
-    if (currentStep.value < steps.value.length - 1) setStep(currentStep.value + 1)
-    else close()
-  } else if (event.key === previousKey && currentStep.value > 0) {
-    event.preventDefault()
-    setStep(currentStep.value - 1)
-  }
+function getTooltipStyle(transitionStyle: Record<string, any> = {}) {
+  const { transitionProperty, transitionDuration, transitionTimingFunction, ...rest } =
+    transitionStyle
+  const transition = [
+    ...(transitionProperty
+      ? String(transitionProperty)
+          .split(',')
+          .map(
+            (property) =>
+              `${property.trim()} ${transitionDuration} ${transitionTimingFunction || 'ease'}`,
+          )
+      : []),
+    ...(animateStep.value
+      ? ['top', 'left', 'translate'].map(
+          (property) =>
+            `${property} ${props.stepTransitionDuration}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+        )
+      : []),
+  ].join(', ')
+
+  return [
+    tooltipStyles.value.style,
+    isCentered.value ? {} : floatingStyles.value,
+    rest,
+    {
+      width: `${isCentered.value ? props.maxWidth : constrainedWidth.value}px`,
+      transition: transition || undefined,
+    },
+  ]
 }
-onMounted(() => {
-  window.addEventListener('resize', updateRect)
-  window.addEventListener('scroll', updateRect, true)
-  window.addEventListener('keydown', onKeydown, true)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', updateRect)
-  window.removeEventListener('scroll', updateRect, true)
-  window.removeEventListener('keydown', onKeydown, true)
-  mutationObserver.value?.disconnect()
-})
 
 provideTourContext({
   getStyles,
@@ -307,7 +388,7 @@ provideTourContext({
   },
   close,
   get withOverlay() {
-    return resolvedWithOverlay.value
+    return !!resolvedWithOverlay.value
   },
   get withOverlayInteraction() {
     return props.withOverlayInteraction
@@ -330,23 +411,26 @@ provideTourContext({
   get labels() {
     return labels.value
   },
+  get transitionProps() {
+    return props.transitionProps
+  },
   get titleId() {
-    return titleId.value
+    return registeredTitleId.value ?? titleId.value
   },
   get bodyId() {
-    return bodyId.value
+    return registeredBodyId.value ?? bodyId.value
   },
   get titleMounted() {
-    return titleMounted.value
+    return registeredTitleId.value !== null
   },
   get bodyMounted() {
-    return bodyMounted.value
+    return registeredBodyId.value !== null
   },
   registerTitle: (value) => {
-    titleMounted.value = value !== null
+    registeredTitleId.value = value
   },
   registerBody: (value) => {
-    bodyMounted.value = value !== null
+    registeredBodyId.value = value
   },
   get targetElement() {
     return targetElement.value
@@ -358,7 +442,9 @@ provideTourContext({
 
 const renderTitle = () => displayStep.value?.title as any
 const renderBody = () => displayStep.value?.content?.() as any
-const overlayPath = computed(() => getOverlayHitPath(targetRect.value, resolvedPadding.value))
+const overlayPath = computed(() =>
+  getOverlayHitPath(targetRect.value, resolvedPadding.value, resolvedRadius.value),
+)
 const beaconData = computed(() =>
   props.active && props.mode === 'beacon' && beaconOpenStep.value === null
     ? steps.value
@@ -366,14 +452,14 @@ const beaconData = computed(() =>
         .filter(({ step }) => step.withBeacon !== false)
     : [],
 )
+function getBeaconLabel(title: unknown) {
+  return typeof title === 'string' || typeof title === 'number'
+    ? `${labels.value.beacon}: ${title}`
+    : labels.value.beacon
+}
 function setRootRef(node: any) {
   rootElement.value = node?.$el ?? node ?? null
   assignRef(props.rootRef, rootElement.value)
-}
-
-function openBeacon(index: number) {
-  beaconOpenStep.value = index
-  setStep(index)
 }
 </script>
 
@@ -413,7 +499,7 @@ function openBeacon(index: number) {
                   :rx="resolvedRadius"
                   :ry="resolvedRadius"
                   fill="black"
-                  v-bind="getStyles('spotlight')"
+                  v-bind="spotlightStyles"
                 />
               </mask>
             </defs>
@@ -440,15 +526,17 @@ function openBeacon(index: number) {
         v-for="beacon in beaconData"
         :key="beacon.index"
         :target="beacon.step.target"
-        :label="`${labels.beacon}${typeof beacon.step.title === 'string' ? `: ${beacon.step.title}` : ''}`"
+        :label="getBeaconLabel(beacon.step.title)"
+        :with-initial-focus="beaconToFocus === beacon.index"
         @click="openBeacon(beacon.index)"
+        @initial-focus="beaconToFocus = null"
       />
 
       <MantineTransition :mounted="showTooltip && !!displayStep" v-bind="props.transitionProps">
         <template #default="transitionStyle">
-          <FocusTrap :active="resolvedWithOverlay && !props.withOverlayInteraction">
+          <FocusTrap :active="focusTrapActive">
             <Box
-              :root-ref="(node: any) => (floating = node?.$el ?? node)"
+              :root-ref="setTooltipRef"
               role="dialog"
               :tabindex="-1"
               :aria-labelledby="displayStep?.title ? titleId : undefined"
@@ -460,14 +548,9 @@ function openBeacon(index: number) {
               :aria-describedby="displayStep?.content ? bodyId : undefined"
               v-bind="tooltipStyles"
               :data-centered="isCentered || undefined"
-              :style="[
-                tooltipStyles.style,
-                isCentered ? { width: `${props.maxWidth}px` } : floatingStyles,
-                transitionStyle,
-                { maxWidth: `${props.maxWidth}px` },
-              ]"
+              :style="getTooltipStyle(transitionStyle)"
             >
-              <FocusTrap.InitialFocus v-if="resolvedWithOverlay && !props.withOverlayInteraction" />
+              <FocusTrap.InitialFocus v-if="focusTrapActive" />
               <CloseButton
                 v-if="props.withCloseButton"
                 :aria-label="labels.close"

@@ -66,7 +66,7 @@ defineExpose({ rootElement })
   <Box
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('root') }"
-    :mod="{ visible: props.visible, animate: props.animate }"
+    :mod="[{ visible: props.visible, animate: props.animate }, attrs.mod as any]"
   >
     <slot />
   </Box>

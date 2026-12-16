@@ -70,6 +70,7 @@ const getPaperProps = (transitionStyles: any) => ({
   radius: props.radius,
   withBorder: props.withBorder,
   p: props.p,
+  size: props.size,
 })
 </script>
 

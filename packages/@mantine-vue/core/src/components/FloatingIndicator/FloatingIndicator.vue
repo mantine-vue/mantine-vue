@@ -19,14 +19,14 @@ export const varsResolver = createVarsResolver<any>(
 import type { RootRefProps } from '../../core'
 import { computed, ref, toRef, useAttrs } from 'vue'
 import { assignRef, useReducedMotion } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../core'
+import { Box, useProps, useStyles } from '../../core'
 import { useFloatingIndicator } from './use-floating-indicator'
 import type { FloatingIndicatorOwnProps, FloatingIndicatorSlots } from './FloatingIndicator.types'
 import classes from './FloatingIndicator.module.css'
 
 defineOptions({ name: 'FloatingIndicator', inheritAttrs: false })
 
-const props = withDefaults(defineProps<FloatingIndicatorOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<FloatingIndicatorOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   target: undefined,
   parent: undefined,
@@ -47,6 +47,7 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
+const props = useProps('FloatingIndicator', null, rawProps)
 const floatingRef = ref<HTMLElement | null>(null)
 const shouldReduceMotion = useReducedMotion(false, { getInitialValueInEffect: false })
 const getStyles = useStyles({

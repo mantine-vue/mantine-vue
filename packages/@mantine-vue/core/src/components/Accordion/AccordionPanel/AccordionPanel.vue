@@ -2,19 +2,20 @@
 import type { RootRefProps } from '../../../core'
 import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box } from '../../../core'
+import { Box, useProps } from '../../../core'
 import { Collapse } from '../../Collapse'
 import { useAccordionContext } from '../Accordion.context'
 import { useAccordionItemContext } from '../AccordionItem.context'
 import type { AccordionPanelOwnProps, AccordionPanelSlots } from './AccordionPanel.types'
 
 defineOptions({ name: 'AccordionPanel', inheritAttrs: false })
-const props = withDefaults(defineProps<AccordionPanelOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<AccordionPanelOwnProps & RootRefProps<Element>>(), {
   keepMounted: undefined,
   classNames: undefined,
   styles: undefined,
 })
 defineSlots<AccordionPanelSlots>()
+const props = useProps('AccordionPanel', null, rawProps)
 
 const emit = defineEmits<{
   'transition-end': []
@@ -49,7 +50,7 @@ defineExpose({ rootElement })
       expanded: ctx.isItemActive(value),
       transitionDuration: ctx.transitionDuration ?? 200,
       role: 'region',
-      id: ctx.getRegionId(value),
+      id: (attrs.id as string | undefined) ?? ctx.getRegionId(value),
       'aria-labelledby': ctx.getControlId(value),
       keepMounted: props.keepMounted ?? ctx.keepMounted,
       onTransitionEnd: () => emit('transition-end'),

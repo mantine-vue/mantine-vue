@@ -89,6 +89,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('root') }"
     :mod="[{ inline: props.inline }, props.mod]"
+    :size="props.size"
   >
     <Box
       v-if="!props.disabled && !shouldHideZero"

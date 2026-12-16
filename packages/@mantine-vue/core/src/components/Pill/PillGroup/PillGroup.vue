@@ -76,7 +76,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('group') }"
     component="div"
-    :data-size="getSizeValue()"
+    :size="getSizeValue()"
   >
     <slot />
   </Box>

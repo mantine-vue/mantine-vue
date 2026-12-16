@@ -22,6 +22,9 @@ export interface PortalOwnProps {
    * @default true
    */
   reuseTargetNode?: boolean
+
+  /** Receives the node the content is rendered into once it is resolved. */
+  rootRef?: any
 }
 
 export interface PortalProps extends Omit<HTMLAttributes, keyof PortalOwnProps>, PortalOwnProps {}

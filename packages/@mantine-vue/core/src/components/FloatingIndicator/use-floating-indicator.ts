@@ -87,19 +87,19 @@ export function useFloatingIndicator({
   const observe = () => {
     cleanupObservers()
 
-    if (typeof ResizeObserver === 'undefined') {
-      return
-    }
+    const canObserveResize = typeof ResizeObserver !== 'undefined'
 
-    if (target.value) {
+    if (target.value && canObserveResize) {
       targetResizeObserver = new ResizeObserver(updatePositionWithoutAnimation)
       targetResizeObserver.observe(target.value)
     }
 
     if (parent.value) {
       const parentElement = parent.value
-      parentResizeObserver = new ResizeObserver(updatePositionWithoutAnimation)
-      parentResizeObserver.observe(parentElement)
+      if (canObserveResize) {
+        parentResizeObserver = new ResizeObserver(updatePositionWithoutAnimation)
+        parentResizeObserver.observe(parentElement)
+      }
 
       parentMutationObserver = new MutationObserver(() => {
         if (target.value && parentElement.contains(target.value)) {

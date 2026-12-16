@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { Box } from '../../core'
+import { Box, omitAttrs, useProps } from '../../core'
 import { useMenuContext } from './Menu.context'
 import type { MenuLabelProps, MenuSlots } from './Menu.types'
 
@@ -15,14 +15,21 @@ defineSlots<MenuSlots>()
 
 const attrs = useAttrs()
 const ctx = useMenuContext()
+const resolved = useProps('MenuLabel', null, attrs as Record<string, any>)
 
 const labelStyles = computed(() =>
-  ctx.getStyles('label', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('label', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: resolved.classNames,
+    styles: resolved.styles,
+    props: resolved,
+  }),
 )
 </script>
 
 <template>
-  <Box v-bind="{ ...attrs, ...labelStyles }">
+  <Box v-bind="{ ...omitAttrs(resolved, ['classNames', 'styles']), ...labelStyles }">
     <slot />
   </Box>
 </template>

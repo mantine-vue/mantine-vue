@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, inject, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, getCurrentInstance, h, inject, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { RadioIcon } from '../Radio/RadioIcon'
 import MenuItem from './MenuItem.vue'
 import { useMenuContext } from './Menu.context'
 import { MenuRadioGroupKey } from './Menu.select-context'
@@ -29,11 +30,21 @@ const attrs = useAttrs()
 const group = inject(MenuRadioGroupKey, null)
 const menu = useMenuContext()
 
-const checked = computed(() => (group ? group.value === props.value : !!props.checked))
+const instance = getCurrentInstance()
 
+const checked = computed(() => props.checked ?? (group ? group.value === props.value : false))
+
+/** An already checked item does nothing, and the item's own `onChange` wins. */
 function select() {
-  group?.setValue(props.value)
-  emit('change', props.value)
+  if (checked.value) {
+    return
+  }
+
+  if (instance?.vnode.props?.onChange) {
+    emit('change', props.value)
+  } else {
+    group?.setValue(props.value)
+  }
 }
 
 /** Prop, then scoped slot, then the menu-level icon, then a plain check mark. */
@@ -44,7 +55,7 @@ const checkIcon = computed(() =>
       ? typeof props.checkIcon === 'function'
         ? (props.checkIcon as any)()
         : props.checkIcon
-      : (menu.checkIcon ?? '✓'),
+      : (menu.checkIcon ?? h(RadioIcon, { size: 5 })),
 )
 
 /** The space is always reserved unless alignment is off, so labels do not jump. */

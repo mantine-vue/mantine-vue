@@ -33,6 +33,8 @@ const varsResolver = createVarsResolver<any>((theme, { color, iconSize, radius, 
     },
   }
 })
+
+export { varsResolver }
 </script>
 
 <script setup lang="ts">

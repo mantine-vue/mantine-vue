@@ -48,7 +48,7 @@ export { regex, defaultProps, varsResolver, getInputElement }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, ref, useAttrs } from 'vue'
+import { computed, onMounted, ref, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
 import { useProps, useStyles } from '../../core'
 import { Group } from '../Group'
@@ -81,7 +81,8 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
-const props = useProps('PinInput', defaultProps, rawProps)
+/** The `Input` and `InputWrapper` theme defaults apply below `PinInput`'s own. */
+const props = useProps(['Input', 'InputWrapper', 'PinInput'], defaultProps, rawProps)
 
 const uuid = useId(props.id)
 const focusedIndex = ref(-1)
@@ -287,6 +288,14 @@ function handlePaste(event: ClipboardEvent) {
 
 const rootElement = ref<Element | null>(null)
 
+// `autofocus` is not honoured for elements inserted after the page loads, so the first
+// field is focused on mount.
+onMounted(() => {
+  if (props.autoFocus) {
+    inputsRef.value[0]?.focus()
+  }
+})
+
 function setRootRef(node: any) {
   const element = (node?.$el ?? node ?? null) as HTMLDivElement | null
   rootElement.value = element
@@ -332,59 +341,58 @@ function onFieldFocus(event: FocusEvent, index: number) {
 </script>
 
 <template>
-  <!-- `display: contents` keeps the hidden input out of the layout entirely. -->
-  <div :style="{ display: 'contents' }">
-    <Group
-      :ref="setRootRef"
-      v-bind="{ ...attrs, ...rootStyles }"
-      role="group"
-      :id="uuid"
-      :gap="props.gap"
-      wrap="nowrap"
-      :variant="props.variant"
-      dir="ltr"
+  <!-- A fragment: the group is the root element and the hidden input its sibling. -->
+  <Group
+    :ref="setRootRef"
+    v-bind="{ ...attrs, ...rootStyles }"
+    role="group"
+    :id="uuid"
+    :gap="props.gap"
+    wrap="nowrap"
+    :variant="props.variant"
+    dir="ltr"
+    :unstyled="props.unstyled"
+    :size="props.size"
+  >
+    <Input
+      v-for="(char, index) in currentValue"
+      :key="`${uuid}-${index}`"
+      :ref="(node: any) => setInputRef(node, index)"
+      v-bind="{ ...pinInputStyles, ...(props.getInputProps?.(index) ?? {}) }"
+      component="input"
+      __static-selector="PinInput"
+      :__styles-api-props="props"
+      :id="`${uuid}-${index + 1}`"
+      :input-mode="inputMode"
+      :type="inputType"
+      :radius="props.radius"
+      :error="props.error"
+      :variant="props.variant as any"
+      :disabled="props.disabled"
+      :autocomplete="props.oneTimeCode ? 'one-time-code' : 'off'"
+      :placeholder="focusedIndex === index ? '' : props.placeholder"
+      :model-value="char"
+      :autofocus="props.autoFocus && index === 0"
       :unstyled="props.unstyled"
-    >
-      <Input
-        v-for="(char, index) in currentValue"
-        :key="`${uuid}-${index}`"
-        :ref="(node: any) => setInputRef(node, index)"
-        v-bind="{ ...pinInputStyles, ...(props.getInputProps?.(index) ?? {}) }"
-        component="input"
-        __static-selector="PinInput"
-        :__styles-api-props="props"
-        :id="`${uuid}-${index + 1}`"
-        :input-mode="inputMode"
-        :type="inputType"
-        :radius="props.radius"
-        :error="props.error"
-        :variant="props.variant as any"
-        :disabled="props.disabled"
-        :autocomplete="props.oneTimeCode ? 'one-time-code' : 'off'"
-        :placeholder="focusedIndex === index ? '' : props.placeholder"
-        :model-value="char"
-        :autofocus="props.autoFocus && index === 0"
-        :unstyled="props.unstyled"
-        :aria-label="props.ariaLabel"
-        :readonly="props.readOnly"
-        :class-names="props.classNames as any"
-        :styles="props.styles as any"
-        :vars="props.vars as any"
-        :size="props.size"
-        @input="(event: Event) => handleInput(event, index)"
-        @keydown="(event: KeyboardEvent) => handleKeyDown(event, index)"
-        @focus="(event: FocusEvent) => onFieldFocus(event, index)"
-        @blur="focusedIndex = -1"
-        @paste="handlePaste"
-      />
-    </Group>
-
-    <input
-      v-bind="props.hiddenInputProps"
-      type="hidden"
-      :name="props.name"
-      :form="props.form"
-      :value="valueToString"
+      :aria-label="props.ariaLabel"
+      :readonly="props.readOnly"
+      :class-names="props.classNames as any"
+      :styles="props.styles as any"
+      :vars="props.vars as any"
+      :size="props.size"
+      @input="(event: Event) => handleInput(event, index)"
+      @keydown="(event: KeyboardEvent) => handleKeyDown(event, index)"
+      @focus="(event: FocusEvent) => onFieldFocus(event, index)"
+      @blur="focusedIndex = -1"
+      @paste="handlePaste"
     />
-  </div>
+  </Group>
+
+  <input
+    v-bind="props.hiddenInputProps"
+    type="hidden"
+    :name="props.name"
+    :form="props.form"
+    :value="valueToString"
+  />
 </template>

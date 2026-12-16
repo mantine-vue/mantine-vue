@@ -49,6 +49,9 @@ const colStyles = computed(() => {
   const resolved = ctx.getStyles('col', {
     className: [attrs.class, hasResponsiveStyles.value && responsiveClassName],
     style: attrs.style,
+    classNames: props.classNames as any,
+    styles: props.styles as any,
+    props,
   })
 
   // Responsive columns get their base values from GridColVariables' stylesheet; inlining

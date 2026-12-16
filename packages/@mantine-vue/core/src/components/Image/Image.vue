@@ -8,6 +8,7 @@ export const varsResolver = createVarsResolver<any>((_, { radius, fit }) => ({
 }))
 </script>
 <script setup lang="ts">
+import type { BoxMod } from '../../core'
 import type { RootRefProps } from '../../core'
 import { computed, ref, useAttrs, watch } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
@@ -67,7 +68,7 @@ defineExpose({ rootElement })
     component="img"
     v-bind="{ ...attrs, ...getStyles('root') }"
     :src="useFallback ? props.fallbackSrc : props.src"
-    :mod="{ fallback: useFallback }"
+    :mod="[{ fallback: useFallback }, attrs.mod as BoxMod | undefined]"
     :rootRef="setRootRef"
     @error="onError"
   />

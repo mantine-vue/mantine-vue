@@ -84,6 +84,11 @@ const rawProps = withDefaults(defineProps<RangeSliderOwnProps & RootRefProps<Ele
 
 const emit = defineEmits<RangeSliderEmits>()
 
+function getThumbLabel(index: number) {
+  const own = index === 0 ? props.thumbFromLabel : props.thumbToLabel
+  return own ?? (Array.isArray(props.thumbLabel) ? props.thumbLabel[index] : props.thumbLabel)
+}
+
 defineSlots<RangeSliderSlots>()
 
 const slots = useSlots()
@@ -340,7 +345,7 @@ defineExpose({ rootElement })
         :dragging="move.active.value && activeThumb === index"
         :label="labelAt(index)"
         :label-always-on="props.labelAlwaysOn"
-        :thumb-label="props.thumbLabel?.[index]"
+        :thumb-label="getThumbLabel(index)"
         :thumb-value-text="props.thumbValueText"
         :show-label-on-hover="props.showLabelOnHover"
         :is-hovered="hovered"
@@ -354,19 +359,17 @@ defineExpose({ rootElement })
       </Thumb>
     </Track>
 
-    <template v-if="props.name">
-      <input
-        type="hidden"
-        :name="`${props.name}_from`"
-        :value="current[0]"
-        v-bind="props.hiddenInputProps"
-      />
-      <input
-        type="hidden"
-        :name="`${props.name}_to`"
-        :value="current[1]"
-        v-bind="props.hiddenInputProps"
-      />
-    </template>
+    <input
+      type="hidden"
+      :name="props.name ? `${props.name}_from` : undefined"
+      :value="current[0]"
+      v-bind="props.hiddenInputProps"
+    />
+    <input
+      type="hidden"
+      :name="props.name ? `${props.name}_to` : undefined"
+      :value="current[1]"
+      v-bind="props.hiddenInputProps"
+    />
   </SliderRoot>
 </template>

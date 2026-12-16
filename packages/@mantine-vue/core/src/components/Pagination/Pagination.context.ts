@@ -6,7 +6,10 @@ export interface PaginationContextValue {
   active: number
   disabled?: boolean
   getItemProps?: (page: number) => Record<string, any>
-  getStyles: (selector: string, options?: { className?: any; style?: any; props?: any }) => any
+  getStyles: (
+    selector: string,
+    options?: { className?: any; style?: any; props?: any; classNames?: any; styles?: any },
+  ) => any
   onChange: (page: number) => void
   onNext: () => void
   onPrevious: () => void

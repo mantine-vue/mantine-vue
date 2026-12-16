@@ -1,8 +1,9 @@
+import { withStaticApi } from '../../core'
 import { Combobox } from '../Combobox'
 import { InputBase } from '../InputBase'
 import TagsInputComponent from './TagsInput.vue'
 
-export const TagsInput = Object.assign(TagsInputComponent, {
+export const TagsInput = withStaticApi(TagsInputComponent, {
   classes: { ...InputBase.classes, ...Combobox.classes },
 })
 

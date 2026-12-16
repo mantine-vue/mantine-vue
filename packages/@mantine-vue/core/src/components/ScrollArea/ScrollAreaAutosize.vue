@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { Box } from '../../core'
+import { Box, useProps } from '../../core'
 import ScrollAreaComponent from './ScrollArea.vue'
 import type { ScrollAreaOwnProps, ScrollAreaSlots } from './ScrollArea.props.types'
 
@@ -14,12 +14,15 @@ defineOptions({
  * would be cast to `false` and forwarded to `ScrollArea` as an explicit "no scrollbars"
  * instead of letting its own defaults apply.
  */
-const props = withDefaults(defineProps<ScrollAreaOwnProps>(), {
+const rawProps = withDefaults(defineProps<ScrollAreaOwnProps>(), {
   scrollbars: undefined,
   offsetScrollbars: undefined,
 })
 
 defineSlots<ScrollAreaSlots>()
+
+/** Theme defaults registered under `ScrollAreaAutosize` (such as `variant`) apply to the outer box. */
+const props = useProps('ScrollAreaAutosize', null, rawProps)
 
 const attrs = useAttrs()
 
@@ -39,9 +42,13 @@ const innerStyle = computed(() => ({
 </script>
 
 <template>
-  <Box v-bind="attrs" :style="[{ display: 'flex', overflow: 'hidden' }, attrs.style as any]">
+  <Box
+    v-bind="attrs"
+    :variant="attrs.variant ?? (props as any).variant"
+    :style="[{ display: 'flex', overflow: 'hidden' }, attrs.style as any]"
+  >
     <Box :style="innerStyle">
-      <ScrollAreaComponent v-bind="props" data-autosize="true">
+      <ScrollAreaComponent v-bind="rawProps" data-autosize="true">
         <slot />
       </ScrollAreaComponent>
     </Box>

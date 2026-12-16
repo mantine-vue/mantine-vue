@@ -56,7 +56,8 @@ const renderIcon = () => icon.value
     :unstyled="props.unstyled"
     :variant="props.variant"
     :disabled="props.disabled"
-    :mod="{ disabled: props.disabled }"
+    :size="props.size"
+    :mod="[{ disabled: props.disabled }, (attrs as any).mod]"
   >
     <component :is="renderIcon" v-if="hasNode(icon)" />
     <CloseIcon v-else />

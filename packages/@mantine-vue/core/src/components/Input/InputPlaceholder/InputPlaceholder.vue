@@ -2,12 +2,12 @@
 import type { RootRefProps } from '../../../core'
 import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../../core'
+import { Box, useProps, useStyles } from '../../../core'
 import type { InputPlaceholderOwnProps, InputPlaceholderSlots } from './InputPlaceholder.types'
 import classes from '../Input.module.css'
 
 defineOptions({ name: 'InputPlaceholder', inheritAttrs: false })
-const props = withDefaults(defineProps<InputPlaceholderOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<InputPlaceholderOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   error: undefined,
   mod: undefined,
@@ -16,6 +16,7 @@ const props = withDefaults(defineProps<InputPlaceholderOwnProps & RootRefProps<E
 })
 defineSlots<InputPlaceholderSlots>()
 const attrs = useAttrs()
+const props = useProps('InputPlaceholder', null, rawProps)
 const getStyles = useStyles({
   name: 'InputPlaceholder',
   props,

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { omitAttrs } from '../../core'
+import { omitAttrs, useProps } from '../../core'
 import { Input } from '../Input'
 import { useComboboxContext } from './Combobox.context'
 import { useComboboxTargetProps } from './use-combobox-target-props/use-combobox-target-props'
@@ -25,6 +25,7 @@ const emit = defineEmits<{
 
 const attrs = useAttrs()
 const ctx = useComboboxContext()
+const themeProps = useProps('ComboboxSearch', null, attrs as Record<string, any>)
 
 /**
  * The consumer key and click handlers are passed in rather than left on `attrs`: the
@@ -78,10 +79,10 @@ function mergeInputStyles(value: StylesApiValue, input: any, merge: (a: any, b: 
 }
 
 const inputClassNames = computed(() =>
-  mergeInputStyles((attrs as any).classNames, searchStyles.value.class, (a, b) => [a, b]),
+  mergeInputStyles(themeProps.classNames, searchStyles.value.class, (a, b) => [a, b]),
 )
 const inputStyles = computed(() =>
-  mergeInputStyles((attrs as any).styles, searchStyles.value.style, (a, b) => ({
+  mergeInputStyles(themeProps.styles, searchStyles.value.style, (a, b) => ({
     ...a,
     ...b,
   })),

@@ -290,7 +290,10 @@ defineExpose({ rootElement, viewport })
     :type="rootType"
     :scroll-hide-delay="props.scrollHideDelay"
     :scrollbars="props.scrollbars"
-    :mod="{ autosize: attrs['data-autosize'] === 'true' || attrs['data-autosize'] === true }"
+    :mod="[
+      { autosize: attrs['data-autosize'] === 'true' || attrs['data-autosize'] === true },
+      attrs.mod as any,
+    ]"
     @pointerenter="onPointerenter"
     @pointerleave="onPointerleave"
   >

@@ -1,3 +1,4 @@
+import type { PaginationFormatLabel } from './PaginationLabel/PaginationLabel.types'
 import type {
   BoxProps,
   MantineColor,
@@ -100,6 +101,9 @@ export interface PaginationOwnProps extends StylesApiProps<PaginationProps> {
 
   /** Controls how the page controls are laid out. */
   layout?: PaginationLayout
+
+  /** Formats the label shown in the `responsive` layout, `Page {page} of {totalPages}` by default. */
+  formatLabel?: PaginationFormatLabel
 }
 
 export interface PaginationProps

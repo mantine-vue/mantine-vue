@@ -1,7 +1,8 @@
+import { withStaticApi } from '../../../core'
 import { InputWrapper } from '../../Input'
 import SwitchGroupComponent from './SwitchGroup.vue'
 
-export const SwitchGroup = Object.assign(SwitchGroupComponent, {
+export const SwitchGroup = withStaticApi(SwitchGroupComponent, {
   classes: InputWrapper.classes,
 })
 

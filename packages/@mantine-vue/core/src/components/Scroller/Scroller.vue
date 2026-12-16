@@ -92,11 +92,14 @@ defineExpose({ rootElement })
     }"
   >
     <UnstyledButton
-      v-bind="{ ...props.startControlProps, ...getStyles('control') }"
-      data-position="start"
-      :data-hidden="!showStart || undefined"
-      aria-label="Scroll left"
-      :tabindex="showStart ? 0 : -1"
+      v-bind="{
+        ...getStyles('control'),
+        'data-position': 'start',
+        'data-hidden': !showStart || undefined,
+        'aria-label': 'Scroll left',
+        tabindex: showStart ? 0 : -1,
+        ...props.startControlProps,
+      }"
       @click="scroller.scrollStart"
     >
       <component :is="renderStartIcon" v-if="hasNode(startIcon)" />
@@ -113,11 +116,14 @@ defineExpose({ rootElement })
     </div>
 
     <UnstyledButton
-      v-bind="{ ...props.endControlProps, ...getStyles('control') }"
-      data-position="end"
-      :data-hidden="!showEnd || undefined"
-      aria-label="Scroll right"
-      :tabindex="showEnd ? 0 : -1"
+      v-bind="{
+        ...getStyles('control'),
+        'data-position': 'end',
+        'data-hidden': !showEnd || undefined,
+        'aria-label': 'Scroll right',
+        tabindex: showEnd ? 0 : -1,
+        ...props.endControlProps,
+      }"
       @click="scroller.scrollEnd"
     >
       <component :is="renderEndIcon" v-if="hasNode(endIcon)" />

@@ -47,7 +47,7 @@ export { varsResolver, transitions, rtlTransitions }
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { useDirection, useStyles } from '../../core'
+import { useDirection, useProps, useStyles } from '../../core'
 import { ModalBase } from '../ModalBase'
 import { provideDrawerContext } from './Drawer.context'
 import type { DrawerRootProps, DrawerRootSlots } from './Drawer.types'
@@ -58,7 +58,7 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<DrawerRootProps>(), {
+const rawProps = withDefaults(defineProps<DrawerRootProps>(), {
   keepMounted: false,
   // Inherited from `ModalBaseOwnProps` and defaulting to `true` there. Vue casts an
   // undeclared-default boolean to `false`, which would then be forwarded and shadow the
@@ -80,6 +80,7 @@ defineSlots<DrawerRootSlots>()
 const emit = defineEmits<{ close: [] }>()
 
 const attrs = useAttrs()
+const props = useProps('DrawerRoot', null, rawProps)
 
 const { dir } = useDirection()
 
@@ -128,7 +129,7 @@ const DRAWER_ROOT_ONLY_PROPS = [
 const baseProps = computed(() => {
   const result: Record<string, unknown> = {}
 
-  for (const key of Object.keys(props)) {
+  for (const key of Object.keys(rawProps)) {
     if (!(DRAWER_ROOT_ONLY_PROPS as readonly string[]).includes(key)) {
       result[key] = (props as Record<string, unknown>)[key]
     }
@@ -154,6 +155,7 @@ const transitionProps = computed(() => ({
     :unstyled="props.unstyled"
     :transition-props="transitionProps"
     :data-position="props.position"
+    :size="props.size"
     @close="emit('close')"
   >
     <slot />

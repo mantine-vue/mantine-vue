@@ -15,7 +15,7 @@ export { varsResolver }
 import type { RootRefProps } from '../../../core'
 import { ref, computed, provide, useAttrs } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { omitAttrs, useStyles } from '../../../core'
+import { omitAttrs, useProps, useStyles } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useCheckboxGroupContext } from '../CheckboxGroup/CheckboxGroup'
 import { CheckboxCardContextKey } from './CheckboxCard.context'
@@ -27,14 +27,16 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<CheckboxCardOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<CheckboxCardOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   modelValue: undefined,
   checked: undefined,
   defaultChecked: undefined,
-  withBorder: true,
+  withBorder: undefined,
   unstyled: false,
 })
+
+const props = useProps('CheckboxCard', { withBorder: true } as const, rawProps)
 
 const emit = defineEmits<{
   'update:modelValue': [checked: boolean]

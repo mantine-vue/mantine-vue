@@ -67,7 +67,7 @@ export const InlineInput = defineComponent({
           }),
           mod: [{ labelPosition: props.labelPosition }, props.mod],
           variant: props.variant,
-          'data-size': props.size,
+          size: props.size,
         },
         () =>
           h(

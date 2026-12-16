@@ -86,7 +86,7 @@ import {
   type FloatingPosition,
 } from '../../utils/Floating'
 import { OptionalPortal } from '../Portal'
-import { Transition as MantineTransitionComponent } from '../Transition'
+import { getTransitionProps, Transition as MantineTransitionComponent } from '../Transition'
 import { useTooltip } from './use-tooltip'
 import type { TooltipProps, TooltipSlots } from './Tooltip.types'
 import classes from './Tooltip.module.css'
@@ -234,7 +234,7 @@ const mergeStyles = computed(() =>
 const mounted = computed(() => tooltip.opened.value)
 
 const transition = computed(() => {
-  const value = { ...defaults.transitionProps, ...props.transitionProps }
+  const value = getTransitionProps(props.transitionProps, { duration: 100, transition: 'fade' })
   return tooltip.isGroupPhase.value ? { ...value, duration: 10 } : value
 })
 

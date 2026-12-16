@@ -51,9 +51,9 @@ import {
   useFloating,
   type Middleware,
 } from '@floating-ui/vue'
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
 import { useClickOutside, useId } from '@mantine-vue/hooks'
-import { useDirection, useProps, useStyles } from '../../core'
+import { useDirection, useMantineEnv, useProps, useStyles } from '../../core'
 import { getFloatingPosition, type FloatingPosition } from '../../utils/Floating'
 import { Overlay } from '../Overlay'
 import { OptionalPortal } from '../Portal'
@@ -98,6 +98,8 @@ const emit = defineEmits<{
 }>()
 
 const props = useProps('Popover', defaults, rawProps)
+const attrs = useAttrs()
+const env = useMantineEnv()
 
 const { dir } = useDirection()
 const id = useId(props.id)
@@ -430,8 +432,9 @@ providePopoverContext({
   onDismiss: () => emit('dismiss'),
   getTargetId: () => `${id.value}-target`,
   getDropdownId: () => `${id.value}-dropdown`,
+  /** Attributes `Popover` does not consume are forwarded to the target. */
   get targetProps() {
-    return props.targetProps || {}
+    return { ...attrs, ...props.targetProps }
   },
   get transitionProps() {
     return props.transitionProps
@@ -464,8 +467,11 @@ providePopoverContext({
     return props.floatingStrategy ?? 'absolute'
   },
   get referenceHidden() {
+    // jsdom reports zero-size rects, which the `hide` middleware reads as detached.
     return (
-      props.hideDetached !== false && !!floatingState.middlewareData.value.hide?.referenceHidden
+      props.hideDetached !== false &&
+      env !== 'test' &&
+      !!floatingState.middlewareData.value.hide?.referenceHidden
     )
   },
   getStyles,

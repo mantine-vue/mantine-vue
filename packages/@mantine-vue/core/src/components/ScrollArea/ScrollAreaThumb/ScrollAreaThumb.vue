@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, useAttrs, watch } from 'vue'
+import { onActivated, onBeforeUnmount, onDeactivated, useAttrs, watch } from 'vue'
 import { omitAttrs } from '../../../core'
 import { useScrollAreaContext } from '../ScrollArea.context'
 import { useScrollbarContext } from '../ScrollAreaScrollbar/Scrollbar.context'
@@ -44,6 +44,8 @@ function handleScroll() {
   }
 }
 
+let active = true
+
 watch(
   scrollAreaContext.viewport,
   (viewport, _, onCleanup) => {
@@ -57,10 +59,30 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-onBeforeUnmount(() => {
+function stop() {
   window.clearTimeout(debounceTimer)
   removeScrollListener()
+}
+
+/**
+ * Inside a deactivated `KeepAlive` the thumb stays mounted, so the scroll handling is
+ * paused explicitly and resumed on activation.
+ */
+onDeactivated(() => {
+  active = false
+  scrollAreaContext.viewport.value?.removeEventListener('scroll', handleScroll)
+  stop()
 })
+
+onActivated(() => {
+  if (!active) {
+    active = true
+    scrollAreaContext.viewport.value?.addEventListener('scroll', handleScroll)
+    scrollbarContext.onThumbPositionChange()
+  }
+})
+
+onBeforeUnmount(stop)
 
 function setThumb(node: any) {
   scrollbarContext.onThumbChange(node?.$el ?? node ?? null)

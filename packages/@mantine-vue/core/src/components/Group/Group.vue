@@ -82,7 +82,7 @@ const renderGroup = Object.assign(
       {
         ...attrs,
         ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
-        mod: { grow: props.grow },
+        mod: [{ grow: props.grow }, (attrs as any).mod],
         rootRef: setRootRef,
       },
       () => children,

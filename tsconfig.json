@@ -15,6 +15,7 @@
     "types": ["node"],
     "paths": {
       "@/*": ["./apps/mantine.dev/src/*"],
+      "@mantine-vue-tests/core": ["./packages/@mantine-vue/core/src/test-utils"],
       "@mantine-vue/utils": ["./packages/@mantine-vue/utils/src"],
       "@mantine-vue/hooks": ["./packages/@mantine-vue/hooks/src"],
       "@mantine-vue/core": ["./packages/@mantine-vue/core/src"],
@@ -43,5 +44,10 @@
     }
   },
   "include": ["packages", "scripts", "vitest.config.ts"],
-  "exclude": ["packages/**/*.test.ts", "packages/**/*.test.tsx", "packages/**/__tests__/**"]
+  "exclude": [
+    "packages/**/*.test.ts",
+    "packages/**/*.test.tsx",
+    "packages/**/__tests__/**",
+    "packages/**/test-utils/**"
+  ]
 }

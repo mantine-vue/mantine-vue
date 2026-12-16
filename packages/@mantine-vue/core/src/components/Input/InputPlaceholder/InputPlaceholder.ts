@@ -1,8 +1,11 @@
 import { factory } from '../../../core'
 import InputPlaceholderComponent from './InputPlaceholder.vue'
 import type { InputPlaceholderFactory } from './InputPlaceholder.types'
+import classes from '../Input.module.css'
 
-export const InputPlaceholder = factory<InputPlaceholderFactory>(InputPlaceholderComponent)
+export const InputPlaceholder = factory<InputPlaceholderFactory>(InputPlaceholderComponent, {
+  classes,
+})
 export type {
   InputPlaceholderOwnProps,
   InputPlaceholderProps,

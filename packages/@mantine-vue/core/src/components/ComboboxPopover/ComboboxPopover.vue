@@ -198,11 +198,9 @@ const renderSearchableDropdown = (): VNodeChild => {
 
   return h(ComboboxDropdown, { 'data-composed': true }, () => [
     h(ComboboxSearch, {
-      value: searchValue.value,
+      modelValue: searchValue.value,
       placeholder: 'Search...',
-      onInput: (event: Event) => {
-        handleSearchChange((event.target as HTMLInputElement).value)
-      },
+      'onUpdate:modelValue': handleSearchChange,
     }),
     h(ComboboxOptions, null, () => [
       props.withScrollArea === false

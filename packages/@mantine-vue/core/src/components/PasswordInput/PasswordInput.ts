@@ -1,6 +1,7 @@
+import { withStaticApi } from '../../core'
 import PasswordInputComponent, { mergedClasses, varsResolver } from './PasswordInput.vue'
 
-export const PasswordInput = Object.assign(PasswordInputComponent, {
+export const PasswordInput = withStaticApi(PasswordInputComponent, {
   classes: mergedClasses,
   varsResolver,
 })

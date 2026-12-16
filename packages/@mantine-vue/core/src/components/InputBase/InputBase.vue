@@ -69,7 +69,12 @@ defineSlots<InputBaseSlots>()
 const slots = useSlots()
 const attrs = useAttrs()
 
-const props = useProps(['Input', 'InputWrapper', 'InputBase'], defaultProps, rawProps)
+// The owning input (`__staticSelector`, e.g. `Autocomplete`) resolves its theme defaults last.
+const props = useProps(
+  ['Input', 'InputWrapper', 'InputBase', rawProps.__staticSelector],
+  defaultProps,
+  rawProps,
+)
 
 const stylePropNames = new Set(Object.keys(STYLE_PROPS_DATA))
 const wrapperStyleProps = computed(() =>
@@ -97,6 +102,7 @@ const wrapperProps = computed<Record<string, any>>(() => ({
   class: attrs.class,
   style: attrs.style,
   ...props.wrapperProps,
+  __staticSelector: props.__staticSelector,
   id: props.id,
   label: props.label,
   description: props.description,

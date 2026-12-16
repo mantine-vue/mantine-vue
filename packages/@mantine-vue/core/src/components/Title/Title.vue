@@ -67,7 +67,8 @@ defineExpose({ rootElement })
     v-if="validOrder"
     v-bind="{ ...attrs, ...getStyles('root') }"
     :component="`h${order}`"
-    :mod="{ order, lineClamp: typeof props.lineClamp === 'number' }"
+    :size="props.size"
+    :mod="[{ order, lineClamp: typeof props.lineClamp === 'number' }, attrs.mod as any]"
     ><slot
   /></Box>
 </template>

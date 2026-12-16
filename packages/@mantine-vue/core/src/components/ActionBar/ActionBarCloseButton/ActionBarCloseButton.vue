@@ -4,7 +4,7 @@ import { CloseButton } from '../../CloseButton'
 import { useActionBarContext } from '../ActionBar.context'
 
 defineOptions({ name: 'ActionBarCloseButton', inheritAttrs: false })
-const props = defineProps<{ unstyled?: boolean }>()
+const props = withDefaults(defineProps<{ unstyled?: boolean }>(), { unstyled: undefined })
 const attrs = useAttrs()
 const ctx = useActionBarContext()
 </script>

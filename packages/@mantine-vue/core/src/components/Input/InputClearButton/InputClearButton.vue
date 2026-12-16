@@ -2,12 +2,13 @@
 import type { RootRefProps } from '../../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
+import { useProps } from '../../../core'
 import { CloseButton } from '../../CloseButton'
 import { useInputContext } from '../Input.context'
 import type { InputClearButtonOwnProps, InputClearButtonSlots } from './InputClearButton.types'
 
 defineOptions({ name: 'InputClearButton', inheritAttrs: false })
-const props = withDefaults(defineProps<InputClearButtonOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<InputClearButtonOwnProps & RootRefProps<Element>>(), {
   size: undefined,
   variant: undefined,
   classNames: undefined,
@@ -15,6 +16,7 @@ const props = withDefaults(defineProps<InputClearButtonOwnProps & RootRefProps<E
 })
 defineSlots<InputClearButtonSlots>()
 const attrs = useAttrs()
+const props = useProps('InputClearButton', null, rawProps)
 const ctx = useInputContext()
 const closeButtonProps = computed(
   () =>

@@ -1,8 +1,9 @@
+import { withStaticApi } from '../../core'
 import { Combobox } from '../Combobox'
 import { InputBase } from '../InputBase'
 import MultiSelectComponent from './MultiSelect.vue'
 
-export const MultiSelect = Object.assign(MultiSelectComponent, {
+export const MultiSelect = withStaticApi(MultiSelectComponent, {
   classes: { ...InputBase.classes, ...Combobox.classes },
 })
 

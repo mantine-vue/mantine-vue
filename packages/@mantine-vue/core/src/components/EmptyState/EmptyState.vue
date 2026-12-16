@@ -185,6 +185,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...rootStyles }"
     :variant="props.variant"
+    :size="props.size"
     :mod="rootMod"
   >
     <component :is="renderIndicator" />

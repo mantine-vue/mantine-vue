@@ -2,18 +2,19 @@
 import type { RootRefProps } from '../../../core'
 import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box } from '../../../core'
+import { Box, useProps } from '../../../core'
 import { useAppShellContext } from '../AppShell.context'
 import type { AppShellMainOwnProps, AppShellMainSlots } from './AppShellMain.types'
 
 defineOptions({ name: 'AppShellMain', inheritAttrs: false })
-const props = withDefaults(defineProps<AppShellMainOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<AppShellMainOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   classNames: undefined,
   styles: undefined,
   vars: undefined,
 })
 defineSlots<AppShellMainSlots>()
+const props = useProps('AppShellMain', null, rawProps)
 
 const attrs = useAttrs()
 const ctx = useAppShellContext()

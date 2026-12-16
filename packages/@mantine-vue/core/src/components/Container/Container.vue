@@ -15,6 +15,7 @@ export { defaultProps, varsResolver }
 </script>
 
 <script setup lang="ts">
+import type { BoxMod } from '../../core'
 import type { RootRefProps } from '../../core'
 import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
@@ -62,7 +63,8 @@ defineExpose({ rootElement })
   <Box
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('root') }"
-    :mod="{ fluid: props.fluid, strategy: props.strategy }"
+    :size="props.size"
+    :mod="[{ fluid: props.fluid, strategy: props.strategy }, attrs.mod as BoxMod | undefined]"
   >
     <slot />
   </Box>

@@ -34,7 +34,7 @@ export { KEYBOARD_STEP, clampDimension }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, onBeforeUnmount, onMounted, useAttrs } from 'vue'
+import { ref, computed, onBeforeUnmount, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import { Box } from '../../core'
 import { useFloatingWindowContext } from './FloatingWindow.context'
@@ -64,11 +64,12 @@ const emit = defineEmits<{ keydown: [event: KeyboardEvent] }>()
 const attrs = useAttrs()
 const ctx = useFloatingWindowContext()
 
+/** Announced width; kept across bound changes and dropped once width is not resizable. */
+const valueNow = ref<number | undefined>(undefined)
 /**
  * Plain locals rather than refs: none of this drives the render, and a resize runs at
  * pointer-move frequency.
  */
-let handle: HTMLElement | null = null
 let isResizing = false
 let startX = 0
 let startY = 0
@@ -128,7 +129,7 @@ function applySize(width: number | null, height: number | null) {
   const resized = root.getBoundingClientRect()
 
   if (width !== null) {
-    handle?.setAttribute('aria-valuenow', String(Math.round(resized.width)))
+    valueNow.value = Math.round(resized.width)
   }
 
   ctx.onSizeChange({ width: resized.width, height: resized.height })
@@ -252,31 +253,20 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
-onMounted(() => {
-  // `applySize` has not run yet, so the initial announced value is set here.
-  if (hasWidth() && ctx.dimensions?.initialWidth != null) {
-    handle?.setAttribute(
-      'aria-valuenow',
-      String(
-        Math.round(
-          clampDimension(
-            ctx.dimensions.initialWidth,
-            ctx.dimensions.minWidth,
-            ctx.dimensions.maxWidth,
-            undefined,
-          ),
-        ),
-      ),
-    )
-  }
-})
-
 // A resize in progress when the handle unmounts would leave the document listeners
 // and the disabled text selection behind.
 onBeforeUnmount(end)
 
-function setHandleRef(node: any) {
-  handle = node?.$el ?? node
+// `applySize` has not run yet, so the initial announced value is set here.
+if (hasWidth() && ctx.dimensions?.initialWidth != null) {
+  valueNow.value = Math.round(
+    clampDimension(
+      ctx.dimensions.initialWidth,
+      ctx.dimensions.minWidth,
+      ctx.dimensions.maxWidth,
+      undefined,
+    ),
+  )
 }
 
 const ariaLabel = computed(() => (attrs as any)['aria-label'] ?? props.ariaLabel)
@@ -296,10 +286,10 @@ defineExpose({ rootElement })
 <template>
   <Box
     :rootRef="setRootRef"
-    :ref="setHandleRef"
     v-bind="attrs"
     role="separator"
     :aria-label="ariaLabel"
+    :aria-valuenow="hasWidth() ? valueNow : undefined"
     :aria-valuemin="ctx.dimensions?.minWidth"
     :aria-valuemax="ctx.dimensions?.maxWidth"
     :tabindex="props.tabindex"

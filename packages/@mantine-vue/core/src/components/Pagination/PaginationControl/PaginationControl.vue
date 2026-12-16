@@ -2,6 +2,7 @@
 import type { RootRefProps } from '../../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
+import { useProps } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { usePaginationContext } from '../Pagination.context'
 import type { PaginationControlOwnProps, PaginationControlSlots } from './PaginationControl.types'
@@ -11,13 +12,23 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<PaginationControlOwnProps & RootRefProps<Element>>(), {
-  rootRef: undefined,
-  active: false,
-  disabled: false,
-  // Tri-state: `undefined` resolves to `true`, so an edge control can pass `false`.
-  withPadding: undefined,
-})
+const rawProps = withDefaults(
+  defineProps<
+    PaginationControlOwnProps &
+      RootRefProps<Element> & { classNames?: any; styles?: any; unstyled?: boolean }
+  >(),
+  {
+    rootRef: undefined,
+    active: false,
+    disabled: false,
+    // Tri-state: `undefined` resolves to `true`, so an edge control can pass `false`.
+    withPadding: undefined,
+    classNames: undefined,
+    styles: undefined,
+    unstyled: undefined,
+  },
+)
+const props = useProps('PaginationControl', null, rawProps)
 
 defineSlots<PaginationControlSlots>()
 
@@ -31,6 +42,9 @@ const controlStyles = computed(() =>
   ctx.getStyles('control', {
     className: props.class ?? attrs.class,
     style: props.style ?? attrs.style,
+    classNames: props.classNames,
+    styles: props.styles,
+    props,
   }),
 )
 

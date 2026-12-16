@@ -163,3 +163,18 @@ export function factory<Payload extends FactoryPayload>(
 ) {
   return attachStatics(ui, statics) as unknown as MantineComponent<Payload>
 }
+
+/**
+ * Attaches the shared static API (`extend`, `withProps`) plus the given statics to a component
+ * that is not built with `factory()`, keeping its own type.
+ */
+export function withStaticApi<Ui extends Component, Statics extends Record<string, any>>(
+  ui: Ui,
+  statics: Statics,
+) {
+  return attachStatics(ui, statics) as unknown as Ui &
+    Statics & {
+      extend: typeof identity
+      withProps: (props: Record<string, any>) => Ui & Statics
+    }
+}

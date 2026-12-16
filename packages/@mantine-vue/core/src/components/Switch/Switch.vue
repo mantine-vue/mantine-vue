@@ -36,7 +36,7 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs, useSlots, nextTick } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
 import { InlineInput } from '../../utils'
@@ -56,6 +56,7 @@ const rawProps = withDefaults(defineProps<SwitchOwnProps & RootRefProps<Element>
   description: undefined,
   error: undefined,
   modelValue: undefined,
+  checked: undefined,
   defaultChecked: undefined,
   withThumbIndicator: undefined,
   disabled: false,
@@ -80,7 +81,7 @@ const uuid = useId(props.id)
 const groupContext = useSwitchGroupContext()
 
 const [checked, setChecked] = useUncontrolled<boolean>({
-  value: () => props.modelValue,
+  value: () => (props.modelValue !== undefined ? props.modelValue : props.checked),
   defaultValue: props.defaultChecked,
   finalValue: false,
   onChange: (value) => {
@@ -146,13 +147,21 @@ function onInputChange(event: Event) {
     return
   }
 
-  const nextChecked = (event.currentTarget as HTMLInputElement).checked
+  const input = event.currentTarget as HTMLInputElement
+  const nextChecked = input.checked
 
   if (groupContext) {
     groupContext.onChange(event)
   }
 
   setChecked(nextChecked)
+
+  // Controlled state: when the parent does not accept the change, restore the DOM state
+  nextTick(() => {
+    if (input.checked !== currentChecked.value) {
+      input.checked = currentChecked.value
+    }
+  })
 }
 
 /**

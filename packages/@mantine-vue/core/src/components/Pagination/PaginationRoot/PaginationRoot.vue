@@ -114,6 +114,7 @@ const rootStyles = computed(() =>
   <Box
     v-bind="{ ...attrs, ...rootStyles }"
     :mod="[{ disabled: props.disabled }, props.mod]"
+    :size="props.size"
     :data-layout="props.layout"
   >
     <slot />

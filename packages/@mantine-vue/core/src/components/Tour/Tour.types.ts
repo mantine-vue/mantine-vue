@@ -36,18 +36,25 @@ export interface TourOverlayProps {
   color?: string
   withInteraction?: boolean
 }
-export interface TourTooltipProps extends BoxProps {
+/** `classNames` and `styles` of the selectors a Tour compound component renders */
+export type TourPartStylesApiProps = Pick<StylesApiProps<TourFactory>, 'classNames' | 'styles'>
+export interface TourTooltipProps extends BoxProps, TourPartStylesApiProps {
+  /** Element the tooltip is positioned relative to, the tooltip is centered in the viewport without it */
   targetElement?: HTMLElement | null
+  /** Tooltip position relative to the target @default "bottom" */
   position?: FloatingPosition
+  /** Whether the tooltip is mounted @default false */
   mounted?: boolean
+  /** Transition props, merged with `transitionProps` of `Tour.Root` */
   transitionProps?: TransitionOverride
 }
-export interface TourBeaconProps extends BoxProps {
+export interface TourBeaconProps extends BoxProps, TourPartStylesApiProps {
+  /** Target element selector or ref, nothing is rendered until it resolves */
   target?: TourTarget
 }
 export type TourNavigationProps = BoxProps
-export type TourTitleProps = BoxProps
-export type TourBodyProps = BoxProps
+export type TourTitleProps = BoxProps & TourPartStylesApiProps
+export type TourBodyProps = BoxProps & TourPartStylesApiProps
 export type TourCloseButtonProps = BoxProps
 export type TourStylesNames =
   | 'root'

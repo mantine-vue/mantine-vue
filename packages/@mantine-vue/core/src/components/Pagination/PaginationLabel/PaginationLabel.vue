@@ -2,8 +2,9 @@
 import { useAttrs } from 'vue'
 import { Box } from '../../../core'
 import { usePaginationContext } from '../Pagination.context'
-import type { PaginationLabelSlots } from './PaginationLabel.types'
+import type { PaginationLabelOwnProps, PaginationLabelSlots } from './PaginationLabel.types'
 defineOptions({ name: 'PaginationLabel', inheritAttrs: false })
+const props = defineProps<PaginationLabelOwnProps>()
 defineSlots<PaginationLabelSlots>()
 const attrs = useAttrs()
 const ctx = usePaginationContext()
@@ -16,7 +17,10 @@ const ctx = usePaginationContext()
     }"
     component="span"
     ><slot :active="ctx.active" :total="ctx.total"
-      >Page {{ ctx.active }} of {{ ctx.total }}</slot
+      ><component
+        :is="() => props.formatLabel?.({ page: ctx.active, totalPages: ctx.total })"
+        v-if="props.formatLabel"
+      /><template v-else>Page {{ ctx.active }} of {{ ctx.total }}</template></slot
     ></Box
   >
 </template>

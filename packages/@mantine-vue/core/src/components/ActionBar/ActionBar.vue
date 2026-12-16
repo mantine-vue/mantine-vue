@@ -114,7 +114,7 @@ defineExpose({ rootElement })
       <Paper
         :root-ref="setRootRef"
         v-bind="{ ...attrs, ...getStyles('root', { style: transitionStyles }) }"
-        role="group"
+        :role="(attrs.role as string) || 'group'"
         :shadow="props.shadow"
         :radius="props.radius"
         :with-border="props.withBorder"

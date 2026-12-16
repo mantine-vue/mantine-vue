@@ -65,10 +65,10 @@ const rootStyles = computed(() =>
     ...stylesApiProps.value,
     className: attrs.class,
     variant: ctx.variant,
-    style: {
-      '--tabs-color': props.color ? getThemeColor(props.color, theme.value) : undefined,
-      ...(attrs.style as Record<string, any>),
-    },
+    style: [
+      { '--tabs-color': props.color ? getThemeColor(props.color, theme.value) : undefined },
+      attrs.style as any,
+    ],
   }),
 )
 
@@ -118,7 +118,7 @@ defineExpose({ rootElement })
     v-bind="{ ...forwardedAttrs, ...rootStyles }"
     :disabled="props.disabled"
     :unstyled="ctx.unstyled"
-    :variant="ctx.variant"
+    :variant="(attrs.variant as string) ?? ctx.variant"
     :mod="[
       {
         active,
@@ -130,10 +130,10 @@ defineExpose({ rootElement })
       props.mod,
     ]"
     role="tab"
-    :id="ctx.getTabId(props.value)"
+    :id="(attrs.id as string) ?? ctx.getTabId(props.value)"
     :aria-selected="active"
     :tabindex="tabIndex"
-    :aria-controls="ctx.getPanelId(props.value)"
+    :aria-controls="ctx.hasPanel(props.value) ? ctx.getPanelId(props.value) : undefined"
     @click="activateTab"
     @keydown="onKeydown"
   >

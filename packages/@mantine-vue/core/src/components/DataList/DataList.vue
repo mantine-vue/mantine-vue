@@ -75,6 +75,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('root') }"
     component="dl"
+    :size="props.size"
     :mod="[{ orientation: props.orientation, 'with-divider': props.withDivider }, props.mod]"
   >
     <slot />

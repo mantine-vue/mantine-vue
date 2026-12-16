@@ -1,7 +1,8 @@
+import { withStaticApi } from '../../../core'
 import { InputWrapper } from '../../Input'
 import RadioGroupComponent from './RadioGroup.vue'
 
-export const RadioGroup = Object.assign(RadioGroupComponent, {
+export const RadioGroup = withStaticApi(RadioGroupComponent, {
   classes: InputWrapper.classes,
 })
 

@@ -15,7 +15,7 @@ export { varsResolver }
 import type { RootRefProps } from '../../../core'
 import { ref, computed, provide, useAttrs } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { omitAttrs, useStyles } from '../../../core'
+import { omitAttrs, useDirection, useProps, useStyles } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useRadioGroupContext } from '../RadioGroup/RadioGroup'
 import { RadioCardContextKey } from './RadioCard.context'
@@ -27,12 +27,12 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<RadioCardOwnProps & RootRefProps<Element>>(), {
+const rawProps = withDefaults(defineProps<RadioCardOwnProps & RootRefProps<Element>>(), {
   rootRef: undefined,
   modelValue: undefined,
   checked: undefined,
   defaultChecked: undefined,
-  withBorder: true,
+  withBorder: undefined,
   unstyled: false,
 })
 
@@ -43,6 +43,8 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<RadioCardSlots>()
+
+const props = useProps('RadioCard', { withBorder: true } as const, rawProps)
 
 const attrs = useAttrs()
 const groupContext = useRadioGroupContext()
@@ -95,11 +97,40 @@ function onClick(event: MouseEvent) {
   setLocalChecked(true)
 }
 
+const { dir } = useDirection()
+
+/** Arrow keys move focus (and the selection) to the previous or next card with the same name. */
+function onKeydown(event: KeyboardEvent) {
+  ;(attrs.onKeydown as ((event: KeyboardEvent) => void) | undefined)?.(event)
+
+  if (!name.value || !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.code)) {
+    return
+  }
+
+  event.preventDefault()
+  const siblings = Array.from(
+    document.querySelectorAll<HTMLButtonElement>(`[role="radio"][name="${name.value}"]`),
+  )
+  const currentIndex = siblings.findIndex((element) => element === event.target)
+  const nextIndex = currentIndex + 1 >= siblings.length ? 0 : currentIndex + 1
+  const prevIndex = currentIndex - 1 < 0 ? siblings.length - 1 : currentIndex - 1
+  const ltr = dir.value === 'ltr'
+  const targetIndex = {
+    ArrowDown: nextIndex,
+    ArrowUp: prevIndex,
+    ArrowLeft: ltr ? prevIndex : nextIndex,
+    ArrowRight: ltr ? nextIndex : prevIndex,
+  }[event.code]!
+
+  siblings[targetIndex].focus()
+  siblings[targetIndex].click()
+}
+
 /**
- * The card installs its own click handler, so the fallthrough one is dropped and
+ * The card installs its own click and keydown handlers, so the fallthrough ones are dropped and
  * invoked explicitly above; otherwise Vue would merge them and fire it twice.
  */
-const forwardedAttrs = computed(() => omitAttrs(attrs, ['onClick']))
+const forwardedAttrs = computed(() => omitAttrs(attrs, ['onClick', 'onKeydown']))
 
 const rootElement = ref<Element | null>(null)
 
@@ -121,6 +152,7 @@ defineExpose({ rootElement })
     :name="name"
     :aria-checked="checked"
     @click="onClick"
+    @keydown="onKeydown"
   >
     <slot />
   </UnstyledButton>

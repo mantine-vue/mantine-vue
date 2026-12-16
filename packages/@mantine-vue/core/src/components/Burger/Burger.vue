@@ -71,6 +71,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('root') }"
     :unstyled="props.unstyled"
+    :size="props.size"
   >
     <Box v-bind="getStyles('burger')" :mod="burgerMod" />
     <slot />

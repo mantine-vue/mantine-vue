@@ -1,6 +1,6 @@
 import { defineComponent, h, type PropType } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box } from '../../core'
+import { Box, useProps, withStaticApi } from '../../core'
 import { useAppShellContext } from './AppShell.context'
 import classes from './AppShell.module.css'
 import { AppShellResizeHandle } from './AppShellResizeHandle/AppShellResizeHandle'
@@ -20,17 +20,26 @@ export function createAppShellComponent(
       classNames: { type: [Object, Function], default: undefined },
       styles: { type: [Object, Function], default: undefined },
     },
-    setup(props, { attrs, slots }) {
+    setup(rawProps, { attrs, slots }) {
+      const props = useProps(name, null, rawProps)
       const ctx = useAppShellContext()
       const sectionId = useId(attrs.id as string | undefined)
       return () => {
         if (ctx.disabled) return null
-        const styles = ctx.getStyles(selector, { className: attrs.class, style: attrs.style })
+        const styles = ctx.getStyles(selector, {
+          className: attrs.class,
+          style: attrs.style,
+          classNames: props.classNames,
+          styles: props.styles,
+        })
         const isResizable = ctx.resize?.[selector].enabled ?? false
+        // `innerHTML` would replace the resize handle, so it is rendered in a wrapper instead
+        const { innerHTML, ...rootAttrs } = attrs
+        const html = isResizable ? innerHTML : undefined
         return h(
           Box,
           {
-            ...attrs,
+            ...(isResizable ? rootAttrs : attrs),
             ...styles,
             component,
             mod: [{ withBorder: props.withBorder ?? ctx.withBorder }, props.mod],
@@ -47,7 +56,9 @@ export function createAppShellComponent(
             ...(isResizable ? { id: sectionId.value } : {}),
           },
           () => [
-            slots.default?.(),
+            html !== undefined && html !== null
+              ? h('div', { style: { display: 'contents' }, innerHTML: html })
+              : slots.default?.(),
             isResizable
               ? h(AppShellResizeHandle, { section: selector, sectionId: sectionId.value })
               : null,
@@ -56,5 +67,5 @@ export function createAppShellComponent(
       }
     },
   })
-  return Object.assign(result, { classes })
+  return withStaticApi(result, { classes })
 }

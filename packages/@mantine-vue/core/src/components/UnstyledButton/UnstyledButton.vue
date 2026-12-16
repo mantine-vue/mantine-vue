@@ -2,12 +2,12 @@
 import type { RootRefProps } from '../../core'
 import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../core'
+import { Box, useProps, useStyles } from '../../core'
 import type { UnstyledButtonOwnProps, UnstyledButtonSlots } from './UnstyledButton.types'
 import classes from './UnstyledButton.module.css'
 defineOptions({ name: 'UnstyledButton', inheritAttrs: false })
-const props = withDefaults(defineProps<UnstyledButtonOwnProps & RootRefProps<Element>>(), {
-  component: 'button',
+const rawProps = withDefaults(defineProps<UnstyledButtonOwnProps & RootRefProps<Element>>(), {
+  component: undefined,
   __staticSelector: undefined,
   variant: undefined,
   mod: undefined,
@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<UnstyledButtonOwnProps & RootRefProps<Ele
   rootRef: undefined,
 })
 defineSlots<UnstyledButtonSlots>()
+const props = useProps('UnstyledButton', { component: 'button' } as const, rawProps)
 const attrs = useAttrs()
 const getStyles = useStyles({
   name: props.__staticSelector ?? 'UnstyledButton',

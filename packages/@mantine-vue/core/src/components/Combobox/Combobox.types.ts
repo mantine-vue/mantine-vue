@@ -68,7 +68,16 @@ export type ComboboxStylesNames =
   | 'group'
   | 'groupLabel'
 
-export interface ComboboxOptionProps {
+/** Styles API props accepted by the parts of `Combobox`. */
+export interface ComboboxCompoundStylesApiProps {
+  /** Additional class names for the part's inner elements, keyed by selector. */
+  classNames?: Record<string, any>
+
+  /** Additional styles for the part's inner elements, keyed by selector. */
+  styles?: Record<string, any>
+}
+
+export interface ComboboxOptionProps extends ComboboxCompoundStylesApiProps {
   /** Value of the option, passed to `onOptionSubmit` when it is selected. */
   value: Primitive
 
@@ -209,7 +218,7 @@ export interface ComboboxDropdownTargetProps {
 }
 
 /** Props of `Combobox.Dropdown`. */
-export interface ComboboxDropdownProps {
+export interface ComboboxDropdownProps extends ComboboxCompoundStylesApiProps {
   /**
    * If set, the dropdown is hidden without unmounting it.
    *
@@ -222,7 +231,7 @@ export interface ComboboxDropdownProps {
 }
 
 /** Props of `Combobox.Options`. */
-export interface ComboboxOptionsProps {
+export interface ComboboxOptionsProps extends ComboboxCompoundStylesApiProps {
   /** `id` of the option list. Generated automatically when not set. */
   id?: string
 
@@ -278,7 +287,7 @@ export interface ComboboxFooterProps {
 }
 
 /** Props of `Combobox.Group`. */
-export interface ComboboxGroupProps {
+export interface ComboboxGroupProps extends ComboboxCompoundStylesApiProps {
   /** Label of the group. No label element is rendered when not set. */
   label?: any
 

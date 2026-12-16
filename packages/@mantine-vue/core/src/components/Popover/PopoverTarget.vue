@@ -2,7 +2,7 @@
 import { cloneVNode, useAttrs, useSlots, type VNodeChild } from 'vue'
 import { mergeRefs } from '@mantine-vue/hooks'
 import { usePopoverContext } from './Popover.context'
-import { call, one } from './popover-utils'
+import { one } from './popover-utils'
 import type { PopoverTargetProps, PopoverTargetSlots } from './Popover.types'
 
 defineOptions({
@@ -28,7 +28,6 @@ const ctx = usePopoverContext()
 const renderChild = Object.assign(
   (slotProps: { nodes?: () => VNodeChild }): VNodeChild => {
     const child = one({ default: slotProps.nodes }, 'Popover.Target')
-    const childProps = child.props || {}
 
     const forwarded: any = {
       ...attrs,
@@ -48,10 +47,8 @@ const renderChild = Object.assign(
     // A controlled popover is driven entirely by its consumer, so the target must not
     // toggle it behind their back.
     if (!ctx.controlled) {
-      forwarded.onClick = (event: MouseEvent) => {
-        ctx.onToggle()
-        call((childProps as any).onClick, event)
-      }
+      // `cloneVNode` merges this with the child's own `onClick`, which runs first.
+      forwarded.onClick = () => ctx.onToggle()
     }
 
     return cloneVNode(child, forwarded, true)

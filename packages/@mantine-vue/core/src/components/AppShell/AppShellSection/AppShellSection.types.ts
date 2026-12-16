@@ -1,5 +1,5 @@
 import type { Component, VNodeChild } from 'vue'
-import type { BoxMod, BoxProps, PolymorphicFactory } from '../../../core'
+import type { BoxMod, BoxProps, PolymorphicFactory, StylesApiProps } from '../../../core'
 
 /** Props declared by `AppShellSection` itself. See `AppShellSectionProps` for the full public type. */
 export interface AppShellSectionOwnProps {
@@ -19,6 +19,12 @@ export interface AppShellSectionOwnProps {
 
   /** Element modifiers transformed into `data-` attributes, for example, `{ 'data-size': 'xl' }`, falsy values are removed */
   mod?: BoxMod
+
+  /** Adds class names to the section, see Styles API docs */
+  classNames?: StylesApiProps<AppShellSectionFactory>['classNames']
+
+  /** Adds inline styles to the section, see Styles API docs */
+  styles?: StylesApiProps<AppShellSectionFactory>['styles']
 }
 
 export interface AppShellSectionProps

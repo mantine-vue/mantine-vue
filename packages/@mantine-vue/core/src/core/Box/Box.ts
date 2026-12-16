@@ -12,7 +12,7 @@ import {
 
 /** A single set of element modifiers, transformed into `data-` attributes. Falsy values are removed. */
 export type Mod = Record<string, boolean | string | number | undefined>
-export type BoxMod = Mod | Array<Mod | BoxMod | undefined>
+export type BoxMod = Mod | string | Array<Mod | string | BoxMod | undefined>
 
 export interface BoxProps extends MantineStyleProps {
   component?: string | Component
@@ -50,15 +50,25 @@ function modToAttributes(
 ): Record<string, boolean | string | number | undefined> {
   const mods = Array.isArray(mod) ? mod : [mod]
 
+  // Keys may already carry the `data-` prefix, and a string
+  // item is a single boolean modifier.
+  const toAttribute = (key: string) =>
+    `data-${camelToKebabCase(key.startsWith('data-') ? key.slice(5) : key)}`
+
   mods.forEach((item) => {
     if (Array.isArray(item)) {
       modToAttributes(item, acc)
       return
     }
 
+    if (typeof item === 'string') {
+      if (item) acc[toAttribute(item)] = true
+      return
+    }
+
     Object.entries(item ?? {}).forEach(([key, value]) => {
-      if (value !== false && value !== undefined && value !== null) {
-        acc[`data-${camelToKebabCase(key)}`] = value
+      if (value !== false && value !== undefined && value !== null && value !== '') {
+        acc[toAttribute(key)] = value
       }
     })
   })
@@ -309,7 +319,7 @@ const BoxImpl = defineComponent({
       const inlineStyles = parsed?.inlineStyles
       const style = inlineStyles
         ? attrs.style
-          ? [inlineStyles, attrs.style]
+          ? [attrs.style, inlineStyles]
           : inlineStyles
         : attrs.style
 

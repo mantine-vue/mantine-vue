@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue'
+import { computed, provide, useAttrs } from 'vue'
+import { MenuSubMarkerKey } from './Menu.context'
 import MenuComponent from './Menu.vue'
 import type { MenuSlots, MenuSubProps } from './Menu.types'
 
@@ -28,6 +29,8 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
+
+provide(MenuSubMarkerKey, true)
 
 const menuBindings = computed(() => ({
   ...attrs,

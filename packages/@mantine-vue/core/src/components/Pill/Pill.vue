@@ -115,7 +115,7 @@ defineExpose({ rootElement })
     }"
     component="span"
     :variant="resolvedVariant"
-    :data-size="sizeValue"
+    :size="sizeValue"
     :mod="[{ 'with-remove': props.withRemoveButton && !disabled, disabled }, props.mod]"
   >
     <span v-bind="getStyles('label')"><slot /></span>

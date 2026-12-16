@@ -45,6 +45,9 @@ export interface InputWrapperSlots {
  * reason.
  */
 export interface InputWrapperOwnProps extends StylesApiProps {
+  /** Static selector of the input that renders this wrapper, added to its static class names. */
+  __staticSelector?: string
+
   /**
    * Contents of the label element.
    * Can also be set with the `label` slot – the slot takes precedence.

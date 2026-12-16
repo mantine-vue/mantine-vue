@@ -36,7 +36,7 @@ export { roundValueTo, clamp, defaultProps, varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, ref, useAttrs, useSlots } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, useDirection, useProps, useStyles } from '../../core'
 import { provideRatingContext } from './Rating.context'
@@ -208,6 +208,14 @@ function onChangeValue(value: number) {
   if (!props.readOnly && Date.now() - lastTouchTimestamp >= EMULATED_CLICK_TIMEOUT) {
     setCurrentValue(props.allowClear && value === stableValueRounded.value ? 0 : value)
   }
+
+  // The radios follow the resolved value: a controlled value
+  // that did not change keeps its radio checked although the browser checked another one.
+  nextTick(() => {
+    rootRef.value?.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((input) => {
+      input.checked = Number(input.value) === stableValueRounded.value
+    })
+  })
 }
 
 function onMouseenter() {
@@ -287,6 +295,7 @@ function onTouchend(event: TouchEvent) {
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
     }"
     :id="id"
+    :size="props.size"
     @mouseenter="onMouseenter"
     @mousemove="onMousemove"
     @mouseleave="onMouseleave"

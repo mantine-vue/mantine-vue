@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { hasNode, omitAttrs, resolveNode } from '../../core'
+import { hasNode, omitAttrs, resolveNode, useProps } from '../../core'
 import { UnstyledButton } from '../UnstyledButton'
 import { useMenuContext } from './Menu.context'
 import { call } from './menu-utils'
@@ -32,10 +32,23 @@ const ctx = useMenuContext()
  * The consumer handlers are chained explicitly below, so they must not also reach the
  * element through the fallthrough attributes or they would fire twice.
  */
-const itemAttrs = computed(() => omitAttrs(attrs, ['onClick', 'onMousedown']))
+const resolved = useProps('MenuItem', null, attrs as Record<string, any>)
+
+const itemAttrs = computed(() =>
+  omitAttrs(resolved, ['onClick', 'onMousedown', 'classNames', 'styles']),
+)
+
+/** Every part receives the item's own and its theme `classNames` and `styles`. */
+const partStyles = (selector: string, options: Record<string, any> = {}) =>
+  ctx.getStyles(selector, {
+    classNames: resolved.classNames,
+    styles: resolved.styles,
+    props: resolved,
+    ...options,
+  })
 
 const itemStyles = computed(() =>
-  ctx.getStyles('item', { className: attrs.class, style: attrs.style }),
+  partStyles('item', { className: attrs.class, style: attrs.style }),
 )
 
 /** `all` reserves the indicator space on every item so all labels line up. */
@@ -83,22 +96,22 @@ const renderRightSection = (): VNodeChild => rightSection.value
     :aria-disabled="ariaDisabled"
     data-menu-item=""
     :data-disabled="isDisabled"
-    data-mantine-stop-propagation=""
+    data-mantine-stop-propagation="true"
     :unstyled="ctx.unstyled"
     @mousedown="onMousedown"
     @click="onClick"
   >
-    <span v-if="withIndicator" v-bind="ctx.getStyles('itemIndicator')">
+    <span v-if="withIndicator" v-bind="partStyles('itemIndicator')">
       <component :is="renderIndicator" />
     </span>
 
-    <span v-if="hasNode(leftSection)" v-bind="ctx.getStyles('itemSection')" data-position="left">
+    <span v-if="hasNode(leftSection)" v-bind="partStyles('itemSection')" data-position="left">
       <component :is="renderLeftSection" />
     </span>
 
-    <span v-bind="ctx.getStyles('itemLabel')"><slot /></span>
+    <span v-bind="partStyles('itemLabel')" data-menu-item-label=""><slot /></span>
 
-    <span v-if="hasNode(rightSection)" v-bind="ctx.getStyles('itemSection')" data-position="right">
+    <span v-if="hasNode(rightSection)" v-bind="partStyles('itemSection')" data-position="right">
       <component :is="renderRightSection" />
     </span>
   </UnstyledButton>

@@ -104,6 +104,8 @@ defineExpose({ rootElement })
   <Box
     v-bind="{ ...attrs, ...getStyles('root') }"
     :component="props.component"
+    :variant="props.variant"
+    :size="props.size"
     :mod="[{ withinGroup: groupCtx.withinGroup }, props.mod]"
     :rootRef="setRootRef"
   >

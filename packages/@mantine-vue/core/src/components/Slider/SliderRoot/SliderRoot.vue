@@ -42,7 +42,8 @@ defineExpose({ rootElement })
     v-bind="{ ...attrs, ...rootStyles }"
     :tabindex="-1"
     :variant="props.variant"
-    :mod="{ orientation: props.orientation }"
+    :size="props.size"
+    :mod="[{ orientation: props.orientation }, attrs.mod as any]"
   >
     <slot />
   </Box>

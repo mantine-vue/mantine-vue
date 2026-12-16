@@ -71,6 +71,7 @@ defineExpose({ rootElement })
     v-bind="{ ...attrs, ...getStyles('root') }"
     :component="props.component ?? (props.span ? 'span' : 'p')"
     :variant="props.variant"
+    :size="props.size"
     :mod="[
       {
         truncate: getTextTruncate(props.truncate),

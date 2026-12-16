@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { ref } from 'vue'
+import { effectScope, ref } from 'vue'
 import { useCollapse } from './use-collapse'
 import { useHorizontalCollapse } from './use-horizontal-collapse'
 
 describe('@mantine-vue/hooks/use-collapse', () => {
   it('creates vertical and horizontal collapse props from refs', () => {
     const expanded = ref(false)
-    const collapse = useCollapse({ expanded, keepMounted: false })
-    const horizontal = useHorizontalCollapse({ expanded, keepMounted: false })
+    const scope = effectScope()
+    const { collapse, horizontal } = scope.run(() => ({
+      collapse: useCollapse({ expanded, keepMounted: false }),
+      horizontal: useHorizontalCollapse({ expanded, keepMounted: false }),
+    }))!
 
     expect(collapse.state.value).toBe('exited')
     expect(collapse.getCollapseProps().style).toMatchObject({
@@ -21,5 +24,6 @@ describe('@mantine-vue/hooks/use-collapse', () => {
       overflow: 'hidden',
       display: 'none',
     })
+    scope.stop()
   })
 })

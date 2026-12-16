@@ -1,8 +1,9 @@
+import { withStaticApi } from '../../core'
 import { Combobox } from '../Combobox'
 import { Mention } from './Mention'
 import MentionsComponent, { mergedClasses, varsResolver } from './Mentions.vue'
 
-export const Mentions = Object.assign(MentionsComponent, {
+export const Mentions = withStaticApi(MentionsComponent, {
   classes: { ...Combobox.classes, ...mergedClasses },
   varsResolver,
   Mention,

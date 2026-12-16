@@ -71,6 +71,7 @@ const getStyles = useStyles({
   vars: props.vars as any,
   varsResolver,
   unstyled: props.unstyled,
+  rootSelector: 'groupSection',
 })
 
 const rootElement = ref<Element | null>(null)
@@ -88,6 +89,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...getStyles('groupSection') }"
     :variant="props.variant"
+    :size="props.size"
   >
     <slot />
   </Box>

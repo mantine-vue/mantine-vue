@@ -43,6 +43,14 @@ export function getPreviousMarkValue(current: number, marks: { value: number }[]
     current
   )
 }
+export function getFirstMarkValue(marks: { value: number }[]) {
+  const sortedMarks = [...marks].sort((a, b) => a.value - b.value)
+  return sortedMarks.length > 0 ? sortedMarks[0].value : 0
+}
+export function getLastMarkValue(marks: { value: number }[]) {
+  const sortedMarks = [...marks].sort((a, b) => a.value - b.value)
+  return sortedMarks.length > 0 ? sortedMarks[sortedMarks.length - 1].value : 100
+}
 export function findClosest(value: number, values: number[]) {
   return values.reduce(
     (closest, item) => (Math.abs(item - value) < Math.abs(closest - value) ? item : closest),

@@ -22,7 +22,12 @@ const ctx = useCardContext()
   <Box
     v-bind="{
       ...attrs,
-      ...ctx.getStyles('section', { className: attrs.class, style: attrs.style as any }),
+      ...ctx.getStyles('section', {
+        className: attrs.class,
+        style: attrs.style as any,
+        classNames: props.classNames,
+        styles: props.styles,
+      }),
     }"
     :component="props.component"
     :mod="[{ withBorder: props.withBorder, inheritPadding: props.inheritPadding }, props.mod]"

@@ -1,7 +1,8 @@
+import { withStaticApi } from '../../../core'
 import InputWrapperComponent, { varsResolver } from './InputWrapper.vue'
 import classes from '../Input.module.css'
 
-export const InputWrapper = Object.assign(InputWrapperComponent, { classes, varsResolver })
+export const InputWrapper = withStaticApi(InputWrapperComponent, { classes, varsResolver })
 
 export type {
   InputWrapperCssVariables,

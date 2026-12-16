@@ -53,7 +53,6 @@ const sectionStyle = computed(() => ({
   '--progress-label-color': getAutoContrastValue(ctx.autoContrast, theme.value)
     ? getContrastColor({ color: props.color, theme: theme.value, autoContrast: ctx.autoContrast })
     : undefined,
-  ...(attrs.style as Record<string, any>),
 }))
 
 const rootElement = ref<Element | null>(null)
@@ -76,7 +75,7 @@ defineExpose({ rootElement })
         className: attrs.class,
         classNames: props.classNames,
         styles: props.styles,
-        style: sectionStyle,
+        style: [sectionStyle, attrs.style] as any,
         props,
       }),
     }"

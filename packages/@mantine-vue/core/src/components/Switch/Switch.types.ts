@@ -139,6 +139,9 @@ export interface SwitchOwnProps extends StylesApiProps<SwitchFactory> {
   /** Checked state, bound with `v-model`. */
   modelValue?: boolean
 
+  /** Checked state, bound with `v-model:checked`. */
+  checked?: boolean
+
   /** Uncontrolled initial checked state. */
   defaultChecked?: boolean
 
