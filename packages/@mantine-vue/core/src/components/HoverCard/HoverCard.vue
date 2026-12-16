@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { useId } from '@mantine-vue/hooks'
+import { omitAttrs } from '../../core'
 import { Popover } from '../Popover'
 import { provideHoverCardContext } from './HoverCard.context'
 import { useHoverCard } from './use-hover-card'
@@ -37,7 +38,11 @@ const state = useHoverCard({
   onOpen: () => emit('open'),
   onClose: () => emit('close'),
   onDismiss: () => (attrs as any).onDismiss?.(),
+  closeOnEscape: () => attrs.closeOnEscape !== false,
 })
+
+/** `onDismiss` is called by the hover card state only, never again by `Popover`. */
+const popoverAttrs = computed(() => omitAttrs(attrs, ['onDismiss']))
 
 provideHoverCardContext({
   openDropdown: state.openDropdown,
@@ -61,14 +66,25 @@ provideHoverCardContext({
   get dropdownId() {
     return `${id.value}-dropdown`
   },
+  openImmediately: state.openImmediately,
   closeImmediately: state.closeImmediately,
   dismiss: state.dismiss,
+  assignDropdown: state.assignDropdown,
+  get targetNode() {
+    return state.targetRef.value
+  },
+  get dropdownNode() {
+    return state.dropdownRef.value
+  },
+  get closeOnEscape() {
+    return attrs.closeOnEscape !== false
+  },
 })
 </script>
 
 <template>
   <Popover
-    v-bind="attrs"
+    v-bind="popoverAttrs"
     :id="id"
     :opened="state.opened.value"
     :return-focus="events.focus ? false : (attrs.returnFocus as boolean | undefined)"

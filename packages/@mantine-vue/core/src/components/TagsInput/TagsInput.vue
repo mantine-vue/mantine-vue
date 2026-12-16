@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, h, nextTick, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
+import { useProps } from '../../core'
 import {
   Combobox,
   ComboboxClearButton,
+  ComboboxDropdownTarget,
+  ComboboxEventsTarget,
   ComboboxHiddenInput,
-  ComboboxTarget,
   OptionsDropdown,
   getOptionsLockup,
   getParsedComboboxData,
@@ -207,7 +209,8 @@ const forwarded = computed(() => {
   return result
 })
 
-const comboboxSize = computed(() => (attrs as any).size ?? 'sm')
+const sizeProps = useProps(['Input', 'InputWrapper', 'TagsInput'], { size: 'sm' }, attrs as any)
+const comboboxSize = computed(() => (sizeProps as any).size ?? 'sm')
 const labelId = computed(() =>
   getComboboxLabelId({
     id: id.value,
@@ -263,6 +266,13 @@ function onFieldBlur(event: FocusEvent) {
   ;(attrs as any).onBlur?.(event)
 }
 
+function hasActiveSelection() {
+  return (
+    !!combobox.listId &&
+    !!document.querySelector(`#${combobox.listId} [data-combobox-option][data-combobox-selected]`)
+  )
+}
+
 function onFieldKeydown(event: KeyboardEvent) {
   // An IME composition ends with Enter; committing a tag there would eat the candidate.
   if (event.isComposing) {
@@ -271,7 +281,10 @@ function onFieldKeydown(event: KeyboardEvent) {
 
   if (event.key === 'Enter' && search().trim()) {
     event.preventDefault()
-    submit(search())
+    // An option highlighted in the dropdown is submitted by the combobox instead
+    if (!hasActiveSelection()) {
+      submit(search())
+    }
   } else if (props.splitChars.includes(event.key) && search().trim()) {
     event.preventDefault()
     split(search())
@@ -324,11 +337,12 @@ const hiddenWhenEmpty = computed(
     __static-selector="TagsInput"
     @option-submit="onOptionSubmit"
   >
-    <ComboboxTarget target-type="input" :with-expanded-attribute="true">
+    <ComboboxDropdownTarget>
       <PillsInput
         v-bind="forwarded"
         :id="id"
         __static-selector="TagsInput"
+        :size="comboboxSize"
         :disabled="disabled"
         :right-section="rightSection"
         :right-section-pointer-events="canClear ? 'all' : undefined"
@@ -352,21 +366,27 @@ const hiddenWhenEmpty = computed(
             </Pill>
           </template>
 
-          <PillsInputField
-            :model-value="search()"
-            :readonly="readOnly"
-            :disabled="disabled"
-            :placeholder="fieldPlaceholder"
-            @input="onFieldInput"
-            @paste="onFieldPaste"
-            @focus="onFieldFocus"
-            @blur="onFieldBlur"
-            @click="canInteract && combobox.openDropdown()"
-            @keydown="onFieldKeydown"
-          />
+          <ComboboxEventsTarget :with-expanded-attribute="true">
+            <!--
+              `PillsInput.Field` has to be the direct child: `Combobox.EventsTarget`
+              clones the child vnode to inject the combobox handlers.
+            -->
+            <PillsInputField
+              :model-value="search()"
+              :readonly="readOnly"
+              :disabled="disabled"
+              :placeholder="fieldPlaceholder"
+              @input="onFieldInput"
+              @paste="onFieldPaste"
+              @focus="onFieldFocus"
+              @blur="onFieldBlur"
+              @click="canInteract && combobox.openDropdown()"
+              @keydown="onFieldKeydown"
+            />
+          </ComboboxEventsTarget>
         </PillGroup>
       </PillsInput>
-    </ComboboxTarget>
+    </ComboboxDropdownTarget>
 
     <OptionsDropdown
       :data="parsed as any"

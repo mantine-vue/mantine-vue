@@ -1,7 +1,8 @@
+import { withStaticApi } from '../../../core'
 import { InputWrapper } from '../../Input'
 import CheckboxGroupComponent from './CheckboxGroup.vue'
 
-export const CheckboxGroup = Object.assign(CheckboxGroupComponent, {
+export const CheckboxGroup = withStaticApi(CheckboxGroupComponent, {
   classes: InputWrapper.classes,
 })
 

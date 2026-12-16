@@ -14,7 +14,7 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { computed, h, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../core'
+import { Box, useProps, useStyles } from '../../core'
 import { InputBase } from '../InputBase'
 import { UnstyledButton } from '../UnstyledButton'
 import { formatNumber, type NumberFormatterOptions } from '../NumberFormatter'
@@ -70,9 +70,11 @@ const props = withDefaults(defineProps<NumberInputProps & RootRefProps<Element>>
   allowDecimal: true,
   startValue: 0,
   withKeyboardEvents: true,
+  isAllowed: undefined,
   trimLeadingZeroesOnBlur: true,
   selectAllOnFocus: false,
-  size: 'sm',
+  // Resolved below with the `Input` and `InputWrapper` theme defaults.
+  size: undefined,
   disabled: false,
   readOnly: false,
   rightSection: undefined,
@@ -96,6 +98,8 @@ defineSlots<NumberInputSlots>()
 
 const slots = useSlots()
 const attrs = useAttrs()
+/** `size` from the props, then the `NumberInput`, `InputWrapper` and `Input` theme defaults. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'NumberInput'], { size: 'sm' }, props)
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const isBigIntMode = computed(
@@ -113,7 +117,7 @@ const [value, setValue] = useUncontrolled<NumberInputValue>({
 const getStyles = useStyles({
   name: 'NumberInput',
   classes,
-  props,
+  props: sizeProps,
   attrs,
   classNames: props.classNames as any,
   styles: props.styles as any,
@@ -174,6 +178,21 @@ const getFormattedCaretPosition = (value: string, formattedValue: string, positi
   return formattedPosition
 }
 
+/** The values object `value-change` and `isAllowed` receive. */
+function getValueChangePayload(nextValue: NumberInputValue): NumberInputValueChangePayload {
+  const raw = typeof nextValue === 'bigint' ? nextValue.toString() : String(nextValue)
+  return {
+    floatValue:
+      typeof nextValue === 'number'
+        ? nextValue
+        : Number.isNaN(Number(raw))
+          ? undefined
+          : Number(raw),
+    formattedValue: nextValue === '' ? '' : formatNumber(nextValue, formatterOptions.value),
+    value: raw,
+  }
+}
+
 const commitValue = (nextValue: NumberInputValue, source = 'event') => {
   if (props.clampBehavior === 'strict') {
     const numeric = toNumeric(nextValue)
@@ -192,21 +211,7 @@ const commitValue = (nextValue: NumberInputValue, source = 'event') => {
   }
 
   setValue(nextValue)
-  const raw = typeof nextValue === 'bigint' ? nextValue.toString() : String(nextValue)
-  emit(
-    'value-change',
-    {
-      floatValue:
-        typeof nextValue === 'number'
-          ? nextValue
-          : Number.isNaN(Number(raw))
-            ? undefined
-            : Number(raw),
-      formattedValue: nextValue === '' ? '' : formatNumber(nextValue, formatterOptions.value),
-      value: raw,
-    },
-    { source },
-  )
+  emit('value-change', getValueChangePayload(nextValue), { source })
 }
 
 const canStepValue = computed(() =>
@@ -224,8 +229,8 @@ const stepValue = (direction: 1 | -1) => {
     const current = typeof value.value === 'bigint' ? value.value : BigInt(0)
     const step = typeof props.step === 'bigint' ? props.step : BigInt(props.step)
     const start = typeof props.startValue === 'bigint' ? props.startValue : BigInt(props.startValue)
-    const base = value.value === '' || value.value === '-' ? start : current
-    const next = base + step * BigInt(direction)
+    const isEmpty = typeof value.value !== 'bigint'
+    const next = isEmpty ? start : current + step * BigInt(direction)
     const min =
       typeof props.min === 'bigint'
         ? props.min
@@ -257,10 +262,16 @@ const stepValue = (direction: 1 | -1) => {
   const numeric = toNumeric(value.value)
   const step = typeof props.step === 'number' ? props.step : Number(props.step)
   const start = typeof props.startValue === 'number' ? props.startValue : Number(props.startValue)
-  const base = typeof numeric === 'number' ? numeric : start
-  const precision = Math.max(getDecimalPlaces(base), getDecimalPlaces(step))
+  const precision = Math.max(
+    typeof numeric === 'number' ? getDecimalPlaces(numeric) : 0,
+    getDecimalPlaces(step),
+  )
   const factor = 10 ** precision
-  const next = (Math.round(base * factor) + Math.round(step * factor) * direction) / factor
+  // An empty input jumps to `startValue` (clamped) rather than stepping from it.
+  const next =
+    typeof numeric === 'number'
+      ? (Math.round(numeric * factor) + Math.round(step * factor) * direction) / factor
+      : start
   const min = typeof props.min === 'number' ? props.min : !props.allowNegative ? 0 : undefined
   const max = typeof props.max === 'number' ? props.max : undefined
   const clamped = clamp(next, min, max)
@@ -385,7 +396,7 @@ const rightSectionPointerEvents = computed(
 )
 
 const rightSectionWidth = computed(
-  () => props.rightSectionWidth ?? `var(--ni-right-section-width-${props.size || 'sm'})`,
+  () => props.rightSectionWidth ?? `var(--ni-right-section-width-${sizeProps.size || 'sm'})`,
 )
 
 /** `bigint` values are integers only, so the numeric keypad is the right hint. */
@@ -444,14 +455,19 @@ function onInput(event: Event) {
 
   // `strict` rejects the keystroke outright and puts the previous value back, caret
   // included, so an out-of-range number never appears in the field.
+  const rejectedByUser =
+    props.isAllowed !== undefined &&
+    nextValue !== '' &&
+    !props.isAllowed(getValueChangePayload(nextValue))
+
   if (
-    props.clampBehavior === 'strict' &&
-    !isBigIntMode.value &&
-    !isStrictAllowed(
-      nextValue,
-      typeof props.min === 'number' ? props.min : undefined,
-      typeof props.max === 'number' ? props.max : undefined,
-    )
+    rejectedByUser ||
+    (props.clampBehavior === 'strict' &&
+      !isStrictAllowed(
+        nextValue,
+        typeof props.min === 'number' || typeof props.min === 'bigint' ? props.min : undefined,
+        typeof props.max === 'number' || typeof props.max === 'bigint' ? props.max : undefined,
+      ))
   ) {
     restoreInputValue(input, displayValue.value)
     return
@@ -604,6 +620,14 @@ function onBlur() {
     sanitizedValue = clamp(sanitizedValue, min, max)
   }
 
+  if (props.clampBehavior === 'blur' && typeof sanitizedValue === 'bigint') {
+    sanitizedValue = clampBigInt(
+      sanitizedValue,
+      props.min === undefined ? undefined : BigInt(props.min),
+      props.max === undefined ? undefined : BigInt(props.max),
+    )
+  }
+
   // Above 15 decimal places the value cannot round-trip through a `number`, so it is
   // left exactly as typed rather than risking a silent loss of precision.
   if (!isBigIntMode.value && typeof sanitizedValue === 'string') {
@@ -613,6 +637,22 @@ function onBlur() {
       trim: props.trimLeadingZeroesOnBlur && getDecimalPlaces(sanitizedValue) < 15,
       clamp: props.clampBehavior === 'blur',
     })
+  }
+
+  if (
+    sanitizedValue === value.value &&
+    typeof sanitizedValue === 'number' &&
+    props.fixedDecimalScale &&
+    typeof props.decimalScale === 'number'
+  ) {
+    sanitizedValue = parseNumberInputValue(
+      sanitizedValue.toFixed(props.decimalScale),
+      props.allowDecimal,
+      props.allowNegative,
+      props.allowLeadingZeros,
+      props.decimalScale,
+      props.fixedDecimalScale,
+    )
   }
 
   if (sanitizedValue !== value.value) {
@@ -628,12 +668,12 @@ function onBlur() {
     component="input"
     __static-selector="NumberInput"
     :__styles-api-props="props"
-    :input-mode="inputMode"
+    :inputmode="inputMode"
     type="text"
     :model-value="displayValue"
     :read-only="props.readOnly"
     :disabled="props.disabled"
-    :size="props.size"
+    :size="sizeProps.size"
     :label="props.label"
     :description="props.description"
     :error="props.error"

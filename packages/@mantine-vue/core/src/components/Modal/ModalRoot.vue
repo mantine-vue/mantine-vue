@@ -16,7 +16,7 @@ export { varsResolver }
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { useStyles } from '../../core'
+import { useProps, useStyles } from '../../core'
 import { ModalBase } from '../ModalBase'
 import { provideModalContext } from './Modal.context'
 import type { ModalRootProps, ModalRootSlots } from './Modal.types'
@@ -27,7 +27,7 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<ModalRootProps>(), {
+const rawProps = withDefaults(defineProps<ModalRootProps>(), {
   keepMounted: false,
   // Inherited from `ModalBaseOwnProps` and defaulting to `true` there. Vue casts an
   // undeclared-default boolean to `false`, which would then be forwarded and shadow the
@@ -53,6 +53,7 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
+const props = useProps('ModalRoot', null, rawProps)
 
 const getStyles = useStyles({
   name: 'Modal',
@@ -102,7 +103,7 @@ const MODAL_ROOT_ONLY_PROPS = [
 const baseProps = computed(() => {
   const result: Record<string, unknown> = {}
 
-  for (const key of Object.keys(props)) {
+  for (const key of Object.keys(rawProps)) {
     if (!(MODAL_ROOT_ONLY_PROPS as readonly string[]).includes(key)) {
       result[key] = (props as Record<string, unknown>)[key]
     }
@@ -125,7 +126,8 @@ const rootMod = computed(() => ({
     :opened="props.opened"
     :keep-mounted="props.keepMounted"
     :unstyled="props.unstyled"
-    :mod="rootMod"
+    :mod="[rootMod, (attrs as any).mod]"
+    :size="props.size"
     @close="emit('close')"
   >
     <slot />

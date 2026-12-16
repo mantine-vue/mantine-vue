@@ -7,7 +7,7 @@ function one(slots: any): VNode {
   const children = slots.default?.().filter((child: VNode) => typeof child.type !== 'symbol') ?? []
   if (children.length !== 1)
     throw new Error(
-      'HoverCard.Target component children should be a single element or component that accepts ref',
+      'HoverCard.Target component children should be an element or a component that accepts ref. Fragments, strings, numbers and other primitive values are not supported',
     )
   return children[0]
 }
@@ -37,20 +37,22 @@ export const HoverCardTarget = defineComponent({
         onFocus: ctx.events.focus
           ? (event: FocusEvent) => {
               if ((event.currentTarget as HTMLElement).matches(':focus-visible')) {
-                ctx.openDropdown()
+                ctx.openImmediately()
               }
             }
           : undefined,
-        onBlur: ctx.events.focus ? ctx.closeImmediately : undefined,
+        // Focus moving into the dropdown (`trapFocus`, tabbing in) keeps the card open.
+        onBlur: ctx.events.focus
+          ? (event: FocusEvent) => {
+              const next = event.relatedTarget as Node | null
+              if (next && ctx.dropdownNode?.contains(next)) return
+              ctx.closeImmediately()
+            }
+          : undefined,
         onTouchstart:
           ctx.events.hover && ctx.events.touch
             ? () => (ctx.opened ? ctx.closeImmediately() : ctx.openDropdown())
             : undefined,
-        onKeydown: (event: KeyboardEvent) => {
-          if (event.key === 'Escape' && ctx.opened) {
-            ctx.dismiss()
-          }
-        },
       }
       const targetRef = mergeRefs(assignTargetRef, (child as any).ref)
       const accessibleProps = !ctx.withRoles

@@ -2,7 +2,7 @@
 import type { RootRefProps } from '../../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box } from '../../../core'
+import { Box, useProps } from '../../../core'
 import { useAccordionContext } from '../Accordion.context'
 import { provideAccordionItemContext } from '../AccordionItem.context'
 import type { AccordionItemOwnProps, AccordionItemSlots } from './AccordionItem.types'
@@ -12,7 +12,13 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<AccordionItemOwnProps & RootRefProps<Element>>()
+const rawProps = withDefaults(defineProps<AccordionItemOwnProps & RootRefProps<Element>>(), {
+  classNames: undefined,
+  styles: undefined,
+  vars: undefined,
+  unstyled: undefined,
+})
+const props = useProps('AccordionItem', null, rawProps)
 
 defineSlots<AccordionItemSlots>()
 
@@ -46,7 +52,7 @@ defineExpose({ rootElement })
   <Box
     :rootRef="setRootRef"
     v-bind="{ ...attrs, ...itemStyles }"
-    :variant="ctx.variant"
+    :variant="(attrs.variant as string | undefined) ?? ctx.variant"
     :mod="[{ active: ctx.isItemActive(props.value) }, props.mod]"
   >
     <slot />

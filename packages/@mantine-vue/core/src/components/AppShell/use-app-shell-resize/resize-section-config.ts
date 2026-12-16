@@ -6,6 +6,8 @@ export interface ResizeSectionConfig {
   sizeVariable: string
   offsetVariable: string
   gridWidthVariable?: string
+  /** Variable that hides the handle where the section is collapsed, set by the media styles */
+  handleDisplayVariable: string
   safeAreaVariable?: string
   sign: 1 | -1
 }
@@ -16,6 +18,7 @@ export const RESIZE_SECTIONS: Record<AppShellResizeSection, ResizeSectionConfig>
     orientation: 'vertical',
     sizeVariable: '--app-shell-navbar-width',
     offsetVariable: '--app-shell-navbar-offset',
+    handleDisplayVariable: '--app-shell-navbar-resize-handle-display',
     gridWidthVariable: '--app-shell-navbar-grid-width',
     sign: 1,
   },
@@ -24,6 +27,7 @@ export const RESIZE_SECTIONS: Record<AppShellResizeSection, ResizeSectionConfig>
     orientation: 'vertical',
     sizeVariable: '--app-shell-aside-width',
     offsetVariable: '--app-shell-aside-offset',
+    handleDisplayVariable: '--app-shell-aside-resize-handle-display',
     gridWidthVariable: '--app-shell-aside-grid-width',
     sign: -1,
   },
@@ -32,6 +36,7 @@ export const RESIZE_SECTIONS: Record<AppShellResizeSection, ResizeSectionConfig>
     orientation: 'horizontal',
     sizeVariable: '--app-shell-header-height',
     offsetVariable: '--app-shell-header-offset',
+    handleDisplayVariable: '--app-shell-header-resize-handle-display',
     sign: 1,
   },
   footer: {
@@ -39,6 +44,7 @@ export const RESIZE_SECTIONS: Record<AppShellResizeSection, ResizeSectionConfig>
     orientation: 'horizontal',
     sizeVariable: '--app-shell-footer-height',
     offsetVariable: '--app-shell-footer-offset',
+    handleDisplayVariable: '--app-shell-footer-resize-handle-display',
     safeAreaVariable: '--app-shell-footer-safe-area',
     sign: -1,
   },

@@ -27,8 +27,14 @@ const context = useSplitterContext()
 
 const index = computed(() => props.__index ?? 0)
 
-/** The splitter drives the layout through `flex-basis`, so panes share the row. */
-const sizeStyle = computed(() => ({ flexBasis: `${context.sizes[index.value] ?? 0}%` }))
+/**
+ * The splitter drives the layout through `flex-basis`, so panes share the row. Until the
+ * splitter has measured its panes, the declared default size is used, so the first render
+ * (and server rendering) already has the final layout.
+ */
+const sizeStyle = computed(() => ({
+  flexBasis: `${context.sizes[index.value] ?? props.defaultSize ?? 0}%`,
+}))
 
 const paneStyles = computed(() =>
   context.getStyles('pane', {

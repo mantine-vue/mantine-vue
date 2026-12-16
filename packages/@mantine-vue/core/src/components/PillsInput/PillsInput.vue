@@ -15,7 +15,7 @@ export { callHandler }
 import type { RootRefProps } from '../../core'
 import { computed, ref, useAttrs, useSlots } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { omitAttrs } from '../../core'
+import { omitAttrs, useProps } from '../../core'
 import { InputBase } from '../InputBase'
 import { providePillsInputContext } from './PillsInput.context'
 import type { PillsInputOwnProps, PillsInputSlots } from './PillsInput.types'
@@ -26,7 +26,7 @@ defineOptions({
 })
 
 const props = withDefaults(defineProps<PillsInputOwnProps & RootRefProps<Element>>(), {
-  size: 'sm',
+  size: undefined,
   disabled: false,
   error: undefined,
   label: undefined,
@@ -45,11 +45,14 @@ const attrs = useAttrs()
 
 const fieldRef = ref<HTMLInputElement | null>(null)
 
+/** `size` also follows `theme.components.Input` / `InputWrapper` default props. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'PillsInput'], { size: 'sm' }, props)
+
 /** Getters keep the provided object reactive without changing the shape consumers read. */
 providePillsInputContext({
   fieldRef,
   get size() {
-    return props.size
+    return sizeProps.size
   },
   get disabled() {
     return props.disabled
@@ -106,7 +109,7 @@ defineExpose({ rootElement })
   <InputBase
     :root-ref="setRootRef"
     v-bind="forwardedAttrs"
-    :size="props.size"
+    :size="sizeProps.size"
     :error="props.error"
     :variant="props.variant"
     component="div"

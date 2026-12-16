@@ -1,5 +1,5 @@
 import { defineComponent, h } from 'vue'
-import { Box } from '../../core'
+import { Box, omitAttrs, useProps } from '../../core'
 import { useComboboxContext } from './Combobox.context'
 
 /**
@@ -14,11 +14,21 @@ export function createComboboxSection(name: string, selector: string) {
     inheritAttrs: false,
     setup(_, { attrs, slots }) {
       const ctx = useComboboxContext()
+      const props = useProps(name, null, attrs as Record<string, any>)
 
       return () =>
         h(
           Box,
-          { ...attrs, ...ctx.getStyles(selector, { className: attrs.class, style: attrs.style }) },
+          {
+            ...omitAttrs(attrs, ['classNames', 'styles']),
+            ...ctx.getStyles(selector, {
+              className: attrs.class,
+              style: attrs.style,
+              classNames: props.classNames,
+              styles: props.styles,
+              props,
+            }),
+          },
           slots,
         )
     },

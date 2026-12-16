@@ -1,5 +1,6 @@
 import { createSafeContext } from '../../core'
 import type { MantineColor } from '../../core'
+import type { TransitionOverride } from '../Transition'
 import type { TourLabels } from './Tour.types'
 
 export const defaultTourLabels: TourLabels = {
@@ -24,12 +25,15 @@ export interface TourContextValue {
   spotlightPadding: number
   spotlightRadius: number
   color?: MantineColor
+  transitionProps?: TransitionOverride
   labels: TourLabels
   titleId: string
   bodyId: string
   titleMounted: boolean
   bodyMounted: boolean
+  /** Called by `Tour.Title` with its id on mount and `null` on unmount */
   registerTitle: (id: string | null) => void
+  /** Called by `Tour.Body` with its id on mount and `null` on unmount */
   registerBody: (id: string | null) => void
   targetElement: HTMLElement | null
   setTargetElement: (element: HTMLElement | null) => void

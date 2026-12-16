@@ -36,6 +36,8 @@ defineExpose({ rootElement })
       ...attrs,
       ...ctx.getStyles('label', {
         className: [props.className, attrs.class],
+        classNames: props.classNames,
+        styles: props.styles,
         style: [props.style, attrs.style],
         props,
       }),

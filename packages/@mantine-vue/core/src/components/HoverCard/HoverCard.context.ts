@@ -9,8 +9,13 @@ export interface HoverCardContextValue {
   role: 'dialog' | 'tooltip'
   withRoles: boolean
   dropdownId: string
+  openImmediately: () => void
   closeImmediately: () => void
   dismiss: () => void
+  assignDropdown: (node: HTMLElement | null) => void
+  targetNode: HTMLElement | null
+  dropdownNode: HTMLElement | null
+  closeOnEscape: boolean
 }
 export const [provideHoverCardContext, useHoverCardContext] =
   createSafeContext<HoverCardContextValue>('HoverCard component was not found in the tree')

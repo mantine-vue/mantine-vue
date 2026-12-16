@@ -9,3 +9,4 @@ export type {
   TransitionSlots,
 } from './Transition.types'
 export type { MantineTransition } from './transitions'
+export { getTransitionProps } from './get-transition-props/get-transition-props'

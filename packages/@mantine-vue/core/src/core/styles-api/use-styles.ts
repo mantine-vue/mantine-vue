@@ -18,14 +18,37 @@ function mergeVars(sources: Array<Record<string, any> | undefined>): Record<stri
   }, {})
 }
 
+const STYLE_DECLARATION_DELIMITER = /;(?![^(]*\))/g
+const STYLE_PROPERTY_DELIMITER = /:([^]+)/
+const STYLE_COMMENT = /\/\*[^]*?\*\//g
+
+/** Parses a `style="..."` string the way Vue does when it normalizes the `style` binding. */
+function parseStyleString(style: string): Record<string, string> {
+  const result: Record<string, string> = {}
+  style
+    .replace(STYLE_COMMENT, '')
+    .split(STYLE_DECLARATION_DELIMITER)
+    .forEach((declaration) => {
+      const [property, value] = declaration.split(STYLE_PROPERTY_DELIMITER)
+      if (property?.trim() && value !== undefined) {
+        result[property.trim()] = value.trim()
+      }
+    })
+  return result
+}
+
 function normalizeStyle(style: any): Record<string, any> {
   if (!style) return {}
   if (Array.isArray(style)) {
     return style.reduce<Record<string, any>>((acc, s) => Object.assign(acc, normalizeStyle(s)), {})
   }
+  if (typeof style === 'string') return parseStyleString(style)
   if (typeof style === 'object') return style
   return {}
 }
+
+/** Converts a Vue `style` value (object, string or array of them) to a single style object. */
+export const getStyleObject = normalizeStyle
 
 function resolveRecord<T>(
   value: T | ((theme: any, payload: any) => T) | undefined,

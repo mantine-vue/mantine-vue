@@ -1,6 +1,7 @@
+import { withStaticApi } from '../../core'
 import NumberFormatterComponent from './NumberFormatter.vue'
 
-export const NumberFormatter = Object.assign(NumberFormatterComponent, {
+export const NumberFormatter = withStaticApi(NumberFormatterComponent, {
   displayName: '@mantine/core/NumberFormatter',
 })
 

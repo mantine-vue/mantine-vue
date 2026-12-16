@@ -2,16 +2,26 @@
 import type { RootRefProps } from '../../../core'
 import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box } from '../../../core'
+import { Box, useProps } from '../../../core'
 import { PaginationDotsIcon } from '../Pagination.icons'
 import { usePaginationContext } from '../Pagination.context'
 import type { PaginationDotsOwnProps, PaginationDotsSlots } from './PaginationDots.types'
 
 defineOptions({ name: 'PaginationDots', inheritAttrs: false })
-const props = withDefaults(defineProps<PaginationDotsOwnProps & RootRefProps<Element>>(), {
-  rootRef: undefined,
-  icon: undefined,
-})
+const rawProps = withDefaults(
+  defineProps<
+    PaginationDotsOwnProps &
+      RootRefProps<Element> & { classNames?: any; styles?: any; unstyled?: boolean }
+  >(),
+  {
+    rootRef: undefined,
+    icon: undefined,
+    classNames: undefined,
+    styles: undefined,
+    unstyled: undefined,
+  },
+)
+const props = useProps('PaginationDots', null, rawProps)
 defineSlots<PaginationDotsSlots>()
 const attrs = useAttrs()
 const ctx = usePaginationContext()
@@ -31,7 +41,13 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     v-bind="{
       ...attrs,
-      ...ctx.getStyles('dots', { className: attrs.class, style: attrs.style as any }),
+      ...ctx.getStyles('dots', {
+        className: attrs.class,
+        style: attrs.style as any,
+        classNames: props.classNames,
+        styles: props.styles,
+        props,
+      }),
     }"
     component="span"
   >

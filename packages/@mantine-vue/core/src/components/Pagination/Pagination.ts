@@ -1,3 +1,4 @@
+import { withStaticApi } from '../../core'
 import PaginationComponent from './Pagination.vue'
 import { PaginationControl } from './PaginationControl/PaginationControl'
 import { PaginationDots } from './PaginationDots/PaginationDots'
@@ -12,7 +13,7 @@ import { PaginationLabel } from './PaginationLabel/PaginationLabel'
 import { PaginationRoot } from './PaginationRoot/PaginationRoot'
 import classes from './Pagination.module.css'
 
-export const Pagination = Object.assign(PaginationComponent, {
+export const Pagination = withStaticApi(PaginationComponent, {
   classes,
   Root: PaginationRoot,
   Control: PaginationControl,

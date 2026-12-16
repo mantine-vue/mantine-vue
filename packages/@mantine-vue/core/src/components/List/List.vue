@@ -82,6 +82,7 @@ defineExpose({ rootElement })
     :start="props.type === 'ordered' ? props.start : undefined"
     :reversed="props.type === 'ordered' && props.reversed ? '' : undefined"
     :mod="getMod()"
+    :size="props.size"
     ><slot
   /></Box>
 </template>

@@ -7,6 +7,8 @@ export {
   ModalHeader,
   ModalOverlay,
   ModalTitle,
+  ModalStack,
+  useModalsStack,
 } from './Modal'
 export type {
   ModalCompoundProps,
@@ -17,5 +19,8 @@ export type {
   ModalRootProps,
   ModalRootSlots,
   ModalSlots,
+  ModalStackContextValue,
+  ModalStackSlots,
   ModalStylesNames,
+  UseModalsStackReturnType,
 } from './Modal'

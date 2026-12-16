@@ -18,7 +18,7 @@ const getTitleId = useModalTitle()
   <Box
     v-bind="omitAttrs(attrs, ['class'])"
     component="h2"
-    :id="getTitleId()"
+    :id="(attrs.id as string | undefined) || getTitleId()"
     :class="[!ctx.unstyled && classes.title, attrs.class]"
   >
     <slot />

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { omitAttrs } from '../../core'
+import { omitAttrs, useProps } from '../../core'
 import { PopoverDropdown } from '../Popover'
 import { useMenuContext } from './Menu.context'
 import { call, focusAt, menuItems } from './menu-utils'
+import { useMenuTypeAhead } from './use-menu-type-ahead'
 import type { MenuDropdownProps, MenuSlots } from './Menu.types'
 
 defineOptions({
@@ -18,18 +19,27 @@ defineSlots<MenuSlots>()
 const attrs = useAttrs()
 const ctx = useMenuContext()
 
-/** Typeahead buffer: consecutive letters jump to the first item that starts with them. */
-let query = ''
-let queryTimer: ReturnType<typeof setTimeout> | undefined
+const typeAhead = useMenuTypeAhead({
+  enabled: () => !ctx.hasSearch,
+  opened: () => ctx.opened,
+})
 
 /**
  * The consumer handler is chained explicitly below, so it must not also reach the
  * element through the fallthrough attributes or it would fire twice.
  */
-const dropdownAttrs = computed(() => omitAttrs(attrs, ['onKeydown']))
+const resolved = useProps('MenuDropdown', null, attrs as Record<string, any>)
+
+const dropdownAttrs = computed(() => omitAttrs(resolved, ['onKeydown', 'classNames', 'styles']))
 
 const dropdownStyles = computed(() =>
-  ctx.getStyles('dropdown', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('dropdown', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: resolved.classNames,
+    styles: resolved.styles,
+    props: resolved,
+  }),
 )
 
 const onMouseenter = computed(() => (ctx.trigger !== 'click' ? ctx.openDropdown : undefined))
@@ -37,6 +47,7 @@ const onMouseleave = computed(() => (ctx.trigger !== 'click' ? ctx.closeDropdown
 
 function onKeydown(event: KeyboardEvent) {
   call((attrs as any).onKeydown, event)
+  typeAhead(event, event.currentTarget as HTMLElement)
 
   // With a search field the keys belong to it, and `Menu.Search` drives the navigation.
   if (event.defaultPrevented || ctx.hasSearch) {
@@ -58,16 +69,6 @@ function onKeydown(event: KeyboardEvent) {
   } else if (event.key === 'End') {
     event.preventDefault()
     menuItems(root).at(-1)?.focus()
-  } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    query += event.key.toLowerCase()
-    clearTimeout(queryTimer)
-    queryTimer = setTimeout(() => (query = ''), 500)
-
-    const match = menuItems(root).find((item) =>
-      item.textContent?.trim().toLowerCase().startsWith(query),
-    )
-
-    match?.focus()
   }
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { useFocusReturn } from '@mantine-vue/hooks'
-import { Box, omitAttrs, rem, useDirection } from '../../core'
+import { Box, omitAttrs, rem, useDirection, useProps } from '../../core'
 import { FloatingArrow, getArrowMergeDropdownStyles } from '../../utils/Floating'
 import { FocusTrap } from '../FocusTrap'
 import { OptionalPortal } from '../Portal'
@@ -19,6 +19,8 @@ defineSlots<PopoverDropdownSlots>()
 
 const attrs = useAttrs()
 const ctx = usePopoverContext()
+/** Theme `defaultProps` of the part apply like on any other component. */
+const resolved = useProps('PopoverDropdown', null, attrs as Record<string, any>)
 const { dir } = useDirection()
 
 const returnFocus = useFocusReturn({
@@ -42,10 +44,18 @@ const roleAttrs = computed(() =>
  * The consumer handler is chained explicitly below, so it must not also reach the
  * element through the fallthrough attributes or it would fire twice.
  */
-const dropdownAttrs = computed(() => omitAttrs(attrs, ['onKeydownCapture']))
+const dropdownAttrs = computed(() =>
+  omitAttrs(resolved, ['onKeydownCapture', 'classNames', 'styles']),
+)
 
 const dropdownStyles = computed(() =>
-  ctx.getStyles('dropdown', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('dropdown', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: resolved.classNames,
+    styles: resolved.styles,
+    props: resolved,
+  }),
 )
 
 /** `merge` draws the arrow as part of the dropdown body, which needs extra styles. */
@@ -56,7 +66,7 @@ const mergeStyles = computed(() =>
 )
 
 const dropdownStyle = computed(() => (transitionStyle: any) => [
-  ctx.getStyles('dropdown').style,
+  dropdownStyles.value.style,
   transitionStyle,
   mergeStyles.value,
   {
@@ -111,7 +121,13 @@ function onKeydownCapture(event: KeyboardEvent) {
             <slot />
             <FloatingArrow
               :ref="ctx.arrowRef"
-              v-bind="ctx.getStyles('arrow')"
+              v-bind="
+                ctx.getStyles('arrow', {
+                  classNames: resolved.classNames,
+                  styles: resolved.styles,
+                  props: resolved,
+                })
+              "
               :visible="ctx.withArrow"
               :position="ctx.placement"
               :arrow-size="ctx.arrowSize"

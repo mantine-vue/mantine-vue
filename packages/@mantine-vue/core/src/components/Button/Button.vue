@@ -164,6 +164,7 @@ const loaderStyleProps = computed(() => ({
     :component="props.component"
     :unstyled="props.unstyled"
     :variant="props.variant"
+    :size="props.size"
     :disabled="disabled"
     :mod="rootMod"
     :rootRef="setRootRef"

@@ -4,11 +4,12 @@ import { useId } from '@mantine-vue/hooks'
 import { useTourContext } from './Tour.context'
 import { getOverlayHitPath } from './get-overlay-hit-path'
 import type { TourOverlayProps } from './Tour.types'
+defineOptions({ name: 'TourOverlay' })
 const props = defineProps<TourOverlayProps>()
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const ctx = useTourContext()
 const maskId = useId()
-const interaction = computed(() => props.withInteraction ?? ctx.withOverlayInteraction)
+const interaction = computed(() => props.withInteraction || ctx.withOverlayInteraction)
 </script>
 <template>
   <svg
@@ -47,12 +48,12 @@ const interaction = computed(() => props.withInteraction ?? ctx.withOverlayInter
       y="0"
       width="100%"
       height="100%"
-      :style="{ fill: props.color || 'var(--tour-overlay-color)' }"
+      :style="{ fill: props.color || 'var(--tour-overlay-color, rgba(0, 0, 0, 0.5))' }"
       :mask="`url(#${maskId})`"
     />
     <path
       v-if="interaction"
-      :d="getOverlayHitPath(props.targetRect ?? null, ctx.spotlightPadding)"
+      :d="getOverlayHitPath(props.targetRect ?? null, ctx.spotlightPadding, ctx.spotlightRadius)"
       fill-rule="evenodd"
       fill="transparent"
       style="pointer-events: auto"

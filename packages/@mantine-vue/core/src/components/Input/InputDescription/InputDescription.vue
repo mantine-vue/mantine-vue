@@ -67,7 +67,12 @@ defineExpose({ rootElement })
 </script>
 
 <template>
-  <Box :rootRef="setRootRef" v-bind="{ ...attrs, ...descriptionStyles }" component="p">
+  <Box
+    :rootRef="setRootRef"
+    v-bind="{ ...attrs, ...descriptionStyles }"
+    :size="props.size"
+    :component="(attrs.component as any) || 'p'"
+  >
     <slot />
   </Box>
 </template>

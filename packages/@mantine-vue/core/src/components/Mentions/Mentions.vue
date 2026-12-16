@@ -582,7 +582,7 @@ function syncOverlayScroll() {
 
 onMounted(syncOverlayScroll)
 onUpdated(syncOverlayScroll)
-watch([query, () => walk.value.value, () => props.anchorMode, singleLine], updateCaretAnchor, {
+watch([query, value, () => props.anchorMode, singleLine], updateCaretAnchor, {
   flush: 'post',
 })
 

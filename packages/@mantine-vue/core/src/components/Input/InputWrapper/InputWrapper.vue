@@ -74,7 +74,8 @@ const props = useProps('InputWrapper', { labelElement: 'label' }, rawProps)
 const idBase = useId(props.id)
 
 const getStyles = useStyles({
-  name: 'InputWrapper',
+  // The owning input's selector adds its static classes (`.mantine-TextInput-root`, ...).
+  name: ['InputWrapper', rawProps.__staticSelector],
   props,
   classes,
   attrs,
@@ -95,7 +96,11 @@ const ids = computed(() => {
       ? Boolean(props.error) && typeof props.error !== 'boolean'
       : Boolean(slots.error)
   const hasDescription = nodePresent(props.description, slots.description)
-  const describedBy = `${hasError ? errorId : ''} ${hasDescription ? descriptionId : ''}`.trim()
+  // Parts left out of `inputWrapperOrder` are not rendered, so they must not be referenced.
+  const currentOrder = props.inputWrapperOrder ?? defaultOrder
+  const describedBy = `${hasError && currentOrder.includes('error') ? errorId : ''} ${
+    hasDescription && currentOrder.includes('description') ? descriptionId : ''
+  }`.trim()
 
   return {
     errorId,
@@ -178,7 +183,7 @@ const rootStyles = computed(() =>
   <Box
     v-bind="{ ...attrs, ...rootStyles }"
     :variant="props.variant"
-    :data-size="props.size"
+    :size="props.size"
     :mod="[{ error: nodePresent(props.error, slots.error) }, props.mod]"
     :id="props.labelElement === 'label' ? undefined : props.id"
   >

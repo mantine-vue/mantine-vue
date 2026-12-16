@@ -3,6 +3,7 @@ import { cloneVNode, h, nextTick, useAttrs, useSlots, type VNodeChild } from 'vu
 import { PopoverTarget } from '../Popover'
 import { useMenuContext } from './Menu.context'
 import { menuItems } from './menu-utils'
+import { one } from '../Popover/popover-utils'
 import type { MenuSlots, MenuTargetProps } from './Menu.types'
 
 defineOptions({
@@ -22,25 +23,32 @@ const ctx = useMenuContext()
 
 /** Clones the child with the trigger handlers merged in. */
 function renderChild(): VNodeChild {
-  const children = slots.default?.() ?? []
-
-  // Not a single child: pass it through untouched rather than guessing.
-  if (children.length !== 1) {
-    return children
-  }
-
-  const child = children[0]
+  const child = one({ default: slots.default }, 'Menu.Target')
 
   return cloneVNode(
     child,
     {
-      onClick:
-        ctx.trigger === 'click' || ctx.trigger === 'click-hover'
-          ? () => ctx.toggleDropdown()
-          : undefined,
-      onMouseenter:
-        ctx.trigger === 'hover' || ctx.trigger === 'click-hover' ? ctx.openDropdown : undefined,
-      onMouseleave: ctx.trigger === 'hover' ? ctx.closeDropdown : undefined,
+      onClick: () => {
+        if (ctx.trigger === 'click') {
+          ctx.toggleDropdown()
+        } else if (ctx.trigger === 'click-hover') {
+          // A click pins the menu open: leaving the target no longer closes it.
+          ctx.setOpenedViaClick(true)
+          if (!ctx.opened) {
+            ctx.openDropdown()
+          }
+        }
+      },
+      onMouseenter: () => {
+        if (ctx.trigger === 'hover' || ctx.trigger === 'click-hover') {
+          ctx.openDropdown()
+        }
+      },
+      onMouseleave: () => {
+        if (ctx.trigger === 'hover' || (ctx.trigger === 'click-hover' && !ctx.openedViaClick)) {
+          ctx.closeDropdown()
+        }
+      },
       onKeydown: (event: KeyboardEvent) => {
         // The menu pattern opens on ArrowDown and moves straight to the first item.
         if (event.key === 'ArrowDown') {

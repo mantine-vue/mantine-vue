@@ -83,7 +83,7 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, nextTick, useAttrs, useSlots } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
 import { InlineInput } from '../../utils'
@@ -204,9 +204,18 @@ function onInputChange(event: Event) {
     return
   }
 
-  const nextChecked = (event.currentTarget as HTMLInputElement).checked
+  const input = event.currentTarget as HTMLInputElement
+  const nextChecked = input.checked
   groupContext?.onChange(event)
   setLocalChecked(nextChecked)
+
+  // Controlled state: when the parent does not accept the change, restore the DOM state
+  nextTick(() => {
+    const expected = props.indeterminate ? false : checked.value
+    if (input.checked !== expected) {
+      input.checked = expected
+    }
+  })
 }
 
 const splitAttrs = computed(() =>
@@ -248,6 +257,7 @@ const inputAttrs = computed(() => splitAttrs.value.rest)
         type="checkbox"
         :id="id"
         :checked="props.indeterminate ? false : checked"
+        :indeterminate="props.indeterminate"
         :disabled="disabled"
         :readonly="props.readOnly"
         :aria-describedby="describedBy"

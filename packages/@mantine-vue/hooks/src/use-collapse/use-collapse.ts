@@ -1,6 +1,6 @@
 import {
   nextTick,
-  onBeforeUnmount,
+  onScopeDispose,
   ref,
   toValue,
   watch,
@@ -235,7 +235,7 @@ export function createCollapse({
     { flush: 'post' },
   )
 
-  onBeforeUnmount(() => {
+  onScopeDispose(() => {
     transitionId += 1
   })
 

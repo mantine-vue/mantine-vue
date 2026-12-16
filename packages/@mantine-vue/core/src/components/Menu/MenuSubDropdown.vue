@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useAttrs } from 'vue'
-import { omitAttrs, useDirection } from '../../core'
+import { omitAttrs, useDirection, useProps } from '../../core'
 import MenuDropdown from './MenuDropdown.vue'
 import { useMenuContext } from './Menu.context'
 import { call } from './menu-utils'
@@ -23,10 +23,22 @@ const { dir } = useDirection()
  * The consumer handler is chained explicitly below, so it must not also reach
  * `MenuDropdown` through the fallthrough attributes or it would fire twice.
  */
-const dropdownAttrs = computed(() => omitAttrs(attrs, ['onKeydown']))
+const resolved = useProps('MenuSubDropdown', null, attrs as Record<string, any>)
+const dropdownAttrs = computed(() => omitAttrs(resolved, ['onKeydown']))
 
 function onKeydown(event: KeyboardEvent) {
   call((attrs as any).onKeydown, event)
+
+  // Type-ahead keys belong to this dropdown: they must not reach the parent menu's.
+  if (
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    event.key.length === 1 &&
+    event.key !== ' '
+  ) {
+    event.stopPropagation()
+  }
 
   if (event.defaultPrevented) {
     return

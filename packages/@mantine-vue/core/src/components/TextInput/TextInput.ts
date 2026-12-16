@@ -1,7 +1,8 @@
+import { withStaticApi } from '../../core'
 import { InputBase } from '../InputBase'
 import TextInputComponent from './TextInput.vue'
 
-export const TextInput = Object.assign(TextInputComponent, { classes: InputBase.classes })
+export const TextInput = withStaticApi(TextInputComponent, { classes: InputBase.classes })
 
 export type {
   TextInputOwnProps,

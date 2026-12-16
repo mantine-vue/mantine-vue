@@ -25,7 +25,7 @@ export { varsResolver, getFlatValues }
 import type { RootRefProps } from '../../core'
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useSlots, watch } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useStyles } from '../../core'
+import { Box, useProps, useStyles } from '../../core'
 import type { TreeDragDropPayload } from './move-tree-node/move-tree-node'
 import TreeNode from './TreeNode.vue'
 import { useTree } from './use-tree'
@@ -37,8 +37,7 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<TreeOwnProps & RootRefProps<Element>>(), {
-  rootRef: undefined,
+const defaultProps = {
   component: 'ul',
   levelOffset: 'lg',
   expandOnClick: true,
@@ -50,8 +49,26 @@ const props = withDefaults(defineProps<TreeOwnProps & RootRefProps<Element>>(), 
   keepMounted: false,
   withDragHandle: false,
   withLines: false,
+} as const
+
+// Booleans default to `undefined` so theme `defaultProps` can fill them in through `useProps`.
+const rawProps = withDefaults(defineProps<TreeOwnProps & RootRefProps<Element>>(), {
+  rootRef: undefined,
+  component: undefined,
+  levelOffset: undefined,
+  expandOnClick: undefined,
+  expandOnSpace: undefined,
+  checkOnSpace: undefined,
+  selectOnClick: undefined,
+  clearSelectionOnOutsideClick: undefined,
+  allowRangeSelection: undefined,
+  keepMounted: undefined,
+  withDragHandle: undefined,
+  withLines: undefined,
   unstyled: false,
 })
+
+const props = useProps('Tree', defaultProps, rawProps)
 
 const emit = defineEmits<{
   'drag-drop': [payload: TreeDragDropPayload]
@@ -67,7 +84,13 @@ const defaultController = useTree()
 const controller = () => props.tree || defaultController
 
 const root = ref<any>(null)
-const dragState = ref<TreeDragState>({ draggedValue: null, currentDropTarget: null })
+/**
+ * Mutable drag bookkeeping shared by every node. A plain holder,
+ * not a `ref`: templates auto-unwrap refs, which would hand nodes the inner object instead.
+ */
+const dragState: { value: TreeDragState } = {
+  value: { draggedValue: null, currentDropTarget: null },
+}
 
 const getStyles = useStyles({
   name: 'Tree',
@@ -160,7 +183,7 @@ defineExpose({ rootElement })
       :on-drag-drop="onDragDrop"
       :allow-drop="props.allowDrop"
       :with-drag-handle="props.withDragHandle"
-      :drag-state="dragState as any"
+      :drag-state="dragState"
       :data="props.data"
       :render-node="renderNode"
     />

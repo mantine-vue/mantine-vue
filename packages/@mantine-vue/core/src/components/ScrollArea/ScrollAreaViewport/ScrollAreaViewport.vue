@@ -62,6 +62,7 @@ defineExpose({ rootElement })
     :rootRef="setRootRef"
     :ref="setViewportRef"
     v-bind="attrs"
+    data-scrollarea-viewport
     :style="[overflow, attrs.style as any]"
   >
     <div :ref="setContentRef" v-bind="ctx.getStyles('content')">

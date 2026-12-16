@@ -38,7 +38,7 @@ export { varsResolver, defaultProps }
 import type { RootRefProps } from '../../core'
 import { ref, computed, h, useAttrs, useSlots } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, omitAttrs, useProps, useStyles } from '../../core'
+import { Box, extractStyleProps, omitAttrs, useProps, useStyles } from '../../core'
 import { CheckIcon } from '../Checkbox'
 import { useChipGroupContext } from './ChipGroup/ChipGroup'
 import type { ChipOwnProps, ChipSlots } from './Chip.types'
@@ -160,7 +160,11 @@ function onChange(event: Event) {
  * `class`, `style` and `value` are consumed by the root and the input explicitly, so
  * they are dropped from the object spread onto the input.
  */
-const inputAttrs = computed(() => omitAttrs(attrs, ['class', 'style', 'value']))
+const splitAttrs = computed(() =>
+  extractStyleProps(omitAttrs(attrs, ['class', 'style', 'value']) as any),
+)
+const rootStyleProps = computed(() => splitAttrs.value.styleProps)
+const inputAttrs = computed(() => splitAttrs.value.rest)
 </script>
 
 <template>
@@ -168,9 +172,11 @@ const inputAttrs = computed(() => omitAttrs(attrs, ['class', 'style', 'value']))
     :ref="setRootRef"
     v-bind="{
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
+      ...rootStyleProps,
       ...props.wrapperProps,
     }"
     component="div"
+    :size="props.size"
     :variant="props.variant"
     :mod="props.mod"
   >

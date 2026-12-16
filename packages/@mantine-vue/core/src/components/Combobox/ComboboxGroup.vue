@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box } from '../../core'
+import { Box, useProps } from '../../core'
 import { useComboboxContext } from './Combobox.context'
 import type { ComboboxGroupProps, ComboboxSlots } from './Combobox.types'
 
@@ -10,7 +10,8 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<ComboboxGroupProps>()
+const rawProps = defineProps<ComboboxGroupProps>()
+const props = useProps('ComboboxGroup', null, rawProps)
 
 defineSlots<ComboboxSlots>()
 
@@ -19,7 +20,13 @@ const ctx = useComboboxContext()
 const id = useId(props.id)
 
 const groupStyles = computed(() =>
-  ctx.getStyles('group', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('group', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: props.classNames,
+    styles: props.styles,
+    props,
+  }),
 )
 
 /** The label is renderable content, which cannot be interpolated as text. */
@@ -32,7 +39,13 @@ const renderLabel = (): VNodeChild => props.label
     role="group"
     :aria-labelledby="props.label ? id : undefined"
   >
-    <div v-if="props.label" :id="id" v-bind="ctx.getStyles('groupLabel')">
+    <div
+      v-if="props.label"
+      :id="id"
+      v-bind="
+        ctx.getStyles('groupLabel', { classNames: props.classNames, styles: props.styles, props })
+      "
+    >
       <component :is="renderLabel" />
     </div>
     <slot />

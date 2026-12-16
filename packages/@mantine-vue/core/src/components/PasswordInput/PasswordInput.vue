@@ -13,7 +13,7 @@ const varsResolver = createVarsResolver<any>((_, { size }) => ({
   },
 }))
 
-const defaultProps = { variant: 'default', size: 'sm', visibilityToggleFocusable: false } as const
+const defaultProps = { variant: 'default', visibilityToggleFocusable: false } as const
 
 export { mergedClasses, varsResolver, defaultProps }
 </script>
@@ -21,7 +21,7 @@ export { mergedClasses, varsResolver, defaultProps }
 <script setup lang="ts">
 import { computed, h, ref, useAttrs, useSlots } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { omitAttrs, useProps, useStyles } from '../../core'
+import { extractStyleProps, omitAttrs, useMantineTheme, useProps, useStyles } from '../../core'
 import { ActionIcon } from '../ActionIcon'
 import { Input } from '../Input'
 import PasswordInputField from './PasswordInputField.vue'
@@ -62,6 +62,9 @@ const slots = useSlots()
 const attrs = useAttrs()
 
 const props = useProps('PasswordInput', defaultProps, rawProps)
+
+/** `size` also follows `theme.components.Input` / `InputWrapper` default props. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'PasswordInput'], { size: 'sm' }, rawProps)
 
 const uuid = useId(props.id)
 const fallbackId = ref(`password-input-${Math.random().toString(36).slice(2)}`)
@@ -122,13 +125,12 @@ const visibilityToggleButton = computed(() =>
     ActionIcon,
     {
       ...getStyles('visibilityToggle'),
-      ...props.visibilityToggleButtonProps,
       disabled: props.disabled,
       radius: props.radius,
       'aria-pressed': visible.value,
-      tabIndex: props.visibilityToggleFocusable ? 0 : -1,
-      'aria-label':
-        props.visibilityToggleButtonProps?.['aria-label'] || 'Toggle password visibility',
+      tabindex: props.visibilityToggleFocusable ? 0 : -1,
+      'aria-label': 'Toggle password visibility',
+      ...props.visibilityToggleButtonProps,
       variant: props.visibilityToggleButtonProps?.variant ?? 'subtle',
       color: 'gray',
       unstyled: props.unstyled,
@@ -155,10 +157,19 @@ const visibilityToggleButton = computed(() =>
   ),
 )
 
-const inputClassNames = computed(() => ({
-  ...(props.classNames as any),
-  input: [classes.input, (props.classNames as any)?.input].filter(Boolean).join(' '),
-}))
+const theme = useMantineTheme()
+
+/** A `classNames` function is resolved first so its entries survive the merge below. */
+const inputClassNames = computed(() => {
+  const resolved =
+    typeof props.classNames === 'function'
+      ? (props.classNames as any)(theme.value, props)
+      : (props.classNames as any)
+  return {
+    ...resolved,
+    input: [classes.input, resolved?.input].filter(Boolean).join(' '),
+  }
+})
 
 /** A consumer-supplied right section replaces the visibility toggle entirely. */
 const rightSection = computed(() =>
@@ -176,15 +187,23 @@ function onInput(event: Event) {
  * `onInput` is invoked explicitly above, so the fallthrough copy is dropped to keep
  * Vue from calling a consumer handler twice.
  */
-const innerInputAttrs = computed(() => omitAttrs(attrs, ['onInput']))
+/** Style props and `mod` go to the wrapper root, everything else to the `input`. */
+const splitAttrs = computed(() =>
+  extractStyleProps(omitAttrs(attrs, ['onInput', 'class', 'style', 'mod']) as Record<string, any>),
+)
+const innerInputAttrs = computed(() => splitAttrs.value.rest)
 </script>
 
 <template>
   <Input.Wrapper
     v-bind="{
-      ...props.wrapperProps,
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
+      ...splitAttrs.styleProps,
+      ...props.wrapperProps,
     }"
+    __static-selector="PasswordInput"
+    :__styles-api-props="props"
+    :mod="(attrs as any).mod"
     :id="id"
     :label="props.label"
     :description="props.description"
@@ -196,7 +215,7 @@ const innerInputAttrs = computed(() => omitAttrs(attrs, ['onInput']))
     :error-props="props.errorProps"
     :input-container="props.inputContainer"
     :input-wrapper-order="props.inputWrapperOrder"
-    :size="props.size"
+    :size="sizeProps.size"
     :variant="props.variant"
     :class-names="props.classNames"
     :styles="props.styles"
@@ -213,7 +232,7 @@ const innerInputAttrs = computed(() => omitAttrs(attrs, ['onInput']))
         :dir="attrs.dir as any"
         :error="props.error ?? (slots.error ? true : undefined)"
         :left-section="props.leftSection"
-        :size="props.size"
+        :size="sizeProps.size"
         :class-names="inputClassNames"
         :styles="props.styles"
         :radius="props.radius"

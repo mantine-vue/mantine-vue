@@ -117,6 +117,36 @@ const combobox = useCombobox({
   },
 })
 
+/**
+ * A controlled value pushes its label to the search, also when the search is controlled,
+ * so `v-model:searchValue` follows the selected option.
+ */
+const controlledOption = computed(() =>
+  props.modelValue == null
+    ? undefined
+    : (lockup.value[String(props.modelValue)] ?? retained[String(props.modelValue)]),
+)
+
+watch(
+  [() => props.modelValue, controlledOption],
+  ([value, option], previous) => {
+    const previousOption = previous?.[1]
+
+    if (value === null) {
+      setSearch('')
+    }
+
+    if (
+      value != null &&
+      option &&
+      (previousOption?.value !== option.value || previousOption?.label !== option.label)
+    ) {
+      setSearch(option.label)
+    }
+  },
+  { immediate: true },
+)
+
 // Keeps the retained lookup and the displayed label in step with the value.
 watch(
   [() => current(), lockup],
@@ -192,8 +222,9 @@ function onOptionSubmit(value: string) {
     changeValue(next, option ?? null)
   }
 
-  if (!searchControlled()) {
-    internalSearch.value = option?.label ?? ''
+  // A controlled value updates the label through the watcher once the parent applies it.
+  if (!controlled()) {
+    setSearch(option?.label ?? '')
   }
 
   combobox.closeDropdown()

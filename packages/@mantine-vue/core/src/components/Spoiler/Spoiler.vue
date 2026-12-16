@@ -121,7 +121,7 @@ defineExpose({ rootElement })
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
     }"
     :id="id"
-    :mod="{ hasSpoiler }"
+    :mod="[{ hasSpoiler }, attrs.mod as any]"
   >
     <Anchor
       v-if="hasSpoiler"

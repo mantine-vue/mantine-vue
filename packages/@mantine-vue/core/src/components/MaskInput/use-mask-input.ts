@@ -119,9 +119,11 @@ export function processInput(
   input: string,
   slots: MaskSlot[],
   transform?: (char: string) => string,
+  slotChar?: string | null,
 ) {
   let raw = ''
   let inputIndex = 0
+  const placeholders = new Set(slotChar ? slotChar.split('') : [])
 
   for (const slot of slots) {
     if (slot.type === 'literal') {
@@ -132,6 +134,12 @@ export function processInput(
     }
 
     while (inputIndex < input.length) {
+      // An unfilled slot ends the scan for this slot, so the mask's own literal
+      // characters after it (`__.08.2026`) are never read as typed input.
+      if (placeholders.has(input[inputIndex])) {
+        inputIndex++
+        break
+      }
       const candidate = transform ? transform(input[inputIndex++]) : input[inputIndex++]
       if (matches(slot.pattern!, candidate)) {
         raw += candidate

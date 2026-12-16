@@ -22,7 +22,7 @@ export { defaultValueComponent }
 <script setup lang="ts">
 import { computed, ref, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { hasNode, resolveNode } from '../../core'
+import { hasNode, resolveNode, useProps } from '../../core'
 import { CloseButton } from '../CloseButton'
 import { FileButton } from '../FileButton'
 import { InputPlaceholder } from '../Input'
@@ -49,7 +49,7 @@ const props = withDefaults(defineProps<FileInputProps>(), {
   capture: undefined,
   placeholder: undefined,
   rightSection: undefined,
-  size: 'sm',
+  size: undefined,
   label: undefined,
   description: undefined,
   error: undefined,
@@ -57,6 +57,10 @@ const props = withDefaults(defineProps<FileInputProps>(), {
   withAsterisk: undefined,
   unstyled: false,
 })
+
+/** `size` falls back to `theme.components.Input` / `InputWrapper` defaults, like other inputs. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'FileInput'], { size: 'sm' }, props)
+const size = computed(() => sizeProps.size)
 
 const emit = defineEmits<{
   'update:modelValue': [value: File | File[] | null]
@@ -117,7 +121,7 @@ const clearButton = computed(() =>
   h(CloseButton, {
     ...props.clearButtonProps,
     variant: 'subtle',
-    size: props.size,
+    size: size.value,
     unstyled: props.unstyled,
     onClick: () => setValue(props.multiple ? [] : null),
   }),
@@ -167,7 +171,7 @@ const renderPlaceholder = (): VNodeChild => placeholder.value as VNodeChild
         type="button"
         :pointer="true"
         :unstyled="props.unstyled"
-        :size="props.size"
+        :size="size"
         :label="props.label"
         :description="props.description"
         :error="props.error"

@@ -48,7 +48,7 @@ export { defaultProps, varsResolver, getSafeId, VALUE_ERROR }
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue'
+import { computed, useAttrs, reactive } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, useProps, useStyles } from '../../core'
 import { provideTabsContext } from './Tabs.context'
@@ -104,6 +104,18 @@ const getStyles = useStyles({
   varsResolver,
 })
 
+/** Panels currently mounted, counted per value. */
+const mountedPanels = reactive(new Map<string, number>())
+
+function registerPanel(value: string) {
+  mountedPanels.set(value, (mountedPanels.get(value) ?? 0) + 1)
+  return () => {
+    const count = (mountedPanels.get(value) ?? 1) - 1
+    if (count > 0) mountedPanels.set(value, count)
+    else mountedPanels.delete(value)
+  }
+}
+
 /** Getters keep the provided object reactive without changing the shape consumers read. */
 provideTabsContext({
   id: uid.value,
@@ -147,6 +159,8 @@ provideTabsContext({
   onChange: setCurrentTab,
   getTabId: getSafeId(`${uid.value}-tab`),
   getPanelId: getSafeId(`${uid.value}-panel`),
+  registerPanel,
+  hasPanel: (value: string) => (mountedPanels.get(value) ?? 0) > 0,
 } as any)
 
 const rootStyles = computed(() =>

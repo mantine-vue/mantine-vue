@@ -75,7 +75,7 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, nextTick, useAttrs, useSlots } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
 import { InlineInput } from '../../utils'
@@ -194,8 +194,26 @@ function onInputChange(event: Event) {
     return
   }
 
+  const input = event.currentTarget as HTMLInputElement
   groupContext?.onChange(event)
-  setLocalChecked((event.currentTarget as HTMLInputElement).checked)
+  setLocalChecked(input.checked)
+
+  // The DOM state follows the resolved value: a controlled or
+  // read-only group that keeps its value leaves the clicked radio unchecked and restores the
+  // radio the browser unchecked when it checked the clicked one.
+  nextTick(() => {
+    if (groupContext && input.name) {
+      const groupValue = groupContext.value
+      const root = input.getRootNode() as ParentNode
+      root.querySelectorAll<HTMLInputElement>('input[type="radio"]').forEach((radio) => {
+        if (radio.name === input.name) {
+          radio.checked = radio.value === groupValue
+        }
+      })
+    } else {
+      input.checked = Boolean(checked.value)
+    }
+  })
 }
 
 /**

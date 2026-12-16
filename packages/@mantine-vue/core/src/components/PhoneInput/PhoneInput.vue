@@ -272,11 +272,8 @@ function syncInput(selection?: number) {
     const input = inputElement.value
     if (!input) return
     if (input.value !== displayValue.value) input.value = displayValue.value
-    if (
-      selection !== undefined &&
-      typeof document !== 'undefined' &&
-      document.activeElement === input
-    ) {
+    // Only called from input events, so the input is the one being edited
+    if (selection !== undefined) {
       requestAnimationFrame(() => input.setSelectionRange(selection, selection))
     }
   })
@@ -659,7 +656,11 @@ defineExpose({ inputElement })
           v-bind="inputAttrs"
           :root-ref="setInputRef"
           type="tel"
-          :inputmode="props.withExtension ? 'text' : undefined"
+          :inputmode="
+            (attrs as any).inputmode ??
+            (attrs as any).inputMode ??
+            (props.withExtension ? 'text' : undefined)
+          "
           component="input"
           __static-selector="PhoneInput"
           :__styles-api-props="props"
@@ -671,7 +672,9 @@ defineExpose({ inputElement })
           :aria-activedescendant="combobox.dropdownOpened ? activeOptionId || undefined : undefined"
           :data-expanded="combobox.dropdownOpened || undefined"
           :data-mantine-stop-propagation="combobox.dropdownOpened || undefined"
-          :left-section="countryButton"
+          :left-section="
+            (attrs as any).leftSection ?? (attrs as any)['left-section'] ?? countryButton
+          "
           left-section-pointer-events="all"
           :left-section-width="leftSectionWidth[props.size as string]"
           :size="props.size"

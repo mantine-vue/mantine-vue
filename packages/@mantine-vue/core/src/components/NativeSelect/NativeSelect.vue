@@ -1,5 +1,5 @@
 <script lang="ts">
-const defaultProps = { size: 'sm', rightSectionPointerEvents: 'none' } as const
+const defaultProps = { rightSectionPointerEvents: 'none' } as const
 
 export { defaultProps }
 </script>
@@ -42,6 +42,9 @@ const attrs = useAttrs()
 
 const props = useProps('NativeSelect', defaultProps, rawProps)
 
+/** `size` also follows `theme.components.Input` / `InputWrapper` default props. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'NativeSelect'], { size: 'sm' }, rawProps)
+
 /**
  * `option` and `optgroup` trees are built with `h` because they are generated from
  * data, not written in the template.
@@ -82,7 +85,7 @@ defineExpose({ rootElement })
     v-bind="attrs"
     component="select"
     __static-selector="NativeSelect"
-    :size="props.size"
+    :size="sizeProps.size"
     :pointer="true"
     :error="props.error"
     :unstyled="props.unstyled"

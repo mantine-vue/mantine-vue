@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { Primitive } from '../../core'
+import { useProps } from '../../core'
 
 /**
  * Removes the already selected values from the option tree, keeping the groups intact so
@@ -176,7 +177,7 @@ const rightSection = computed(() =>
   canClear.value
     ? h(ComboboxClearButton, { ...(attrs as any).clearButtonProps, onClick: onClear })
     : ((attrs as any).rightSection ??
-      h(ComboboxChevron, { size: (attrs as any).size ?? 'sm', error: (attrs as any).error })),
+      h(ComboboxChevron, { size: comboboxSize.value, error: (attrs as any).error })),
 )
 
 const options = computed(() =>
@@ -195,7 +196,9 @@ const forwarded = computed(() => {
   return result
 })
 
-const comboboxSize = computed(() => (attrs as any).size ?? 'sm')
+/** The size falls back to the `Input`, `InputWrapper` and `MultiSelect` theme defaults. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'MultiSelect'], { size: 'sm' }, attrs as any)
+const comboboxSize = computed(() => (sizeProps as any).size ?? 'sm')
 const labelId = computed(() =>
   getComboboxLabelId({
     id: id.value,
@@ -336,6 +339,7 @@ const hiddenWhenEmpty = computed(
         v-bind="forwarded"
         :id="id"
         __static-selector="MultiSelect"
+        :size="comboboxSize"
         :disabled="disabled"
         :right-section="rightSection"
         :right-section-pointer-events="canClear ? 'all' : 'none'"

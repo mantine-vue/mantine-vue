@@ -27,7 +27,7 @@ export const varsResolver = createVarsResolver<any>(
 import { computed, h, onMounted, reactive, ref, useAttrs, useSlots, watch } from 'vue'
 import { useId, useMounted, useUncontrolled } from '@mantine-vue/hooks'
 import { isPrimitive } from '@mantine-vue/utils'
-import { Box, resolveNode, useMantineTheme, useStyles } from '../../core'
+import { Box, resolveNode, useMantineTheme, useProps, useStyles } from '../../core'
 import { FloatingIndicator } from '../FloatingIndicator'
 import type {
   SegmentedControlItem,
@@ -36,21 +36,21 @@ import type {
 } from './SegmentedControl.types'
 import classes from './SegmentedControl.module.css'
 defineOptions({ name: 'SegmentedControl', inheritAttrs: false })
-const props = withDefaults(defineProps<SegmentedControlOwnProps>(), {
+const rawProps = withDefaults(defineProps<SegmentedControlOwnProps>(), {
   modelValue: undefined,
   defaultValue: undefined,
   disabled: false,
   name: undefined,
   fullWidth: false,
   color: undefined,
-  size: 'sm',
+  size: undefined,
   radius: undefined,
   transitionDuration: undefined,
   transitionTimingFunction: undefined,
-  orientation: 'horizontal',
+  orientation: undefined,
   readOnly: false,
   autoContrast: undefined,
-  withItemsBorders: true,
+  withItemsBorders: undefined,
   variant: undefined,
   mod: undefined,
   classNames: undefined,
@@ -60,6 +60,11 @@ const props = withDefaults(defineProps<SegmentedControlOwnProps>(), {
 })
 const emit = defineEmits<{ 'update:modelValue': [value: any]; change: [value: any] }>()
 defineSlots<SegmentedControlSlots>()
+const props = useProps(
+  'SegmentedControl',
+  { orientation: 'horizontal', withItemsBorders: true } as const,
+  rawProps,
+)
 const slots = useSlots()
 const attrs = useAttrs()
 const theme = useMantineTheme()
@@ -110,16 +115,8 @@ watch(normalizedData, (items) => {
 })
 const ItemLabel = (item: SegmentedControlItem<any>) =>
   h('span', getStyles('innerLabel'), (slots.label?.({ item }) ?? resolveNode(item.label)) as any)
-const handleClick = (event: MouseEvent) => {
-  if (props.readOnly) event.preventDefault()
-}
-const handleChange = (event: Event, item: SegmentedControlItem<any>) => {
-  if (!props.readOnly) {
-    setValue(item.value)
-    return
-  }
-
-  const input = event.currentTarget as HTMLInputElement
+/** Restores the checked radio of the group to the resolved value. */
+const syncGroup = (input: HTMLInputElement) => {
   const group = input.name
     ? Array.from(
         (input.getRootNode() as ParentNode).querySelectorAll<HTMLInputElement>(
@@ -131,6 +128,22 @@ const handleChange = (event: Event, item: SegmentedControlItem<any>) => {
     radio.checked = radio.value === String(value.value)
   })
 }
+const handleClick = (event: MouseEvent) => {
+  if (props.readOnly) {
+    event.preventDefault()
+    // A cancelled click may leave the previously checked radio unchecked.
+    const input = event.currentTarget as HTMLInputElement
+    queueMicrotask(() => syncGroup(input))
+  }
+}
+const handleChange = (event: Event, item: SegmentedControlItem<any>) => {
+  if (!props.readOnly) {
+    setValue(item.value)
+    return
+  }
+
+  syncGroup(event.currentTarget as HTMLInputElement)
+}
 </script>
 <template>
   <Box
@@ -141,6 +154,7 @@ const handleChange = (event: Event, item: SegmentedControlItem<any>) => {
     }"
     component="div"
     :variant="props.variant"
+    :size="props.size"
     :ref="setParent"
     role="radiogroup"
     :data-disabled="props.disabled || undefined"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box, omitAttrs } from '../../core'
+import { Box, omitAttrs, useProps } from '../../core'
 import { useComboboxContext } from './Combobox.context'
 import type { ComboboxOptionProps, ComboboxSlots } from './Combobox.types'
 
@@ -10,11 +10,14 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<ComboboxOptionProps>(), {
+const rawProps = withDefaults(defineProps<ComboboxOptionProps>(), {
   active: false,
   disabled: false,
   selected: false,
+  classNames: undefined,
+  styles: undefined,
 })
+const props = useProps('ComboboxOption', null, rawProps)
 
 defineSlots<ComboboxSlots>()
 
@@ -29,7 +32,13 @@ const id = useId(props.id)
 const optionAttrs = computed(() => omitAttrs(attrs, ['onClick', 'onMousedown', 'onMouseover']))
 
 const optionStyles = computed(() =>
-  ctx.getStyles('option', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('option', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: props.classNames,
+    styles: props.styles,
+    props,
+  }),
 )
 
 function onClick(event: MouseEvent) {
@@ -62,13 +71,13 @@ function onMouseover(event: MouseEvent) {
   <Box
     v-bind="{ ...optionAttrs, ...optionStyles }"
     :id="id"
+    :value="props.value"
     role="option"
     data-combobox-option=""
     :data-combobox-active="props.active || undefined"
     :data-combobox-disabled="props.disabled || undefined"
     :data-combobox-selected="props.selected || undefined"
-    :aria-disabled="props.disabled || undefined"
-    :aria-selected="props.selected || undefined"
+    :aria-disabled="(attrs as any)['aria-disabled'] ?? (props.disabled || undefined)"
     @click="onClick"
     @mousedown="onMousedown"
     @mouseover="onMouseover"

@@ -1,8 +1,9 @@
+import { withStaticApi } from '../../core'
 import { Combobox } from '../Combobox'
 import { InputBase } from '../InputBase'
 import SelectComponent from './Select.vue'
 
-export const Select = Object.assign(SelectComponent, {
+export const Select = withStaticApi(SelectComponent, {
   classes: { ...InputBase.classes, ...Combobox.classes },
 })
 

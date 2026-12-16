@@ -3,6 +3,7 @@ import { Box } from '../../core'
 import { Button } from '../Button'
 import { Group } from '../Group'
 import { useTourContext } from './Tour.context'
+defineOptions({ name: 'TourNavigation' })
 const ctx = useTourContext()
 </script>
 <template>

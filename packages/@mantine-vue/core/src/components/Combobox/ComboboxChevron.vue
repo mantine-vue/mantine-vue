@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { Box, useStyles } from '../../core'
+import { Box, omitAttrs, useProps, useStyles } from '../../core'
 import { chevronVarsResolver } from './combobox-utils'
 import type { ComboboxChevronProps } from './Combobox.types'
 import classes from './Combobox.module.css'
@@ -10,26 +10,39 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<ComboboxChevronProps>(), {
+const rawProps = withDefaults(defineProps<ComboboxChevronProps>(), {
   error: null,
+  size: undefined,
+  color: undefined,
 })
 
 const attrs = useAttrs()
+const props = useProps('ComboboxChevron', null, rawProps)
 
 const getStyles = useStyles({
   name: 'ComboboxChevron',
   classes,
   props,
   attrs,
+  classNames: (attrs as any).classNames ?? props.classNames,
+  styles: (attrs as any).styles ?? props.styles,
+  unstyled: (attrs as any).unstyled ?? props.unstyled,
+  vars: (attrs as any).vars ?? props.vars,
   varsResolver: chevronVarsResolver,
 })
 
-const chevronStyles = computed(() => getStyles('chevron'))
+const chevronStyles = computed(() =>
+  getStyles('chevron', { className: attrs.class, style: attrs.style as any }),
+)
 
-const chevronMod = computed(() => ({
-  'combobox-chevron': true,
-  error: Boolean(props.error),
-}))
+const svgAttrs = computed(() =>
+  omitAttrs(attrs, ['class', 'style', 'mod', 'classNames', 'styles', 'unstyled', 'vars']),
+)
+
+const chevronMod = computed(() => [
+  { 'combobox-chevron': true, error: Boolean(props.error) },
+  (attrs as any).mod,
+])
 
 /**
  * Bound rather than written literally: `Box` is a component, so a static `xmlns`
@@ -44,7 +57,7 @@ const CHEVRON_PATH =
 
 <template>
   <Box
-    v-bind="{ ...attrs, ...chevronStyles }"
+    v-bind="{ ...svgAttrs, ...chevronStyles }"
     component="svg"
     :size="props.size"
     viewBox="0 0 15 15"

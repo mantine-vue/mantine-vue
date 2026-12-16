@@ -43,7 +43,7 @@ export { varsResolver, renderContent, defaultProps }
 import type { RootRefProps } from '../../core'
 import { computed, h, nextTick, reactive, ref, useAttrs, useSlots, watchEffect } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
+import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
 import { Loader } from '../Loader'
 import { InputClearSection } from './InputClearSection/InputClearSection'
 import { provideInputContext } from './Input.context'
@@ -244,7 +244,11 @@ function onChange(event: Event) {
  * for the `select` case; leaving them in the spread would make Vue merge the two and
  * invoke a consumer handler twice.
  */
-const inputAttrs = computed(() => omitAttrs(attrs, ['onInput', 'onChange']))
+const splitAttrs = computed(() =>
+  extractStyleProps(omitAttrs(attrs, ['onInput', 'onChange']) as Record<string, any>),
+)
+const wrapperStyleProps = computed(() => splitAttrs.value.styleProps)
+const inputAttrs = computed(() => splitAttrs.value.rest)
 
 const inputValue = computed(() =>
   props.component === 'button' || props.component === 'div' ? undefined : value.value,
@@ -254,7 +258,8 @@ const inputValue = computed(() =>
 <template>
   <Box
     :rootRef="setWrapperRef"
-    v-bind="{ ...props.wrapperProps, ...getStyles('wrapper') }"
+    :dir="(attrs as any).dir"
+    v-bind="{ ...wrapperStyleProps, ...props.wrapperProps, ...getStyles('wrapper') }"
     :mod="[
       {
         error: Boolean(props.error) && props.withErrorStyles,
@@ -268,7 +273,7 @@ const inputValue = computed(() =>
       props.mod,
     ]"
     :variant="props.variant"
-    :data-size="props.size"
+    :size="props.size"
   >
     <div
       v-if="leftSection"

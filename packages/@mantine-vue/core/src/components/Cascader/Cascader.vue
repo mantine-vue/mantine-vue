@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, h, onBeforeUnmount, ref, watch, useAttrs, useSlots, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { resolveNode, useDirection } from '../../core'
+import { resolveNode, useDirection, useProps, useStyles } from '../../core'
 import { CheckIcon } from '../Checkbox'
 import { AccordionChevron } from '../Accordion'
 import { Combobox, isExternalInputChange, useCombobox } from '../Combobox'
@@ -47,7 +47,7 @@ const props = withDefaults(defineProps<CascaderProps>(), {
   openOnFocus: true,
   readOnly: false,
   disabled: false,
-  size: 'sm',
+  size: undefined,
   unstyled: false,
 })
 
@@ -65,6 +65,19 @@ defineSlots<CascaderSlots>()
 
 const slots = useSlots()
 const attrs = useAttrs()
+
+const getStyles = useStyles({
+  name: 'Cascader',
+  props,
+  classes,
+  classNames: props.classNames as any,
+  styles: props.styles as any,
+  unstyled: props.unstyled,
+})
+
+/** `size` falls back to `theme.components.Input` / `InputWrapper` defaults, like other inputs. */
+const sizeProps = useProps(['Input', 'InputWrapper', 'Cascader'], { size: 'sm' }, props)
+const size = computed(() => sizeProps.size)
 
 const id = useId((attrs as any).id)
 const internalValue = ref<string[] | null>(props.defaultValue ?? null)
@@ -301,15 +314,13 @@ const renderFlatList = () =>
                 disabled: item.disabled,
               },
               () =>
-                h('span', { class: classes.flatOption }, [
+                h('span', getStyles('flatOption'), [
                   selected && props.withCheckIcon && props.checkIconPosition === 'left'
-                    ? h(CheckIcon, { class: classes.columnOptionCheck })
+                    ? h(CheckIcon, getStyles('columnOptionCheck'))
                     : null,
-                  h('span', { class: classes.columnOptionLabel }, [
-                    renderSearchLabel(item.options),
-                  ]),
+                  h('span', getStyles('columnOptionLabel'), [renderSearchLabel(item.options)]),
                   selected && props.withCheckIcon && props.checkIconPosition !== 'left'
-                    ? h(CheckIcon, { class: classes.columnOptionCheck })
+                    ? h(CheckIcon, getStyles('columnOptionCheck'))
                     : null,
                 ]),
             )
@@ -342,7 +353,7 @@ const renderColumns = () => {
     h(
       UnstyledButton,
       {
-        class: classes.columnsOverflow,
+        ...getStyles('columnsOverflow'),
         'data-position': position,
         tabindex: -1,
         'aria-label':
@@ -363,7 +374,7 @@ const renderColumns = () => {
   return h(
     'div',
     {
-      class: classes.columnsList,
+      ...getStyles('columnsList'),
       role: 'presentation',
       onMouseleave: () => {
         disarmSafeArea()
@@ -382,9 +393,10 @@ const renderColumns = () => {
             ref: (element: HTMLElement | null) => {
               columnElements[level] = element
             },
-            class: classes.column,
+            ...getStyles('column'),
             'data-last': isLast || undefined,
             style: {
+              ...(getStyles('column').style as Record<string, any>),
               width:
                 typeof props.columnWidth === 'number'
                   ? `${props.columnWidth}px`
@@ -399,7 +411,7 @@ const renderColumns = () => {
             h(
               ScrollArea.Autosize,
               {
-                class: classes.columnScroll,
+                ...getStyles('columnScroll'),
                 mah: props.maxDropdownHeight,
                 type: 'scroll',
                 scrollbarSize: 'var(--combobox-padding)',
@@ -420,7 +432,7 @@ const renderColumns = () => {
                         UnstyledButton,
                         {
                           id: optionId(level, option.value),
-                          class: classes.columnOption,
+                          ...getStyles('columnOption'),
                           role: 'option',
                           tabindex: -1,
                           'aria-selected': current || undefined,
@@ -467,9 +479,9 @@ const renderColumns = () => {
                         },
                         () => [
                           selected && props.withCheckIcon && props.checkIconPosition === 'left'
-                            ? h(CheckIcon, { class: classes.columnOptionCheck })
+                            ? h(CheckIcon, getStyles('columnOptionCheck'))
                             : null,
-                          h('span', { class: classes.columnOptionLabel }, [
+                          h('span', getStyles('columnOptionLabel'), [
                             props.renderOption
                               ? props.renderOption(option, level)
                               : (slots.renderOption?.({ option, level }) ??
@@ -477,15 +489,15 @@ const renderColumns = () => {
                                 option.value),
                           ]),
                           selected && props.withCheckIcon && props.checkIconPosition !== 'left'
-                            ? h(CheckIcon, { class: classes.columnOptionCheck })
+                            ? h(CheckIcon, getStyles('columnOptionCheck'))
                             : null,
                           cascaderOptionHasChildren(option)
-                            ? h('span', { class: classes.columnOptionIcon }, h(AccordionChevron))
+                            ? h('span', getStyles('columnOptionIcon'), h(AccordionChevron))
                             : null,
                         ],
                       )
                     })
-                  : h('div', { class: classes.columnEmpty }, [nothingFoundContent()] as any),
+                  : h('div', getStyles('columnEmpty'), [nothingFoundContent()] as any),
             ),
           ],
         )
@@ -622,7 +634,7 @@ const renderRoot = (): VNodeChild => {
       ? optionId(focusedLevel, activePath.value[focusedLevel])
       : undefined
 
-  return h('div', { style: { display: 'contents' } }, [
+  return [
     h(
       Combobox,
       {
@@ -632,7 +644,7 @@ const renderRoot = (): VNodeChild => {
         styles: props.styles,
         unstyled: props.unstyled,
         readOnly: props.readOnly,
-        size: String(props.size),
+        size: String(size.value),
         width: showFlatList.value ? 'target' : 'max-content',
         position: 'bottom-start',
         ...props.comboboxProps,
@@ -659,7 +671,7 @@ const renderRoot = (): VNodeChild => {
                   ...inputAttrs,
                   id: id.value,
                   __staticSelector: 'Cascader',
-                  size: props.size as any,
+                  size: size.value as any,
                   classNames: props.classNames as any,
                   styles: props.styles as any,
                   unstyled: props.unstyled,
@@ -670,7 +682,7 @@ const renderRoot = (): VNodeChild => {
                   'aria-controls': listId,
                   'aria-activedescendant': activeDescendant,
                   __defaultRightSection: h(Combobox.Chevron, {
-                    size: String(props.size),
+                    size: String(size.value),
                     color: props.chevronColor,
                   }),
                   __clearSection: clearButton,
@@ -728,7 +740,7 @@ const renderRoot = (): VNodeChild => {
       value: currentValue.value,
       ...props.hiddenInputProps,
     }),
-  ])
+  ]
 }
 </script>
 

@@ -4,6 +4,7 @@ import { useAppShellContext } from '../AppShell.context'
 import type { AppShellResizeSection } from '../AppShell.types'
 import { clampResizeSize, getCollapseState } from '../use-app-shell-resize/clamp-resize-size'
 import { getResizeDelta, RESIZE_SECTIONS } from '../use-app-shell-resize/resize-section-config'
+import { getSafeAreaInset } from '../use-app-shell-resize/safe-area-inset'
 
 const LABELS: Record<AppShellResizeSection, string> = {
   navbar: 'Resize navbar',
@@ -43,11 +44,9 @@ export const AppShellResizeHandle = defineComponent({
     const measureSectionSize = (sectionElement: HTMLElement) => {
       const rect = sectionElement.getBoundingClientRect()
       const rawSize = config().axis === 'horizontal' ? rect.width : rect.height
-      const variable = config().safeAreaVariable
-      const parsed = variable
-        ? Number.parseFloat(window.getComputedStyle(sectionElement).getPropertyValue(variable))
-        : 0
-      return (rawSize - (Number.isFinite(parsed) ? parsed : 0)) / theme.value.scale
+      return (
+        (rawSize - getSafeAreaInset(sectionElement, config().safeAreaVariable)) / theme.value.scale
+      )
     }
     const getCurrentSize = () => {
       const size = ctx.resize?.[props.section].size

@@ -99,8 +99,11 @@ onMounted(() => {
 
   // Font loading can change line height
   const onFontsLoaded = () => resizeTextarea()
-  document.fonts.addEventListener('loadingdone', onFontsLoaded)
-  cleanupFns.push(() => document.fonts.removeEventListener('loadingdone', onFontsLoaded))
+  const fonts = (document as Document & { fonts?: FontFaceSet }).fonts
+  if (fonts?.addEventListener) {
+    fonts.addEventListener('loadingdone', onFontsLoaded)
+    cleanupFns.push(() => fonts.removeEventListener('loadingdone', onFontsLoaded))
+  }
 
   // Form reset (uncontrolled mode only)
   const onReset = (event: Event) => {
@@ -154,5 +157,11 @@ function onInput(event: Event) {
 </script>
 
 <template>
-  <textarea ref="textareaRef" v-bind="textareaAttrs" :value="value" @input="onInput" />
+  <textarea
+    ref="textareaRef"
+    v-bind="textareaAttrs"
+    :rows="(attrs as any).rows ?? props.minRows"
+    :value="value"
+    @input="onInput"
+  />
 </template>

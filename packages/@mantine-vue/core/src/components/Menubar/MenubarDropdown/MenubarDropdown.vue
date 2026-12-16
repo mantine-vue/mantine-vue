@@ -81,7 +81,7 @@ function handleMouseleave(event: MouseEvent) {
   <MenuDropdown
     v-bind="attrs"
     :data-menubar-dropdown="ctx.id"
-    data-mantine-stop-propagation=""
+    data-mantine-stop-propagation="true"
     @keydown="handleKeydown"
     @mouseenter="handleMouseenter"
     @mouseleave="handleMouseleave"

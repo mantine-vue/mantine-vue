@@ -14,6 +14,17 @@ import { childrenOne } from './combobox-utils'
  * receives the combobox events". The same reasoning applies to
  * `create-app-shell-component` and the modal and drawer compound factories.
  */
+const ARIA_ATTRIBUTES = [
+  'role',
+  'aria-haspopup',
+  'aria-expanded',
+  'aria-controls',
+  'aria-activedescendant',
+  'autoComplete',
+  'data-expanded',
+  'data-mantine-stop-propagation',
+]
+
 export function createComboboxTarget(name: string, withPopover: boolean) {
   return defineComponent({
     name,
@@ -28,7 +39,7 @@ export function createComboboxTarget(name: string, withPopover: boolean) {
     },
     setup(props, { attrs, slots }) {
       const ctx = useComboboxContext()
-      const child = () => childrenOne(slots, name)
+      const child = () => childrenOne(slots, name.replace('Combobox', 'Combobox.'))
       const targetProps = useComboboxTargetProps({
         targetType: props.targetType,
         withAriaAttributes: props.withAriaAttributes,
@@ -39,19 +50,31 @@ export function createComboboxTarget(name: string, withPopover: boolean) {
 
       return () => {
         const vnode = child()
+        // `withAriaAttributes: false` leaves the ARIA attributes (and
+        // `autocomplete`) out entirely, so the target keeps its own values
+        const forwardedProps: Record<string, any> = { ...targetProps }
+        if (props.withAriaAttributes === false) {
+          for (const key of ARIA_ATTRIBUTES) {
+            delete forwardedProps[key]
+          }
+        }
         const cloned = cloneVNode(
           vnode,
           {
             ...attrs,
-            ...targetProps,
+            ...forwardedProps,
             [props.refProp]: mergeRefs(
               (node: any) => {
                 // The child may be a wrapper such as `InputBase`, so the focusable
                 // element inside it is what the store has to steer.
+                // Text fields come first: sections such as a country picker button may
+                // precede the input inside the wrapper.
                 const root = node?.$el ?? node
                 ctx.store.targetRef.value = root?.matches?.('input,button,[tabindex]')
                   ? root
-                  : (root?.querySelector?.('input,button,[tabindex]') ?? root)
+                  : (root?.querySelector?.('input:not([type="hidden"]),textarea') ??
+                    root?.querySelector?.('input,button,[tabindex]') ??
+                    root)
               },
               (vnode as any).ref,
             ),

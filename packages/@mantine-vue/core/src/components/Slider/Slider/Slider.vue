@@ -202,15 +202,15 @@ function onKeydown(event: KeyboardEvent) {
 
   const next = props.restrictToMarks
     ? increase
-      ? getNextMarkValue(valueRef.value, props.marks)
-      : getPreviousMarkValue(valueRef.value, props.marks)
-    : valueRef.value + (increase ? props.step : -props.step)
+      ? getNextMarkValue(current.value, props.marks)
+      : getPreviousMarkValue(current.value, props.marks)
+    : current.value + (increase ? props.step : -props.step)
 
-  update(
-    (clamp(next, domain.value[0], domain.value[1]) - domain.value[0]) /
-      (domain.value[1] - domain.value[0]),
-    true,
-  )
+  // Keyboard steps are added to the current value as is, without snapping it to the step grid.
+  const value = getFloatingValue(clamp(next, minValue.value, maxValue.value), precision.value)
+  setCurrent(value)
+  valueRef.value = value
+  emit('change-end', value)
 }
 
 const position = computed(() =>
@@ -311,12 +311,6 @@ defineExpose({ rootElement })
       </Thumb>
     </Track>
 
-    <input
-      v-if="props.name"
-      type="hidden"
-      :name="props.name"
-      :value="current"
-      v-bind="props.hiddenInputProps"
-    />
+    <input type="hidden" :name="props.name" :value="scaled" v-bind="props.hiddenInputProps" />
   </SliderRoot>
 </template>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, useAttrs } from 'vue'
+import { computed, inject, onBeforeUnmount, provide, ref, useAttrs, watch } from 'vue'
 import { filterProps, useStyles } from '../../core'
 import { useDelayedHover } from '../../utils/Floating'
 import { Popover } from '../Popover'
-import { provideMenuContext } from './Menu.context'
+import { MenuContextKey, MenuSubMarkerKey, provideMenuContext } from './Menu.context'
 import type { MenuProps, MenuSlots } from './Menu.types'
 import classes from './Menu.module.css'
 
@@ -76,9 +76,57 @@ function change(value: boolean) {
   }
 }
 
+/** With `trigger="click-hover"`, a menu opened by a click stays open when the pointer leaves. */
+const openedViaClick = ref(false)
+
 const open = () => !current() && change(true)
-const close = () => current() && change(false)
+const close = () => {
+  openedViaClick.value = false
+  return current() && change(false)
+}
 const toggle = () => (current() ? close() : open())
+
+/** Only one submenu of this menu is open at a time: opening one closes its sibling. */
+let activeSubClose: (() => void) | null = null
+const registerOpenSub = (closeFn: () => void) => {
+  if (activeSubClose && activeSubClose !== closeFn) {
+    activeSubClose()
+  }
+  activeSubClose = closeFn
+  return () => {
+    if (activeSubClose === closeFn) {
+      activeSubClose = null
+    }
+  }
+}
+
+// A submenu registers with the menu it belongs to. The marker is reset for descendants,
+// so a plain `Menu` rendered inside a submenu is not mistaken for one.
+const isSub = inject(MenuSubMarkerKey, false)
+const parentMenu = isSub ? inject(MenuContextKey, null) : null
+provide(MenuSubMarkerKey, false)
+
+let unregisterFromParent: (() => void) | null = null
+const closeAsSub = () => close()
+
+watch(
+  current,
+  (isOpened) => {
+    if (!parentMenu) {
+      return
+    }
+
+    if (isOpened) {
+      unregisterFromParent = parentMenu.registerOpenSub(closeAsSub)
+    } else {
+      unregisterFromParent?.()
+      unregisterFromParent = null
+    }
+  },
+  { immediate: true },
+)
+
+onBeforeUnmount(() => unregisterFromParent?.())
 
 const delayed = useDelayedHover({
   open,
@@ -118,6 +166,13 @@ provideMenuContext({
   },
   toggleDropdown: toggle,
   closeDropdownImmediately: close,
+  registerOpenSub,
+  get openedViaClick() {
+    return openedViaClick.value
+  },
+  setOpenedViaClick: (value: boolean) => {
+    openedViaClick.value = value
+  },
   // A click-triggered menu opens and closes instantly; a hover-triggered one needs the
   // grace periods so the pointer can cross the gap to the dropdown.
   openDropdown: props.trigger === 'click' ? open : delayed.openDropdown,

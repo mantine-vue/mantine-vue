@@ -86,7 +86,7 @@ const rootProps = computed(() => ({
 
       <template v-if="isResponsive">
         <PaginationItemsGroup />
-        <PaginationLabel />
+        <PaginationLabel :format-label="props.formatLabel" />
       </template>
       <PaginationItems v-else-if="props.withPages" />
 

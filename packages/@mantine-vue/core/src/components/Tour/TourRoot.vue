@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs } from 'vue'
+import { computed, ref, shallowRef, useAttrs } from 'vue'
 import { assignRef, useId } from '@mantine-vue/hooks'
-import { Box, useDirection, useStyles } from '../../core'
+import { Box, omitAttrs, useStyles } from '../../core'
 import { OptionalPortal } from '../Portal'
 import { defaultTourLabels, provideTourContext } from './Tour.context'
 import { varsResolver } from './Tour.vue'
+import { useTourState } from './use-tour-state'
 import type { TourEmits, TourRootProps } from './Tour.types'
 import classes from './Tour.module.css'
 defineOptions({ name: 'TourRoot', inheritAttrs: false })
@@ -23,18 +24,16 @@ const props = withDefaults(defineProps<TourRootProps & RootRefProps<Element>>(),
   withinPortal: true,
   zIndex: 10000,
   overlayColor: 'rgba(0, 0, 0, 0.5)',
+  transitionProps: () => ({ duration: 200, transition: 'fade' }),
   unstyled: false,
 })
 const emit = defineEmits<TourEmits>()
 const attrs = useAttrs()
-const { dir } = useDirection()
-const internal = ref(props.defaultStep)
 const rootElement = ref<Element | null>(null)
 const id = useId()
-const titleMounted = ref(false)
-const bodyMounted = ref(false)
-const targetElement = ref<HTMLElement | null>(null)
-const step = computed(() => (props.step === undefined ? internal.value : props.step))
+const registeredTitleId = ref<string | null>(null)
+const registeredBodyId = ref<string | null>(null)
+const targetElement = shallowRef<HTMLElement | null>(null)
 const labels = computed(() => ({ ...defaultTourLabels, ...props.labels }))
 const getStyles = useStyles({
   name: 'Tour',
@@ -47,66 +46,76 @@ const getStyles = useStyles({
   unstyled: props.unstyled,
   varsResolver,
 })
-function setStep(value: number) {
-  if (props.step === undefined) internal.value = value
-  emit('update:step', value)
-  emit('stepChange', value)
-}
-function close() {
-  emit('close')
-}
-function onKeydown(event: KeyboardEvent) {
-  if (!props.active || event.isComposing) return
-  if (event.key === 'Escape' && props.closeOnEscape) {
-    close()
-    return
-  }
-  if (!props.withKeyboardNavigation || targetElement.value?.contains(event.target as Node)) return
-  const next = dir.value === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-  const back = dir.value === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-  if (event.key === next) {
-    event.preventDefault()
-    if (step.value < props.stepsCount - 1) setStep(step.value + 1)
-    else close()
-  } else if (event.key === back && step.value > 0) {
-    event.preventDefault()
-    setStep(step.value - 1)
-  }
-}
-onMounted(() => window.addEventListener('keydown', onKeydown, true))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown, true))
+
+const { currentStep, setStep, close } = useTourState({
+  active: () => props.active,
+  step: () => props.step,
+  defaultStep: () => props.defaultStep,
+  mode: () => 'guided',
+  stepsCount: () => props.stepsCount,
+  closeOnEscape: () => props.closeOnEscape,
+  withKeyboardNavigation: () => props.withKeyboardNavigation,
+  targetElement: () => targetElement.value,
+  onClose: () => emit('close'),
+  onStepChange: (value) => {
+    emit('update:step', value)
+    emit('stepChange', value)
+  },
+  onStepOpen: (value) => emit('stepOpen', value),
+  onStepClose: (value) => emit('stepClose', value),
+})
+
 provideTourContext({
   getStyles,
   get step() {
-    return step.value
+    return currentStep.value
   },
   setStep,
-  stepsCount: props.stepsCount,
+  get stepsCount() {
+    return props.stepsCount
+  },
   close,
-  withOverlay: props.withOverlay,
-  withOverlayInteraction: props.withOverlayInteraction,
-  withCloseButton: props.withCloseButton,
-  closeOnOverlayClick: props.closeOnOverlayClick,
-  spotlightPadding: props.spotlightPadding,
-  spotlightRadius: props.spotlightRadius,
-  color: props.color,
+  get withOverlay() {
+    return props.withOverlay
+  },
+  get withOverlayInteraction() {
+    return props.withOverlayInteraction
+  },
+  get withCloseButton() {
+    return props.withCloseButton
+  },
+  get closeOnOverlayClick() {
+    return props.closeOnOverlayClick
+  },
+  get spotlightPadding() {
+    return props.spotlightPadding
+  },
+  get spotlightRadius() {
+    return props.spotlightRadius ?? 4
+  },
+  get color() {
+    return props.color
+  },
+  get transitionProps() {
+    return props.transitionProps
+  },
   get labels() {
     return labels.value
   },
   get titleId() {
-    return `${id.value}-title`
+    return registeredTitleId.value ?? `${id.value}-title`
   },
   get bodyId() {
-    return `${id.value}-body`
+    return registeredBodyId.value ?? `${id.value}-body`
   },
   get titleMounted() {
-    return titleMounted.value
+    return registeredTitleId.value !== null
   },
   get bodyMounted() {
-    return bodyMounted.value
+    return registeredBodyId.value !== null
   },
-  registerTitle: (value) => (titleMounted.value = value !== null),
-  registerBody: (value) => (bodyMounted.value = value !== null),
+  registerTitle: (value) => (registeredTitleId.value = value),
+  registerBody: (value) => (registeredBodyId.value = value),
   get targetElement() {
     return targetElement.value
   },
@@ -122,7 +131,10 @@ function setRootRef(node: any) {
     ><Box
       v-if="props.active"
       :root-ref="setRootRef"
-      v-bind="{ ...attrs, ...getStyles('root', { className: attrs.class, style: attrs.style }) }"
+      v-bind="{
+        ...omitAttrs(attrs, ['class', 'style']),
+        ...getStyles('root', { className: attrs.class, style: attrs.style }),
+      }"
       ><slot /></Box
   ></OptionalPortal>
 </template>

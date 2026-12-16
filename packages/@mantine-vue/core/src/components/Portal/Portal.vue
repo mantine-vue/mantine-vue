@@ -4,6 +4,7 @@ const sharedPortal = { node: null as HTMLElement | null }
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
+import { assignRef } from '@mantine-vue/hooks'
 import type { PortalOwnProps, PortalSlots } from './Portal.types'
 
 defineOptions({ name: 'Portal', inheritAttrs: false })
@@ -11,6 +12,7 @@ defineOptions({ name: 'Portal', inheritAttrs: false })
 const props = withDefaults(defineProps<PortalOwnProps>(), {
   target: undefined,
   reuseTargetNode: true,
+  rootRef: undefined,
 })
 defineSlots<PortalSlots>()
 
@@ -109,6 +111,11 @@ function resolveTarget() {
 }
 
 let stopWatching: (() => void) | undefined
+
+/** The node is reported once per resolved target, so a waiting portal reports nothing. */
+watch(node, (value) => {
+  if (value) assignRef(props.rootRef, value)
+})
 
 onMounted(() => {
   mounted.value = true

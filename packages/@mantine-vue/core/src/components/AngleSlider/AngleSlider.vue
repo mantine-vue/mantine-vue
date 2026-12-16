@@ -180,7 +180,12 @@ const renderLabel = () => (props.formatLabel ? props.formatLabel(value.value) : 
 </script>
 
 <template>
-  <Box :ref="setRootRef" v-bind="{ ...attrs, ...rootStyles }" :mod="{ disabled: props.disabled }">
+  <Box
+    :ref="setRootRef"
+    v-bind="{ ...attrs, ...rootStyles }"
+    :size="props.size"
+    :mod="[{ disabled: props.disabled }, (attrs as any).mod]"
+  >
     <div v-if="hasMarks" v-bind="getStyles('marks')">
       <div
         v-for="(mark, index) in props.marks"

@@ -3,7 +3,8 @@ import { cloneVNode, h, useAttrs, useSlots, type VNodeChild } from 'vue'
 import { useDirection } from '../../core'
 import { PopoverTarget } from '../Popover'
 import { useMenuContext } from './Menu.context'
-import { call, focusFirstSubItem } from './menu-utils'
+import { focusFirstSubItem } from './menu-utils'
+import { one } from '../Popover/popover-utils'
 import type { MenuSlots, MenuSubTargetProps } from './Menu.types'
 
 defineOptions({
@@ -24,28 +25,16 @@ const { dir } = useDirection()
 
 /** Clones the child with the submenu trigger handlers merged in. */
 function renderChild(): VNodeChild {
-  const children = slots.default?.() ?? []
-
-  // Not a single child: pass it through untouched rather than guessing.
-  if (children.length !== 1) {
-    return children
-  }
-
-  const child = children[0]
-  const childProps = (child.props ?? {}) as Record<string, any>
+  const child = one({ default: slots.default }, 'Menu.Sub.Target')
 
   return cloneVNode(
     child,
     {
-      onClick: (event: MouseEvent) => {
-        call(childProps.onClick, event)
-        ctx.toggleDropdown()
-      },
+      // `cloneVNode(..., true)` merges these with the child's own listeners, which run first.
+      onClick: () => ctx.toggleDropdown(),
       onMouseenter: ctx.openDropdown,
       onMouseleave: ctx.closeDropdown,
       onKeydown: (event: KeyboardEvent) => {
-        call(childProps.onKeydown ?? childProps.onKeyDown, event)
-
         if (event.defaultPrevented) {
           return
         }

@@ -37,6 +37,7 @@ const getStyles = useStyles({
   vars: props.vars as any,
   varsResolver,
   unstyled: props.unstyled,
+  rootSelector: 'group',
 })
 
 const rootElement = ref<Element | null>(null)

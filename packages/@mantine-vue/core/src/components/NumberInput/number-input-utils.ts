@@ -121,7 +121,13 @@ export function parseNumberInputValue(
 
   const parsed = Number(normalized)
 
-  if (Number.isNaN(parsed) || Math.abs(parsed) > Number.MAX_SAFE_INTEGER) {
+  // A value of 14 characters or more (the decimal separator aside) stays a
+  // string: a float cannot represent every such value exactly.
+  if (
+    Number.isNaN(parsed) ||
+    Math.abs(parsed) >= Number.MAX_SAFE_INTEGER ||
+    normalized.replace('.', '').length >= 14
+  ) {
     return normalized
   }
 
@@ -136,6 +142,7 @@ export function sanitizeNumberInputString(
 ) {
   let normalized = ''
   let hasDecimalSeparator = false
+  let minusSigns = 0
 
   for (const character of rawValue) {
     if (character === '.' && !allowDecimal) {
@@ -144,12 +151,18 @@ export function sanitizeNumberInputString(
 
     if (/\d/.test(character)) {
       normalized += character
-    } else if (character === '-' && allowNegative && normalized.length === 0) {
-      normalized = '-'
+    } else if (character === '-' && allowNegative) {
+      minusSigns += 1
     } else if (character === '.' && allowDecimal && !hasDecimalSeparator) {
       normalized += character
       hasDecimalSeparator = true
     }
+  }
+
+  // A minus sign typed anywhere negates the value, and a
+  // second one cancels it.
+  if (minusSigns % 2 === 1) {
+    normalized = `-${normalized}`
   }
 
   if (normalized.startsWith('.')) {
@@ -289,12 +302,22 @@ export function isInRange(
   return minValid && maxValid
 }
 
-export function isStrictAllowed(value: NumberInputValue, min?: number, max?: number) {
+export function isStrictAllowed(
+  value: NumberInputValue,
+  min?: number | bigint,
+  max?: number | bigint,
+) {
   if (value === '' || value === '-') {
     return true
   }
 
   if (typeof value === 'bigint') {
+    return (
+      (min === undefined || value >= BigInt(min)) && (max === undefined || value <= BigInt(max))
+    )
+  }
+
+  if (typeof min === 'bigint' || typeof max === 'bigint') {
     return true
   }
 

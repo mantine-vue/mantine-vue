@@ -73,6 +73,7 @@ defineExpose({ rootElement })
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
     }"
     :mod="[{ orientation: props.orientation }, props.mod]"
+    :size="props.size"
   >
     <slot />
   </Box>

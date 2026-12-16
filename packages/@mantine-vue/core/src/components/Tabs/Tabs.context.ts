@@ -10,6 +10,12 @@ export interface TabsContextValue {
   onChange: (value: string | null) => void
   getTabId: (value: string) => string
   getPanelId: (value: string) => string
+
+  /** Registers a mounted panel for `value`, returns the function that unregisters it. */
+  registerPanel: (value: string) => () => void
+
+  /** Whether a panel for `value` is mounted, so its tab can point `aria-controls` at it. */
+  hasPanel: (value: string) => boolean
   variant?: string
   color?: string
   radius?: string | number

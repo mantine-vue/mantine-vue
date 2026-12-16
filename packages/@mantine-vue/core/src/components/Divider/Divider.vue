@@ -77,6 +77,8 @@ defineExpose({ rootElement })
     v-bind="{ ...attrs, ...getStyles('root') }"
     role="separator"
     :mod="rootMod"
+    :variant="props.variant"
+    :size="props.size"
   >
     <Box
       v-if="hasNode(label)"

@@ -12,7 +12,7 @@ import type {
   ModalOverlay,
   ModalTitle,
 } from './Modal.compound'
-import type { ModalRoot } from './Modal'
+import type { ModalRoot, ModalStack } from './Modal'
 
 export type ModalStylesNames =
   | 'root'
@@ -48,6 +48,7 @@ export type ModalFactory = Factory<{
     Header: typeof ModalHeader
     Title: typeof ModalTitle
     CloseButton: typeof ModalCloseButton
+    Stack: typeof ModalStack
   }
 }>
 
@@ -57,6 +58,11 @@ export interface ModalSlots {
 
   /** Title of the modal, rendered inside `Modal.Title`. */
   title?: () => VNodeChild
+}
+
+export interface ModalStackSlots {
+  /** The `Modal` components that make up the stack. */
+  default?: () => VNodeChild
 }
 
 export interface ModalRootSlots {
@@ -170,4 +176,7 @@ export interface ModalProps extends ModalRootProps {
 
   /** Props passed down to `Modal.CloseButton`. */
   closeButtonProps?: ModalBaseCloseButtonProps
+
+  /** Id of the modal within its `Modal.Stack`. Required for stacked modals. */
+  stackId?: string
 }

@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
+import { assignRef } from '@mantine-vue/hooks'
 import type { CloseIconOwnProps } from './CloseIcon.types'
 
 defineOptions({ name: 'CloseIcon', inheritAttrs: false })
 
 const props = withDefaults(defineProps<CloseIconOwnProps>(), {
   size: 'var(--cb-icon-size, 70%)',
+  rootRef: undefined,
 })
 const attrs = useAttrs()
+
+const setRootRef = (node: unknown) => assignRef(props.rootRef, node as SVGSVGElement | null)
 
 const iconStyle = computed(() => ({
   ...(attrs.style as any),
@@ -19,6 +23,7 @@ const iconStyle = computed(() => ({
 <template>
   <svg
     v-bind="attrs"
+    :ref="setRootRef"
     viewBox="0 0 15 15"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"

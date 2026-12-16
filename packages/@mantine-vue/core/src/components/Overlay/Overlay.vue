@@ -77,7 +77,7 @@ defineExpose({ rootElement })
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
     }"
     :component="props.component"
-    :mod="{ center: props.center, fixed: props.fixed }"
+    :mod="[{ center: props.center, fixed: props.fixed }, (attrs as any).mod]"
     :rootRef="setRootRef"
   >
     <slot />

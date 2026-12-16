@@ -182,7 +182,7 @@ function onKeydown(event: KeyboardEvent) {
     :model-value="value"
     type="search"
     data-autofocus=""
-    data-mantine-stop-propagation=""
+    data-mantine-stop-propagation="true"
     __static-selector="Menu"
     :class-names="inputClassNames"
     :styles="inputStyles"

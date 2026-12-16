@@ -45,7 +45,9 @@ function handleClick(event: MouseEvent) {
         :z-index="ctx.zIndex"
         :unstyled="ctx.unstyled"
         @click="handleClick"
-      />
+      >
+        <slot />
+      </Overlay>
     </template>
   </MantineTransition>
 </template>

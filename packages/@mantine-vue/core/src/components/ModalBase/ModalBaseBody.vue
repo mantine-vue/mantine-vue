@@ -17,7 +17,7 @@ const getBodyId = useModalBodyId()
 <template>
   <Box
     v-bind="omitAttrs(attrs, ['class'])"
-    :id="getBodyId()"
+    :id="(attrs.id as string | undefined) || getBodyId()"
     :class="[!ctx.unstyled && classes.body, attrs.class]"
   >
     <slot />

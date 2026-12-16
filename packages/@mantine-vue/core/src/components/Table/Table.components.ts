@@ -1,3 +1,4 @@
+import { withStaticApi } from '../../core'
 import classes from './Table.module.css'
 import TableThComponent from './TableTh.vue'
 import TableTdComponent from './TableTd.vue'
@@ -13,13 +14,13 @@ import TableCaptionComponent from './TableCaption.vue'
  * named components rather than one with an `element` prop, because the names are public
  * and `findComponent({ name })` depends on them.
  */
-export const TableTh = Object.assign(TableThComponent, { classes })
-export const TableTd = Object.assign(TableTdComponent, { classes })
-export const TableTr = Object.assign(TableTrComponent, { classes })
-export const TableThead = Object.assign(TableTheadComponent, { classes })
-export const TableTbody = Object.assign(TableTbodyComponent, { classes })
-export const TableTfoot = Object.assign(TableTfootComponent, { classes })
-export const TableCaption = Object.assign(TableCaptionComponent, { classes })
+export const TableTh = withStaticApi(TableThComponent, { classes })
+export const TableTd = withStaticApi(TableTdComponent, { classes })
+export const TableTr = withStaticApi(TableTrComponent, { classes })
+export const TableThead = withStaticApi(TableTheadComponent, { classes })
+export const TableTbody = withStaticApi(TableTbodyComponent, { classes })
+export const TableTfoot = withStaticApi(TableTfootComponent, { classes })
+export const TableCaption = withStaticApi(TableCaptionComponent, { classes })
 
 export type {
   TableElementName,

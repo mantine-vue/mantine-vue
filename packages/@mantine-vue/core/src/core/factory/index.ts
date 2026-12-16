@@ -11,7 +11,7 @@ export type {
   PropsOf,
 } from './create-polymorphic-component'
 
-export { createWithProps, factory, identity } from './factory'
+export { createWithProps, factory, identity, withStaticApi } from './factory'
 export type {
   ComponentClasses,
   ComponentVariablesResolver,

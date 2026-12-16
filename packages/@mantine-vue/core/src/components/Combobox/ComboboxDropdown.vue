@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
+import { useProps } from '../../core'
 import { PopoverDropdown } from '../Popover'
 import { useComboboxContext } from './Combobox.context'
 import type { ComboboxDropdownProps, ComboboxSlots } from './Combobox.types'
@@ -9,9 +10,12 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = withDefaults(defineProps<ComboboxDropdownProps>(), {
+const rawProps = withDefaults(defineProps<ComboboxDropdownProps>(), {
   hidden: false,
+  classNames: undefined,
+  styles: undefined,
 })
+const props = useProps('ComboboxDropdown', null, rawProps)
 
 defineSlots<ComboboxSlots>()
 
@@ -19,7 +23,13 @@ const attrs = useAttrs()
 const ctx = useComboboxContext()
 
 const dropdownStyles = computed(() =>
-  ctx.getStyles('dropdown', { className: attrs.class, style: attrs.style }),
+  ctx.getStyles('dropdown', {
+    className: attrs.class,
+    style: attrs.style,
+    classNames: props.classNames,
+    styles: props.styles,
+    props,
+  }),
 )
 </script>
 

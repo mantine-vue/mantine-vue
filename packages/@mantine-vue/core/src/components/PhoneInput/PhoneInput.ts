@@ -1,7 +1,8 @@
+import { withStaticApi } from '../../core'
 import { Combobox } from '../Combobox'
 import PhoneInputComponent, { mergedClasses } from './PhoneInput.vue'
 
-export const PhoneInput = Object.assign(PhoneInputComponent, {
+export const PhoneInput = withStaticApi(PhoneInputComponent, {
   classes: { ...Combobox.classes, ...mergedClasses },
 })
 

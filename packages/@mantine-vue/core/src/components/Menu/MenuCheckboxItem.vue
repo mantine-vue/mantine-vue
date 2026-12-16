@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { computed, inject, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
+import {
+  computed,
+  getCurrentInstance,
+  h,
+  inject,
+  ref,
+  useAttrs,
+  useSlots,
+  type VNodeChild,
+} from 'vue'
+import { CheckIcon } from '../Checkbox/CheckIcon'
 import MenuItem from './MenuItem.vue'
 import { useMenuContext } from './Menu.context'
 import { MenuCheckboxGroupKey } from './Menu.select-context'
@@ -33,22 +43,37 @@ const menu = useMenuContext()
 
 const local = ref(props.defaultChecked)
 
-const checked = computed(() =>
-  group && props.value != null
-    ? (group.value || []).includes(props.value)
-    : (props.checked ?? local.value),
+const instance = getCurrentInstance()
+
+/** An item's own `onChange` takes over from the group's. */
+const hasOwnListener = () => {
+  const vnodeProps = instance?.vnode.props ?? {}
+  return Boolean(vnodeProps.onChange || vnodeProps['onUpdate:checked'])
+}
+
+/** `checked`, then the group value, then the item's own uncontrolled state. */
+const checked = computed(
+  () =>
+    props.checked ??
+    (group && props.value != null ? (group.value || []).includes(props.value) : undefined) ??
+    local.value,
 )
+
+const controlled = () => props.checked !== undefined || (!!group && props.value != null)
 
 function toggle() {
   const next = !checked.value
 
-  if (group && props.value != null) {
+  if (!hasOwnListener() && group && props.value != null) {
     group.setValue(
       next
         ? [...(group.value || []), props.value]
         : (group.value || []).filter((v: string) => v !== props.value),
     )
-  } else if (props.checked === undefined) {
+    return
+  }
+
+  if (!controlled()) {
     local.value = next
   }
 
@@ -64,7 +89,7 @@ const checkIcon = computed(() =>
       ? typeof props.checkIcon === 'function'
         ? (props.checkIcon as any)()
         : props.checkIcon
-      : (menu.checkIcon ?? '✓'),
+      : (menu.checkIcon ?? h(CheckIcon, { size: 10 })),
 )
 
 /** The space is always reserved unless alignment is off, so labels do not jump. */

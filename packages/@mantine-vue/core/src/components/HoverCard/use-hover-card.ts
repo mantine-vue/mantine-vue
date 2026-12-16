@@ -8,12 +8,17 @@ export function useHoverCard(settings: {
   onOpen?: () => void
   onClose?: () => void
   onDismiss?: () => void
+  closeOnEscape?: () => boolean
 }) {
   const group = inject(HoverCardGroupKey, { withinGroup: false, openDelay: 0, closeDelay: 0 })
   const opened = ref(!!settings.defaultOpened)
   const targetRef = ref<HTMLElement | null>(null)
   const assignTarget = (node: HTMLElement | null) => {
     targetRef.value = node
+  }
+  const dropdownRef = ref<HTMLElement | null>(null)
+  const assignDropdown = (node: HTMLElement | null) => {
+    dropdownRef.value = node
   }
   let openTimer: ReturnType<typeof setTimeout> | undefined
   let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -38,6 +43,11 @@ export function useHoverCard(settings: {
     const delay = group.withinGroup ? group.closeDelay : (settings.closeDelay ?? 150)
     if (delay) closeTimer = setTimeout(() => change(false), delay)
     else change(false)
+  }
+  /** Focus opens the card without `openDelay`. */
+  const openImmediately = () => {
+    clear()
+    change(true)
   }
   const closeImmediately = () => {
     clear()
@@ -74,9 +84,39 @@ export function useHoverCard(settings: {
     { flush: 'post' },
   )
 
+  // `Escape` anywhere in the document dismisses an opened card.
+  const onDocumentKeydown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape' && opened.value && (settings.closeOnEscape?.() ?? true)) {
+      dismiss()
+    }
+  }
+  watch(
+    opened,
+    (isOpened) => {
+      if (typeof document === 'undefined') return
+      if (isOpened) document.addEventListener('keydown', onDocumentKeydown)
+      else document.removeEventListener('keydown', onDocumentKeydown)
+    },
+    { immediate: true },
+  )
+
   onBeforeUnmount(() => {
     clear()
     stopObserver()
+    if (typeof document !== 'undefined') {
+      document.removeEventListener('keydown', onDocumentKeydown)
+    }
   })
-  return { opened, openDropdown, closeDropdown, closeImmediately, dismiss, assignTarget }
+  return {
+    opened,
+    openDropdown,
+    openImmediately,
+    closeDropdown,
+    closeImmediately,
+    dismiss,
+    assignTarget,
+    assignDropdown,
+    targetRef,
+    dropdownRef,
+  }
 }

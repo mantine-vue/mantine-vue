@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, shallowRef, watch, type ComputedRef } from 'vue'
+import { computed, onScopeDispose, shallowRef, watch, type ComputedRef } from 'vue'
 import type { MentionDataFn, MentionItem, MentionResult, MentionsFilter } from './Mentions.types'
 import type { ResolvedMentionSource } from './resolve-sources'
 
@@ -71,14 +71,16 @@ export function useMentionsQuery({
 
   const isFunctionData = () => typeof source()?.props.data === 'function'
 
+  // Separate watch sources are compared one by one: a new
+  // `data` function for the same query must not refetch.
   watch(
-    () => [
-      source()?.sourceIndex ?? -1,
-      query(),
-      enabled(),
-      isFunctionData(),
-      source()?.props.maxSuggestions,
-      source()?.props.debounceMs ?? 0,
+    [
+      () => source()?.sourceIndex ?? -1,
+      query,
+      enabled,
+      isFunctionData,
+      () => source()?.props.maxSuggestions,
+      () => source()?.props.debounceMs ?? 0,
     ],
     () => {
       cleanup?.()
@@ -151,7 +153,7 @@ export function useMentionsQuery({
     { immediate: true },
   )
 
-  onBeforeUnmount(() => cleanup?.())
+  onScopeDispose(() => cleanup?.())
 
   return computed<MentionsQueryState>(() => {
     const currentSource = source()

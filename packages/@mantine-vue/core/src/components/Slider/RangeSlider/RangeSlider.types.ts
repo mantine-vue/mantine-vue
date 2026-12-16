@@ -67,8 +67,17 @@ export interface RangeSliderOwnProps
    */
   pushOnOverlap?: boolean
 
-  /** `aria-label` of each thumb, as a `[from, to]` pair. */
-  thumbLabel?: [string, string]
+  /**
+   * `aria-label` of the thumbs: one string for both, or a `[from, to]` pair. Overridden by
+   * `thumbFromLabel` and `thumbToLabel`.
+   */
+  thumbLabel?: string | [string, string]
+
+  /** First thumb `aria-label` */
+  thumbFromLabel?: string
+
+  /** Second thumb `aria-label` */
+  thumbToLabel?: string
 
   /** Content rendered inside each thumb, as a `[from, to]` pair. */
   thumbChildren?: [MantineNode, MantineNode]

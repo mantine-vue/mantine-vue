@@ -178,6 +178,7 @@ function onSwatchChangeEnd(color: string) {
 <template>
   <Box
     v-bind="{ ...attrs, ...getStyles('wrapper', { className: attrs.class, style: attrs.style }) }"
+    :size="props.size"
     :mod="[{ fullWidth: props.fullWidth }, props.mod]"
   >
     <input

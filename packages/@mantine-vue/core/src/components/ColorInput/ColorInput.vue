@@ -1,6 +1,24 @@
+<script lang="ts">
+import { createVarsResolver, getSize } from '../../core'
+
+const varsResolver = createVarsResolver<any>((_, { size }) => ({
+  eyeDropperIcon: {
+    '--ci-eye-dropper-icon-size': getSize(size, 'ci-eye-dropper-icon-size'),
+  },
+  eyeDropperButton: {
+    '--ci-button-size': getSize(size, 'ci-button-size'),
+  },
+  colorPreview: {
+    '--ci-preview-size': getSize(size, 'ci-preview-size'),
+  },
+}))
+
+export { varsResolver }
+</script>
+
 <script setup lang="ts">
 import { computed, h, ref, useAttrs, useSlots, watch } from 'vue'
-import { resolveNode } from '../../core'
+import { resolveNode, useStyles } from '../../core'
 import { ActionIcon } from '../ActionIcon'
 import { ColorPicker, convertHsvaTo, isColorValid, parseColor } from '../ColorPicker'
 import { ColorSwatch } from '../ColorSwatch'
@@ -39,6 +57,23 @@ defineSlots<ColorInputSlots>()
 
 const slots = useSlots()
 const attrs = useAttrs()
+
+const stylesProps = {
+  get size() {
+    return (attrs as any).size
+  },
+}
+
+const getStyles = useStyles({
+  name: 'ColorInput',
+  props: stylesProps,
+  classes,
+  classNames: (attrs as any).classNames,
+  styles: (attrs as any).styles,
+  unstyled: (attrs as any).unstyled,
+  vars: (attrs as any).vars,
+  varsResolver,
+})
 
 const internal = ref(props.defaultValue)
 
@@ -122,8 +157,8 @@ const preview = computed(() =>
     ? h(ColorSwatch, {
         // An unparseable value would render as a transparent swatch, so fall back.
         color: isColorValid(value.value) ? value.value : '#fff',
-        size: 'var(--ci-preview-size, 18px)',
-        class: classes.colorPreview,
+        size: 'var(--ci-preview-size)',
+        ...getStyles('colorPreview'),
         'aria-hidden': true,
       })
     : undefined,
@@ -142,13 +177,13 @@ const eye = computed(() =>
           __staticSelector: 'ColorInput',
           variant: 'subtle',
           color: 'gray',
-          class: classes.eyeDropperButton,
+          ...getStyles('eyeDropperButton'),
           'aria-label': 'Pick color from screen',
           onClick: useEyeDropper,
         },
         () =>
           resolveNode(props.eyeDropperIcon, slots.eyeDropperIcon) ??
-          h(EyeDropperIcon, { class: classes.eyeDropperIcon }),
+          h(EyeDropperIcon, getStyles('eyeDropperIcon')),
       )
     : undefined,
 )
@@ -219,7 +254,7 @@ function onColorSwatchClick() {
     v-bind="props.popoverProps"
     position="bottom-start"
     :offset="5"
-    :opened="opened"
+    :opened="props.popoverProps?.opened ?? opened"
     :with-roles="false"
     :disabled="pickerDisabled"
     :width="props.fullWidth ? 'target' : undefined"

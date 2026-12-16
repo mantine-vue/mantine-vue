@@ -7,7 +7,7 @@ defineOptions({ name: 'ToolbarToggle', inheritAttrs: false })
 const props = withDefaults(defineProps<ToolbarToggleProps>(), {
   component: 'button',
   disabled: false,
-  active: false,
+  active: undefined,
   autoWidth: false,
 })
 const attrs = useAttrs()

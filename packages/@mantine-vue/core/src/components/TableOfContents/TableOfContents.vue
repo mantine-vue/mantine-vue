@@ -76,6 +76,7 @@ const renderTableOfContents = () => {
       ...attrs,
       rootRef: setRootRef,
       variant: props.variant,
+      size: props.size,
       ...getStyles('root', { className: attrs.class, style: attrs.style as any }),
     },
     () =>

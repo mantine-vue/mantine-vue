@@ -140,7 +140,7 @@ defineExpose({ rootElement })
       :rootRef="setRootRef"
       v-bind="{ ...forwardedAttrs, ...controlStyles }"
       :unstyled="ctx.unstyled"
-      :variant="ctx.variant"
+      :variant="(attrs.variant as string | undefined) ?? ctx.variant"
       :mod="[
         { active: isActive, chevronPosition: ctx.chevronPosition, disabled: props.disabled },
         props.mod,
@@ -150,7 +150,7 @@ defineExpose({ rootElement })
       :disabled="props.disabled"
       :aria-expanded="isActive"
       :aria-controls="ctx.getRegionId(value)"
-      :id="ctx.getControlId(value)"
+      :id="(attrs.id as string | undefined) ?? ctx.getControlId(value)"
       @click="onClick"
       @keydown="onKeydown"
     >

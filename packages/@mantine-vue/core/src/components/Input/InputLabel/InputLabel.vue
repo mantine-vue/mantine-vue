@@ -67,7 +67,13 @@ function onMousedown(event: MouseEvent) {
   }
 }
 
-const forwardedAttrs = computed(() => omitAttrs(attrs, ['onMousedown']))
+const forwardedAttrs = computed(() => omitAttrs(attrs, ['onMousedown', 'component']))
+
+/** A `component` attribute (e.g. from `labelProps`) overrides `labelElement`. */
+const rootComponent = computed(() => (attrs.component as any) || props.labelElement)
+const supportsHtmlFor = computed(
+  () => typeof rootComponent.value !== 'string' || rootComponent.value === 'label',
+)
 
 const rootElement = ref<Element | null>(null)
 
@@ -83,8 +89,9 @@ defineExpose({ rootElement })
   <Box
     :rootRef="setRootRef"
     v-bind="{ ...forwardedAttrs, ...labelStyles }"
-    :component="props.labelElement"
-    :for="props.labelElement === 'label' ? props.htmlFor : undefined"
+    :component="rootComponent"
+    :for="supportsHtmlFor ? props.htmlFor : undefined"
+    :size="props.size"
     :mod="[{ required: props.required }, props.mod]"
     @mousedown="onMousedown"
   >
