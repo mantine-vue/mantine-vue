@@ -108,7 +108,10 @@ watch(current, (value) => {
   valueRef.value = value
 })
 
-const precision = computed(() => props.precision ?? getPrecision(props.step))
+const largeStepValue = computed(() => props.largeStep ?? props.step * 10)
+const precision = computed(
+  () => props.precision ?? Math.max(getPrecision(props.step), getPrecision(largeStepValue.value)),
+)
 const domain = computed(() => props.domain ?? ([props.min, props.max] as [number, number]))
 const minValue = computed(() => Math.max(props.min, domain.value[0]))
 const maxValue = computed(() => Math.min(props.max, domain.value[1]))
@@ -167,11 +170,15 @@ function onKeydown(event: KeyboardEvent) {
     return
   }
 
+  // `PageUp`/`PageDown` always move by the large step and are not mirrored in RTL.
+  const isPageKey = event.key === 'PageUp' || event.key === 'PageDown'
   const increase =
+    event.key === 'PageUp' ||
     event.key === 'ArrowUp' ||
     (event.key === 'ArrowRight' && direction.dir.value === 'ltr') ||
     (event.key === 'ArrowLeft' && direction.dir.value === 'rtl')
   const decrease =
+    event.key === 'PageDown' ||
     event.key === 'ArrowDown' ||
     (event.key === 'ArrowLeft' && direction.dir.value === 'ltr') ||
     (event.key === 'ArrowRight' && direction.dir.value === 'rtl')
@@ -200,11 +207,12 @@ function onKeydown(event: KeyboardEvent) {
 
   event.preventDefault()
 
+  const delta = isPageKey || event.shiftKey ? largeStepValue.value : props.step
   const next = props.restrictToMarks
     ? increase
       ? getNextMarkValue(current.value, props.marks)
       : getPreviousMarkValue(current.value, props.marks)
-    : current.value + (increase ? props.step : -props.step)
+    : current.value + (increase ? delta : -delta)
 
   // Keyboard steps are added to the current value as is, without snapping it to the step grid.
   const value = getFloatingValue(clamp(next, minValue.value, maxValue.value), precision.value)

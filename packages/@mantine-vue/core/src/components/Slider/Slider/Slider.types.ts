@@ -73,6 +73,14 @@ export interface SliderOwnProps extends StylesApiProps<SliderFactory> {
    */
   step?: number
 
+  /**
+   * Number by which the value is changed on `Shift + Arrow` and `PageUp`/`PageDown` keys.
+   * Ignored when `restrictToMarks` is set.
+   *
+   * @default 10 × step
+   */
+  largeStep?: number
+
   /** Number of decimal places the value is rounded to. Derived from `step` when not set. */
   precision?: number
 

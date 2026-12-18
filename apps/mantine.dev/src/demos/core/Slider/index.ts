@@ -1,4 +1,7 @@
+import { createVueDemo } from '@/demo'
 import { configurator } from './Slider.demo.configurator'
+import LargeStepDemo from './Slider.demo.largeStep.vue'
+import largeStepCode from './Slider.demo.largeStep.vue?raw'
 import { disabled } from './Slider.demo.disabled'
 import { changeEnd } from './Slider.demo.changeEnd'
 import { label } from './Slider.demo.label'
@@ -38,4 +41,5 @@ export const SliderDemos = {
   vertical,
   hiddenMarks,
   customSlider,
+  largeStep: createVueDemo(LargeStepDemo, largeStepCode, { centered: true, maxWidth: 400 }),
 }

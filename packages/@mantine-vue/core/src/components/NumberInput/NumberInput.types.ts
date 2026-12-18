@@ -143,6 +143,20 @@ export interface NumberInputProps extends StylesApiProps<NumberInputFactory> {
   step?: number | bigint
 
   /**
+   * Number by which the value is incremented/decremented on `Shift + Arrow` and
+   * `PageUp`/`PageDown` keys.
+   *
+   * @default 10 × step
+   */
+  largeStep?: number | bigint
+
+  /**
+   * Number by which the value is incremented/decremented on `Alt + Arrow` keys. When not set,
+   * `Alt + Arrow` behaves like a normal step. Ignored in bigint mode.
+   */
+  smallStep?: number
+
+  /**
    * If set, the increment and decrement controls are not rendered.
    *
    * @default false
