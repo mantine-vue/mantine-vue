@@ -446,7 +446,7 @@ function analyseChunk({
       : undefined
 
     data[declaration.componentName] = {
-      displayName: declaration.componentName,
+      displayName: declaration.displayName,
       description: getDescription(symbol, checker),
       props,
       ...(slots && Object.keys(slots).length > 0 ? { slots } : {}),

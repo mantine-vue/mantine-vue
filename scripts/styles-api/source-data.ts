@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
+import { getSourceComponentName, isComponentSourceFile } from '../utils/component-aliases'
 import { getPath } from '../utils/get-path'
 
 const PACKAGES_DIR = getPath('packages/@mantine-vue')
@@ -173,8 +174,9 @@ export function getDocumentedStylesComponents() {
   return unique(components)
 }
 
-export function getComponentSourceData(component: string): ComponentSourceData {
-  const allFiles = getSourceFiles()
+export function getComponentSourceData(docsKey: string): ComponentSourceData {
+  const component = getSourceComponentName(docsKey)
+  const allFiles = getSourceFiles().filter((file) => isComponentSourceFile(docsKey, file))
   const typeName = `${component}StylesNames`
   const exactFiles = allFiles.filter((file) => {
     const extension = path.extname(file)
@@ -206,7 +208,7 @@ export function getComponentSourceData(component: string): ComponentSourceData {
   )
 
   return {
-    component,
+    component: docsKey,
     files,
     selectors,
     selectorsAreComplete: typeSelectors.complete,
