@@ -16,6 +16,7 @@ import {
   type MantineStylesTransform,
 } from './Mantine.context'
 import { MantineThemeProvider, useMantineTheme, useSafeMantineTheme } from './MantineThemeProvider'
+import { useStyleElementRenderer } from '../InlineStyles/render-style-element'
 import type { MantineColorScheme, MantineThemeOverride } from './theme.types'
 
 export interface MantineProviderProps {
@@ -155,6 +156,7 @@ export const HeadlessMantineProvider = defineComponent({
 export const MantineCssVariables = defineComponent({
   name: 'MantineCssVariables',
   setup() {
+    const renderStyleElement = useStyleElementRenderer()
     const theme = useSafeMantineTheme()
     const ctx = useMantineContext()
     const styles = computed(() =>
@@ -164,13 +166,14 @@ export const MantineCssVariables = defineComponent({
       ),
     )
 
-    return () => h('style', { 'data-mantine-styles': true, innerHTML: styles.value })
+    return () => renderStyleElement({ 'data-mantine-styles': true }, styles.value)
   },
 })
 
 export const MantineClasses = defineComponent({
   name: 'MantineClasses',
   setup() {
+    const renderStyleElement = useStyleElementRenderer()
     const theme = useMantineTheme()
 
     const classes = computed(() =>
@@ -184,6 +187,6 @@ export const MantineClasses = defineComponent({
       }, ''),
     )
 
-    return () => h('style', { 'data-mantine-styles': 'classes', innerHTML: classes.value })
+    return () => renderStyleElement({ 'data-mantine-styles': 'classes' }, classes.value)
   },
 })
