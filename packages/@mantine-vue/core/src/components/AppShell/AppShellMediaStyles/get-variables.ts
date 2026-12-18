@@ -89,7 +89,7 @@ export function getVariables({
       baseStyles[`--app-shell-${name}-transform`] =
         name === 'header'
           ? 'translateY(calc(var(--app-shell-header-height) * -1))'
-          : 'translateY(var(--app-shell-footer-height))'
+          : 'translateY(100%)'
       if (mode === 'fixed') baseStyles[`--app-shell-${name}-offset`] = '0px !important'
       if (resize?.enabled[name]) baseStyles[`--app-shell-${name}-resize-handle-display`] = 'none'
     }
