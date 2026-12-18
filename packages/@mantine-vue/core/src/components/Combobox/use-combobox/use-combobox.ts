@@ -45,6 +45,8 @@ export function useCombobox(options: UseComboboxOptions = {}): ComboboxStore {
   )
   const listId = ref<string | null>(null)
   const selectedIndex = ref(-1)
+  /** Incremented on every highlight change, so deferred index syncs can detect newer highlights. */
+  let selectionVersion = 0
   const searchRef = ref<HTMLInputElement | null>(null)
   const targetRef = ref<HTMLElement | null>(null)
   const timers = new Set<ReturnType<typeof setTimeout>>()
@@ -96,6 +98,7 @@ export function useCombobox(options: UseComboboxOptions = {}): ComboboxStore {
     if (!optionsList[next] || optionsList[next].hasAttribute('data-combobox-disabled')) return null
     selectedIndex.value = next
     clearSelected()
+    selectionVersion += 1
     optionsList[next].setAttribute('data-combobox-selected', 'true')
     optionsList[next].scrollIntoView?.({
       block: 'nearest',
@@ -140,9 +143,19 @@ export function useCombobox(options: UseComboboxOptions = {}): ComboboxStore {
         })
       return
     }
+    const version = selectionVersion
     const timer = setTimeout(() => {
       timers.delete(timer)
-      const index = items().findIndex((item) => item.hasAttribute(`data-combobox-${target}`))
+      const currentItems = items()
+      // An option highlighted after the sync was scheduled wins over the active option.
+      const highlightedIndex =
+        target === 'active' && version !== selectionVersion
+          ? currentItems.findIndex((item) => item.hasAttribute('data-combobox-selected'))
+          : -1
+      const index =
+        highlightedIndex === -1
+          ? currentItems.findIndex((item) => item.hasAttribute(`data-combobox-${target}`))
+          : highlightedIndex
       selectedIndex.value = index
       if (config?.scrollIntoView)
         items()[index]?.scrollIntoView?.({

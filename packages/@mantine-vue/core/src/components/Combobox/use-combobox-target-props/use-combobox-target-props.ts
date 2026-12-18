@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useComboboxContext } from '../Combobox.context'
 
 export function useComboboxTargetProps(input: {
@@ -12,6 +12,17 @@ export function useComboboxTargetProps(input: {
 }) {
   const ctx = useComboboxContext()
   const selectedOptionId = ref<string | null>(null)
+
+  // A closed dropdown forgets its highlight, so reopening it does not announce a stale option.
+  watch(
+    () => ctx.store.dropdownOpened,
+    (opened) => {
+      if (!opened) {
+        selectedOptionId.value = null
+      }
+    },
+    { flush: 'sync' },
+  )
   const onKeydown = (event: KeyboardEvent) => {
     input.onKeydown?.(event)
     if (ctx.readOnly || input.withKeyboardNavigation === false || event.isComposing) return
