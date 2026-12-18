@@ -83,6 +83,16 @@ function getCandidates(node: HTMLElement, activeElement: Element, backwards: boo
 
 function focusFirstAvailable(candidates: HTMLElement[], root: DocumentOrShadowRoot) {
   for (const candidate of candidates) {
+    // Tabbing into a filled input selects its value; a focus handler may still narrow it
+    if (candidate.tagName === 'INPUT') {
+      const input = candidate as HTMLInputElement
+      if (input.value && input.selectionStart !== null) {
+        input.setSelectionRange(0, input.value.length)
+      } else if (input.value && (input.type === 'email' || input.type === 'number')) {
+        input.select()
+      }
+    }
+
     candidate.focus()
 
     if (root.activeElement === candidate) {
