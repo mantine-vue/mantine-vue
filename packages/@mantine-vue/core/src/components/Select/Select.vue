@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, h, nextTick, ref, useAttrs, useSlots, watch } from 'vue'
-import { useId } from '@mantine-vue/hooks'
+import { useId, useTimeout } from '@mantine-vue/hooks'
 import {
   Combobox,
   ComboboxChevron,
@@ -97,10 +97,17 @@ function changeValue(value: any, option: ComboboxItem<any> | null) {
   emit('change', value, option)
 }
 
+/**
+ * The highlight is reset after the dropdown closes (required for `autoSelectOnBlur`). Reopening
+ * cancels a pending reset, which would otherwise clear the highlight of the reopened dropdown.
+ */
+const resetOnClose = useTimeout(() => combobox.resetSelectedOption(), 0)
+
 const combobox = useCombobox({
   opened: () => props.dropdownOpened,
   defaultOpened: props.defaultDropdownOpened,
   onDropdownOpen: () => {
+    resetOnClose.clear()
     emit('dropdown-open')
 
     // The options only exist after the dropdown has rendered. By default the currently
@@ -113,7 +120,7 @@ const combobox = useCombobox({
   },
   onDropdownClose: () => {
     emit('dropdown-close')
-    setTimeout(combobox.resetSelectedOption)
+    resetOnClose.start()
   },
 })
 

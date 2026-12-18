@@ -126,6 +126,40 @@ describe('@mantine-vue/core/Select', () => {
     expect(combobox().getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('does not announce the previously highlighted option when reopened by click', async () => {
+    render(() => h(Select, defaultProps))
+    const input = combobox()
+    await userEvent.click(input)
+    await userEvent.keyboard(input, 'ArrowDown')
+    expect(input.getAttribute('aria-activedescendant')).toBe(option('test-1').id)
+    await userEvent.keyboard(input, 'Escape')
+    await userEvent.click(input)
+    expect(input.getAttribute('aria-expanded')).toBe('true')
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+  })
+
+  it('commits the highlighted replacement option on Enter', async () => {
+    render(() =>
+      h(Select, { searchable: true, selectFirstOptionOnChange: true, data: ['Apple', 'Banana'] }),
+    )
+    const input = combobox()
+    await userEvent.click(input)
+    await userEvent.type(input, 'a')
+    await userEvent.keyboard(input, 'Enter')
+    expect(input.value).toBe('Apple')
+
+    input.value = ''
+    await userEvent.type(input, 'b')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(option('Banana').hasAttribute('data-combobox-selected')).toBe(true)
+
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
+    input.dispatchEvent(enter)
+    await nextTick()
+    expect(enter.defaultPrevented).toBe(true)
+    expect(input.value).toBe('Banana')
+  })
+
   it('keeps dropdown open when option is clicked with mouse in non-searchable select', async () => {
     const spy = vi.fn()
     render(() => h(Select, { ...defaultProps, onChange: spy }))
