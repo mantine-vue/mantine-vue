@@ -2,6 +2,7 @@
 import { computed, useAttrs } from 'vue'
 import { omitAttrs, useProps } from '../../core'
 import { PopoverDropdown } from '../Popover'
+import { usePopoverContext } from '../Popover/Popover.context'
 import { useMenuContext } from './Menu.context'
 import { call, focusAt, menuItems } from './menu-utils'
 import { useMenuTypeAhead } from './use-menu-type-ahead'
@@ -29,6 +30,11 @@ const typeAhead = useMenuTypeAhead({
  * element through the fallthrough attributes or it would fire twice.
  */
 const resolved = useProps('MenuDropdown', null, attrs as Record<string, any>)
+
+const popoverCtx = usePopoverContext()
+ctx.setDropdownElement(() =>
+  document.getElementById((resolved.id as string | undefined) ?? popoverCtx.getDropdownId()),
+)
 
 const dropdownAttrs = computed(() => omitAttrs(resolved, ['onKeydown', 'classNames', 'styles']))
 

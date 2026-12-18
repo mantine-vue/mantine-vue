@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { cloneVNode, h, nextTick, useAttrs, useSlots, type VNodeChild } from 'vue'
 import { PopoverTarget } from '../Popover'
+import { usePopoverContext } from '../Popover/Popover.context'
 import { useMenuContext } from './Menu.context'
 import { menuItems } from './menu-utils'
 import { one } from '../Popover/popover-utils'
@@ -20,6 +21,10 @@ defineSlots<MenuSlots>()
 const slots = useSlots()
 const attrs = useAttrs()
 const ctx = useMenuContext()
+const popoverCtx = usePopoverContext()
+
+// `Popover.Target` assigns the target id, so the element is found through it.
+ctx.setTargetElement(() => document.getElementById(popoverCtx.getTargetId()))
 
 /** Clones the child with the trigger handlers merged in. */
 function renderChild(): VNodeChild {

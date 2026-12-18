@@ -23,8 +23,22 @@ const ctx = useMenuContext()
 function renderChild(): VNodeChild {
   const children = slots.default?.() ?? []
 
+  // The element the menu was opened on receives focus back when an item closes the menu.
+  const rememberTarget = (event: Event) => {
+    const target = event.currentTarget as HTMLElement | null
+    ctx.setTargetElement(() => target)
+  }
+
   return children.length === 1
-    ? cloneVNode(children[0], { onClick: ctx.closeDropdownImmediately }, true)
+    ? cloneVNode(
+        children[0],
+        {
+          onClick: ctx.closeDropdownImmediately,
+          onContextmenu: rememberTarget,
+          onTouchstart: rememberTarget,
+        },
+        true,
+      )
     : children
 }
 
