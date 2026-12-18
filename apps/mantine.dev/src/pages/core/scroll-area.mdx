@@ -29,6 +29,25 @@ content overflows horizontally.
 
 <Demo data={ScrollAreaDemos.scrollbars} />
 
+## Edge fade
+
+Set the `scroll-fade` prop to fade out content at the scrollable edges. The fade is a visual affordance
+that signals there is more content to scroll – it is shown at an edge only when there is hidden content
+past it and disappears once that edge is reached:
+
+<Demo data={ScrollAreaDemos.scrollFade} />
+
+`scroll-fade` prop accepts the following values:
+
+- `true` – fades both axes, bounded by the `scrollbars` prop
+- `'x'` – fades the horizontal (left/right) edges only
+- `'y'` – fades the vertical (top/bottom) edges only
+
+Use the `scroll-fade-size` prop to change the length of the fade gradient (`2rem` by default), numbers are
+converted to rem. The example below restricts the fade to the horizontal axis with a larger fade length:
+
+<Demo data={ScrollAreaDemos.scrollFadeHorizontal} />
+
 ## Scroll position
 
 Use the `onScrollPositionChange` callback to track the current scroll position. The callback

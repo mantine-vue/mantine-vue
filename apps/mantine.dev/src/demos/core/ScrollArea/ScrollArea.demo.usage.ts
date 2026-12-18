@@ -14,7 +14,7 @@ import { ScrollArea } from '@mantine-vue/core'
 </template>
 `
 
-const content = h('div', {}, [
+export const content = h('div', {}, [
   h(Text, { size: 'xl', fw: 700 }, { default: () => 'Charizard (Pokémon)' }),
   h(Text, { c: 'dimmed' }, { default: () => 'Charizard description from Bulbapedia' }),
   h(
