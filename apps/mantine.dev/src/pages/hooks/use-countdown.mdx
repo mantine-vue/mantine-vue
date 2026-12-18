@@ -1,0 +1,133 @@
+import { UseCountdownDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.useCountdown)
+
+## Usage
+
+`use-countdown` counts down from a given duration (`countStart`) or to a target date
+(`targetDate`). It returns refs with the remaining time in milliseconds and the same value split into
+days, hours, minutes, seconds and milliseconds. Options accept plain values, refs or getters,
+the countdown follows their changes.
+
+With `countStart`, the countdown does not start automatically – call `start` to begin.
+Once it reaches `0`, calling `start` again restarts it from `countStart`:
+
+<Demo data={UseCountdownDemos.usage} />
+
+## Count down to a target date
+
+Pass `targetDate` (`Date`, timestamp or date string) to count down to a specific moment.
+In this mode, the countdown starts automatically:
+
+<Demo data={UseCountdownDemos.targetDate} />
+
+## Controls
+
+Use `start`, `stop` and `reset` functions to control the countdown. `start` resumes
+a stopped countdown from the current `count`. Changing `countStart` while the countdown
+is not running resets `count` to the new value:
+
+<Demo data={UseCountdownDemos.controls} />
+
+## Interval and sub-second precision
+
+`interval` option controls how often the countdown updates (`1000`ms by default). Use a smaller
+interval to display milliseconds:
+
+<Demo data={UseCountdownDemos.subSecond} />
+
+The remaining time is computed from the end timestamp, so the countdown does not drift
+when ticks are delayed, for example in background tabs.
+
+## onComplete and onTick
+
+`onComplete` is called once when the countdown reaches `0`, `onTick` is called on every tick with
+the remaining number of milliseconds:
+
+```ts
+import { useCountdown } from '@mantine-vue/hooks'
+
+useCountdown({
+  countStart: 10_000,
+  interval: 1000,
+  autoStart: true,
+  onTick: (count) => console.log('Remaining', count),
+  onComplete: () => console.log('Done'),
+})
+```
+
+## API
+
+```ts
+import { useCountdown } from '@mantine-vue/hooks'
+
+const { count, formatted, running, start, stop, reset } = useCountdown({
+  countStart: 30_000,
+  interval: 1000,
+})
+```
+
+Options:
+
+- `targetDate` – date to count down to (mutually exclusive with `countStart`)
+- `countStart` – duration in milliseconds to count down from
+- `interval` – amount of milliseconds between each tick, `1000` by default
+- `autoStart` – whether to start automatically, `true` for `targetDate`, `false` for `countStart`
+- `onComplete` – called once when the countdown reaches `0`
+- `onTick` – called on every tick with the remaining milliseconds
+
+Return object:
+
+- `count` – ref with the remaining time in milliseconds, never less than `0`
+- `formatted` – computed ref with `count` split into `days`, `hours`, `minutes`, `seconds` and `milliseconds`
+- `running` – ref, whether the countdown is currently running
+- `start` – starts or resumes the countdown
+- `stop` – stops the countdown and keeps the current `count`
+- `reset` – stops the countdown and resets `count` to `countStart` or to the time remaining until `targetDate`
+
+## Definition
+
+```ts
+interface UseCountdownFormatted {
+  days: number
+  hours: number
+  minutes: number
+  seconds: number
+  milliseconds: number
+}
+
+interface UseCountdownOptions {
+  targetDate?: MaybeRefOrGetter<Date | number | string | null | undefined>
+  countStart?: MaybeRefOrGetter<number | undefined>
+  interval?: MaybeRefOrGetter<number | undefined>
+  autoStart?: MaybeRefOrGetter<boolean | undefined>
+  onComplete?: () => void
+  onTick?: (count: number) => void
+}
+
+interface UseCountdownReturnValue {
+  count: Readonly<Ref<number>>
+  formatted: ComputedRef<UseCountdownFormatted>
+  running: Readonly<Ref<boolean>>
+  start: () => void
+  stop: () => void
+  reset: () => void
+}
+
+function useCountdown(options?: UseCountdownOptions): UseCountdownReturnValue
+```
+
+## Exported types
+
+`UseCountdownOptions`, `UseCountdownReturnValue` and `UseCountdownFormatted` types are exported from
+the `@mantine-vue/hooks` package, you can import them in your application:
+
+```ts
+import type {
+  UseCountdownOptions,
+  UseCountdownReturnValue,
+  UseCountdownFormatted,
+} from '@mantine-vue/hooks'
+```
