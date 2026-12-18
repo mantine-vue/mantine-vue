@@ -75,6 +75,8 @@ const controller = useMaskedDateInput({
   readOnly: () => props.readOnly,
   disabled: () => props.disabled,
   fieldsOrder: () => props.fieldsOrder,
+  dateSeparator: () => props.dateSeparator,
+  timeSeparator: () => props.timeSeparator,
   pasteSplit: () => props.pasteSplit,
 })
 
@@ -106,8 +108,18 @@ function focusPrevious(field: MaskedDateInputField) {
 
 const yearComplete = computed(() => values.year.value !== null && values.year.value >= 1000)
 
+const dayMax = computed(() =>
+  getDaysInMonth(values.month.value, yearComplete.value ? values.year.value : null),
+)
+
+/** Only a complete, existing date moves the calendar: a typed day 31 in a 30-day month does not. */
 const currentDateValue = computed<DateStringValue | null>(() =>
-  values.day.value !== null && values.month.value !== null && yearComplete.value
+  values.day.value !== null &&
+  values.day.value > 0 &&
+  values.day.value <= dayMax.value &&
+  values.month.value !== null &&
+  values.month.value > 0 &&
+  yearComplete.value
     ? `${String(values.year.value).padStart(4, '0')}-${String(values.month.value).padStart(2, '0')}-${String(values.day.value).padStart(2, '0')}`
     : null,
 )
@@ -124,10 +136,6 @@ function setCalendarDate(next: DateStringValue) {
   emit('update:date', next)
   emit('date-change', next)
 }
-
-const dayMax = computed(() =>
-  getDaysInMonth(values.month.value, yearComplete.value ? values.year.value : null),
-)
 
 const isFirstField = (field: 'day' | 'month' | 'year') => props.fieldsOrder[0] === field
 
@@ -273,6 +281,13 @@ defineExpose({
                 :model-value="values.day.value"
                 :min="1"
                 :max="dayMax"
+                :typing-max="31"
+                :separator="props.dateSeparator"
+                :aria-invalid="
+                  (values.day.value !== null && values.day.value > dayMax) ||
+                  props.dayInputProps?.['aria-invalid'] ||
+                  undefined
+                "
                 :step="1"
                 :aria-label="props.dayInputLabel"
                 :tabindex="isFirstField('day') ? undefined : -1"
@@ -295,6 +310,7 @@ defineExpose({
                 :model-value="values.month.value"
                 :min="1"
                 :max="12"
+                :separator="props.dateSeparator"
                 :step="1"
                 :aria-label="props.monthInputLabel"
                 :tabindex="isFirstField('month') ? undefined : -1"
@@ -318,6 +334,7 @@ defineExpose({
                 :model-value="values.year.value"
                 :min="1"
                 :max="9999"
+                :separator="props.dateSeparator"
                 :step="1"
                 :aria-label="props.yearInputLabel"
                 :tabindex="isFirstField('year') ? undefined : -1"
@@ -344,6 +361,7 @@ defineExpose({
                 :model-value="values.hours.value"
                 :min="props.format === '12h' ? 1 : 0"
                 :max="props.format === '12h' ? 12 : 23"
+                :separator="props.timeSeparator"
                 :allow-temporary-zero="props.format === '12h'"
                 :step="props.hoursStep"
                 :aria-label="props.hoursInputLabel"
@@ -365,6 +383,7 @@ defineExpose({
                 :model-value="values.minutes.value"
                 :min="0"
                 :max="59"
+                :separator="props.timeSeparator"
                 :step="props.minutesStep"
                 :aria-label="props.minutesInputLabel"
                 :tabindex="-1"

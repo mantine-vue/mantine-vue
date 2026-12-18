@@ -249,6 +249,7 @@ function focusout(event: FocusEvent) {
               :step="props.hoursStep"
               :allow-temporary-zero="effectiveFormat === '12h'"
               :disable-auto-advance="props.type === 'duration'"
+              separator=":"
               :read-only="props.readOnly"
               :disabled="props.disabled"
               @next-input="focus('minutes')"
@@ -263,6 +264,7 @@ function focusout(event: FocusEvent) {
               :min="0"
               :max="59"
               :step="props.minutesStep"
+              separator=":"
               :read-only="props.readOnly"
               :disabled="props.disabled"
               @previous-input="focus('hours')"
@@ -297,7 +299,12 @@ function focusout(event: FocusEvent) {
           </div>
         </div>
         <template v-if="isClearable" #rightSection
-          ><CloseButton :size="props.size" @mousedown.prevent @click="clear"
+          ><CloseButton
+            variant="transparent"
+            v-bind="props.clearButtonProps"
+            :size="props.clearButtonProps?.size ?? props.size ?? 'sm'"
+            @mousedown.prevent
+            @click="clear"
         /></template>
       </InputBase>
     </Popover.Target>

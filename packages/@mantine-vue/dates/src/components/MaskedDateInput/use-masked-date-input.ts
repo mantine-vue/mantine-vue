@@ -5,6 +5,7 @@ import {
   convertTo12h,
   getDaysInMonth,
   parseDateString,
+  parsePastedDate,
   type BuildDateStringInput,
 } from './masked-date-utils'
 
@@ -40,6 +41,8 @@ interface UseMaskedDateInputInput {
   readOnly: () => boolean
   disabled: () => boolean
   fieldsOrder: () => ('day' | 'month' | 'year')[]
+  dateSeparator: () => string
+  timeSeparator: () => string
   pasteSplit: () => ((value: string) => MaskedDateInputPasteResult) | undefined
 }
 
@@ -87,6 +90,11 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
 
   let emittedValue: string | null | undefined
   let wasInvalidBefore = !build().valid
+  /**
+   * Set while the user types the day: a day the month cannot hold (31 in a 30-day month)
+   * stays as typed until blur, instead of being clamped mid-edit.
+   */
+  let editingDay = false
 
   const isOutOfRange = (dateString: string) => {
     const dateOnly = dateString.split(' ')[0]
@@ -116,8 +124,9 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
     let clampedDay = computedDay
     if (
       computedDay !== null &&
+      !editingDay &&
       !yearIncomplete &&
-      (field === 'month' || field === 'year' || field === 'day')
+      (field === 'month' || field === 'year')
     ) {
       const maxDays = getDaysInMonth(computedMonth, computedYear)
       if (computedDay > maxDays) {
@@ -153,12 +162,16 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
   const createSetter =
     <T>(field: MaskedDateInputField, target: Ref<T>) =>
     (val: T) => {
+      if (field === 'day') {
+        editingDay = true
+      }
       target.value = val
       handleFieldChange(field, val)
       focus(field)
     }
 
   const clear = () => {
+    editingDay = false
     day.value = null
     month.value = null
     year.value = null
@@ -172,12 +185,35 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
   }
 
   const clampToRange = () => {
+    editingDay = false
     if (input.readOnly() || input.disabled()) {
       return
     }
 
+    // A typed day past the end of the month is resolved to the last day on blur.
+    const typedDay = day.value
+    const resolvedDay =
+      typedDay !== null &&
+      month.value !== null &&
+      month.value > 0 &&
+      year.value !== null &&
+      year.value >= 1000
+        ? Math.min(typedDay, getDaysInMonth(month.value, year.value))
+        : typedDay
+    if (resolvedDay !== typedDay) {
+      day.value = resolvedDay
+    }
+
     const current = build()
-    if (!current.valid || !isOutOfRange(current.value)) {
+    if (!current.valid) {
+      return
+    }
+
+    if (!isOutOfRange(current.value)) {
+      if (resolvedDay !== typedDay) {
+        wasInvalidBefore = false
+        emitChange(current.value)
+      }
       return
     }
 
@@ -198,6 +234,7 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
   }
 
   const setFromDateString = (dateString: string) => {
+    editingDay = false
     const parsed = parseDateString(dateString)
     day.value = parsed.day
     month.value = parsed.month
@@ -223,11 +260,24 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
 
     const pastedValue = event.clipboardData?.getData('text') ?? ''
     const pasteSplit = input.pasteSplit()
-    const parsed: MaskedDateInputPasteResult = pasteSplit
+    const parsed: MaskedDateInputPasteResult | null = pasteSplit
       ? pasteSplit(pastedValue)
-      : parseDateString(pastedValue)
+      : parsePastedDate(pastedValue, {
+          fieldsOrder: input.fieldsOrder(),
+          dateSeparator: input.dateSeparator(),
+          timeSeparator: input.timeSeparator(),
+          withTime: input.withTime(),
+          withSeconds: input.withSeconds(),
+          format: input.format(),
+          amPmLabels: input.amPmLabels(),
+        })
 
-    if (parsed.day === null || parsed.month === null || parsed.year === null) {
+    if (!parsed || parsed.day === null || parsed.month === null || parsed.year === null) {
+      // Not a whole date: only digits that fit the field may be pasted into it.
+      const fieldLength = event.target === getElement(elements.year.value) ? 4 : 2
+      if (!/^\d+$/.test(pastedValue) || pastedValue.length > fieldLength) {
+        event.preventDefault()
+      }
       return
     }
 
@@ -253,6 +303,7 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
     })
 
     if (dateString.valid && !isOutOfRange(dateString.value)) {
+      editingDay = false
       day.value = parsed.day
       month.value = parsed.month
       year.value = parsed.year
@@ -292,6 +343,8 @@ export function useMaskedDateInput(input: UseMaskedDateInputInput) {
     if (isEcho || normalizedValue === undefined) {
       return
     }
+
+    editingDay = false
 
     if (normalizedValue === null) {
       day.value = null
