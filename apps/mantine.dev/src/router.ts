@@ -360,6 +360,41 @@ const routes: RouteRecordRaw[] = [
     component: mdxRoute(() => import('./pages/core/color-input.mdx')),
   },
   {
+    path: '/core/color-wheel',
+    name: 'core-color-wheel',
+    component: mdxRoute(() => import('./pages/core/color-wheel.mdx')),
+  },
+  {
+    path: '/core/compare-slider',
+    name: 'core-compare-slider',
+    component: mdxRoute(() => import('./pages/core/compare-slider.mdx')),
+  },
+  {
+    path: '/core/download-trigger',
+    name: 'core-download-trigger',
+    component: mdxRoute(() => import('./pages/core/download-trigger.mdx')),
+  },
+  {
+    path: '/core/persona',
+    name: 'core-persona',
+    component: mdxRoute(() => import('./pages/core/persona.mdx')),
+  },
+  {
+    path: '/core/qr-code',
+    name: 'core-qr-code',
+    component: mdxRoute(() => import('./pages/core/qr-code.mdx')),
+  },
+  {
+    path: '/core/stat',
+    name: 'core-stat',
+    component: mdxRoute(() => import('./pages/core/stat.mdx')),
+  },
+  {
+    path: '/core/tilt',
+    name: 'core-tilt',
+    component: mdxRoute(() => import('./pages/core/tilt.mdx')),
+  },
+  {
     path: '/core/color-picker',
     name: 'core-color-picker',
     component: mdxRoute(() => import('./pages/core/color-picker.mdx')),
@@ -1650,6 +1685,16 @@ const routes: RouteRecordRaw[] = [
     path: '/hooks/use-fetch',
     name: 'hooks-use-fetch',
     component: mdxRoute(() => import('./pages/hooks/use-fetch.mdx')),
+  },
+  {
+    path: '/hooks/use-countdown',
+    name: 'hooks-use-countdown',
+    component: mdxRoute(() => import('./pages/hooks/use-countdown.mdx')),
+  },
+  {
+    path: '/hooks/use-tilt',
+    name: 'hooks-use-tilt',
+    component: mdxRoute(() => import('./pages/hooks/use-tilt.mdx')),
   },
   {
     path: '/hooks/use-radial-move',

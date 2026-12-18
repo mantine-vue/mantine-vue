@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Table } from '@mantine-vue/core'
+import { getSourceComponentName } from '../PropsTable/get-component-name'
 import HtmlText from '../HtmlText/HtmlText.vue'
 import TableInlineCode from '../TableInlineCode/TableInlineCode.vue'
 import type { StylesApiData } from './styles-api-data'
@@ -23,7 +24,9 @@ withDefaults(defineProps<{ data: StylesApiData; component: string; fixedLayout?:
         <Table.Tr v-for="(description, selector) in data.selectors" :key="selector">
           <Table.Td>{{ selector }}</Table.Td>
           <Table.Td>
-            <TableInlineCode>.mantine-{{ component }}-{{ selector }}</TableInlineCode>
+            <TableInlineCode
+              >.mantine-{{ getSourceComponentName(component) }}-{{ selector }}</TableInlineCode
+            >
           </Table.Td>
           <Table.Td>
             <HtmlText :text="description" />

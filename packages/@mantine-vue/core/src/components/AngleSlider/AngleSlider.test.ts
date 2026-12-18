@@ -17,6 +17,16 @@ function withProvider(
   return render(() => h(component, props, slots)).wrapper
 }
 
+function mockRect(element: HTMLElement) {
+  element.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0 }) as DOMRect
+}
+
+function pointAt(degree: number) {
+  const radians = (degree * Math.PI) / 180
+  return { clientX: 100 + 90 * Math.sin(radians), clientY: 100 - 90 * Math.cos(radians) }
+}
+
 describe('@mantine-vue/core/AngleSlider', () => {
   tests.itSupportsSystemProps({
     component: AngleSlider,
@@ -35,6 +45,38 @@ describe('@mantine-vue/core/AngleSlider', () => {
     const input = container.querySelector<HTMLInputElement>('input[type="hidden"]')!
     expect(input.getAttribute('name')).toBe('test-name')
     expect(input.value).toBe('120')
+  })
+
+  it('rounds pointer value to the nearest step', async () => {
+    const onChange = vi.fn()
+    const { container } = render(() => h(AngleSlider, { step: 15, onChange }))
+    const root = container.querySelector<HTMLElement>('.mantine-AngleSlider-root')!
+    mockRect(root)
+
+    await fireEvent.mouseDown(root, pointAt(20))
+    await fireEvent.mouseUp(document, pointAt(20))
+    expect(onChange).toHaveBeenLastCalledWith(15)
+  })
+
+  it('wraps keyboard values for steps that do not divide 360', async () => {
+    const onChange = vi.fn()
+    const value = ref(357)
+    render(() =>
+      h(AngleSlider, {
+        modelValue: value.value,
+        step: 7,
+        onChange,
+      }),
+    )
+    const slider = getByRole('slider')
+
+    await fireEvent.keyDown(slider, { key: 'ArrowRight' })
+    expect(onChange).toHaveBeenLastCalledWith(0)
+
+    value.value = 0
+    await nextTick()
+    await fireEvent.keyDown(slider, { key: 'ArrowLeft' })
+    expect(onChange).toHaveBeenLastCalledWith(357)
   })
 
   it('sets aria-disabled when disabled', () => {
