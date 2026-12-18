@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, type Ref } from 'vue'
+import { onBeforeUnmount, ref, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
@@ -32,12 +32,13 @@ function getDigitsAfterDot(value: number) {
 
 export function normalizeRadialValue(degree: number, step: number) {
   const clamped = clamp(degree, 0, 360)
-  const normalized = Math.round(clamped / step) * step
-  return toFixed(normalized >= 360 ? 0 : normalized, getDigitsAfterDot(step))
+  const rounded = toFixed(Math.round(clamped / step) * step, getDigitsAfterDot(step))
+  return rounded >= 360 || 360 - clamped <= Math.abs(clamped - rounded) ? 0 : rounded
 }
 
 export interface UseRadialMoveOptions {
-  step?: number
+  /** Step, read on every pointer update so reactive values stay current. */
+  step?: MaybeRefOrGetter<number | undefined>
   onChangeEnd?: (value: number) => void
   onScrubStart?: () => void
   onScrubEnd?: () => void
@@ -50,7 +51,7 @@ export interface UseRadialMoveReturnValue<T extends HTMLElement = HTMLElement> {
 
 export function useRadialMove<T extends HTMLElement = HTMLElement>(
   onChange: (value: number) => void,
-  { step = 0.01, onChangeEnd, onScrubStart, onScrubEnd }: UseRadialMoveOptions = {},
+  { step, onChangeEnd, onScrubStart, onScrubEnd }: UseRadialMoveOptions = {},
 ): UseRadialMoveReturnValue<T> {
   const active = ref(false)
   let nodeRef: T | null = null
@@ -63,7 +64,7 @@ export function useRadialMove<T extends HTMLElement = HTMLElement>(
 
     nodeRef.style.userSelect = 'none'
     const deg = getAngle([event.clientX, event.clientY], nodeRef)
-    const nextValue = normalizeRadialValue(deg, step || 1)
+    const nextValue = normalizeRadialValue(deg, (toValue(step) ?? 0.01) || 1)
 
     onChange(nextValue)
 
@@ -86,6 +87,13 @@ export function useRadialMove<T extends HTMLElement = HTMLElement>(
     endTracking()
   }
 
+  function removeDocumentListeners() {
+    document.removeEventListener('mousemove', handleMouseMove, false)
+    document.removeEventListener('mouseup', handleMouseUp, false)
+    document.removeEventListener('touchmove', handleTouchMove, false)
+    document.removeEventListener('touchend', handleTouchEnd, false)
+  }
+
   function beginTracking() {
     onScrubStart?.()
     active.value = true
@@ -98,10 +106,7 @@ export function useRadialMove<T extends HTMLElement = HTMLElement>(
   function endTracking() {
     onScrubEnd?.()
     active.value = false
-    document.removeEventListener('mousemove', handleMouseMove, false)
-    document.removeEventListener('mouseup', handleMouseUp, false)
-    document.removeEventListener('touchmove', handleTouchMove, false)
-    document.removeEventListener('touchend', handleTouchEnd, false)
+    removeDocumentListeners()
   }
 
   const handleMouseDown = (event: MouseEvent) => {
@@ -132,9 +137,10 @@ export function useRadialMove<T extends HTMLElement = HTMLElement>(
     }
   }
 
+  // Unmounting mid-drag only drops the document listeners: no scrub callbacks fire.
   onBeforeUnmount(() => {
     cleanupNode?.()
-    endTracking()
+    removeDocumentListeners()
   })
 
   return { ref: setRef, active }
