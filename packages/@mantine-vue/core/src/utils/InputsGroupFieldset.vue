@@ -9,6 +9,13 @@ defineOptions({
   inheritAttrs: false,
 })
 
+const props = defineProps<{
+  /** Sets `aria-invalid` on the group element. */
+  invalid?: boolean
+  /** Sets `aria-required` on the group element. */
+  required?: boolean
+}>()
+
 defineSlots<InputsGroupFieldsetSlots>()
 
 const attrs = useAttrs()
@@ -19,6 +26,8 @@ const ctx = useInputWrapperContext()
   <Box
     :aria-labelledby="ctx.labelId"
     :aria-describedby="ctx.describedBy"
+    :aria-invalid="props.invalid || undefined"
+    :aria-required="props.required || undefined"
     v-bind="attrs"
     component="fieldset"
     :style="[{ border: 0, padding: 0, margin: 0, minWidth: 0 }, attrs.style as any]"
