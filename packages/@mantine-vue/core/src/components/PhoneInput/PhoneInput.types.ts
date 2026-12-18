@@ -33,10 +33,12 @@ export interface PhoneInputChangeDetails {
 
 /** Props declared by `PhoneInput` itself, all other props are passed down to `InputBase`. */
 export interface PhoneInputOwnProps extends StylesApiProps<any> {
-  /** Controlled value — raw digits with + prefix, e.g. "+12025551234", with an optional "x1234" suffix when `withExtension` is enabled */
+  /** Controlled value in `valueFormat`, with an optional "x1234" suffix when `withExtension` is enabled */
   modelValue?: string
   /** Uncontrolled default value */
   defaultValue?: string
+  /** Whether `modelValue`, `defaultValue` and `change` values include the international dial code @default 'international' */
+  valueFormat?: 'international' | 'national'
   /** Default country ISO2 code, e.g. "us" */
   defaultCountry?: string
   /** Countries pinned to top of dropdown with separator, ISO2 codes */

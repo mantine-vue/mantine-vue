@@ -179,7 +179,9 @@ async function paste(text: string, element = document.activeElement as HTMLInput
     const end = element.selectionEnd ?? start
     element.value = element.value.slice(0, start) + text + element.value.slice(end)
     element.setSelectionRange(start + text.length, start + text.length)
-    element.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
+    element.dispatchEvent(
+      new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data: text }),
+    )
   }
   await flush()
 }
@@ -726,6 +728,116 @@ describe('@mantine-vue/core/PhoneInput', () => {
     await renderPhone({ defaultCountry: 'ru', nationalPrefixBehavior: 'strip', onChange })
     await change(textbox(), '+78121234567')
     expect(onChange).toHaveBeenLastCalledWith('+78121234567', expect.anything())
+  })
+
+  describe('valueFormat="national"', () => {
+    it('reads and emits national digits in controlled mode independently of display format', async () => {
+      const onChange = vi.fn()
+      const base = { ...testProps, valueFormat: 'national', withExtension: true, onChange }
+      const { setProps } = await renderReactive({ ...base, modelValue: '4435551212x12' })
+      expect(textbox().value).toBe('+1 (443) 555-1212 x12')
+      await setProps({ ...base, international: false, modelValue: '303555121' })
+      const input = textbox()
+      expect(input.value).toBe('(303) 555-121')
+      await typeText(input, '2')
+      expect(onChange).toHaveBeenLastCalledWith(
+        '3035551212',
+        expect.objectContaining({ country: expect.objectContaining({ iso2: 'us' }) }),
+      )
+      expect(input.value).toBe('(303) 555-121')
+      await clear(input)
+      expect(onChange).toHaveBeenLastCalledWith('', expect.anything())
+    })
+
+    it('keeps national digits and extensions when changing country', async () => {
+      const onChange = vi.fn()
+      await renderPhone({
+        ...testProps,
+        international: false,
+        valueFormat: 'national',
+        defaultValue: '3035551212x4',
+        withExtension: true,
+        onlyCountries: ['us', 'gb'],
+        onChange,
+      })
+      expect(textbox().value).toBe('(303) 555-1212 x4')
+      await openCountries(/United States/)
+      await pickCountry(/United Kingdom/)
+      expect(onChange).toHaveBeenLastCalledWith(
+        '3035551212x4',
+        expect.objectContaining({
+          country: expect.objectContaining({ iso2: 'gb' }),
+          extension: '4',
+        }),
+      )
+    })
+
+    it('accepts national digits before a country is selected', async () => {
+      const onChange = vi.fn()
+      await renderPhone({ valueFormat: 'national', onlyCountries: ['us', 'gb'], onChange })
+      const input = textbox()
+      await typeText(input, '443')
+      expect(input.value).toBe('443')
+      expect(onChange).toHaveBeenLastCalledWith('443', expect.objectContaining({ country: null }))
+      await openCountries(/Select country/)
+      await pickCountry(/United States/)
+      expect(input.value).toBe('+1 (443')
+    })
+
+    it('displays the dial code while the national value is empty', async () => {
+      const onChange = vi.fn()
+      await renderPhone({ ...testProps, valueFormat: 'national', onChange })
+      const input = textbox()
+      expect(input.value).toBe('+1 ')
+      await clear(input)
+      await typeText(input, '+44')
+      expect(input.value).toBe('+44 ')
+      expect(onChange).toHaveBeenLastCalledWith(
+        '',
+        expect.objectContaining({ country: expect.objectContaining({ iso2: 'gb' }) }),
+      )
+    })
+  })
+
+  it.each(['+1 (303) 555-1212', '1 (303) 555-1212'])(
+    'accepts a pasted number with its dial code in national display mode: %s',
+    async (number) => {
+      const onChange = vi.fn()
+      await renderPhone({ defaultCountry: 'us', international: false, onChange })
+      const input = textbox()
+      await userEvent.click(input)
+      await paste(number, input)
+      expect(input.value).toBe('(303) 555-1212')
+      expect(onChange).toHaveBeenLastCalledWith('+13035551212', expect.anything())
+    },
+  )
+
+  it('distinguishes partial and whole-number pastes when the input event omits clipboard text', async () => {
+    const onChange = vi.fn()
+    await renderPhone({
+      defaultCountry: 'kz',
+      defaultValue: '+77019945678',
+      international: false,
+      onChange,
+    })
+    const input = textbox()
+    expect(input.value).toBe('701 994-56-78')
+
+    const pasteWithoutData = async (selection: [number, number], nextValue: string) => {
+      input.setSelectionRange(...selection)
+      input.dispatchEvent(new Event('paste', { bubbles: true, cancelable: true }))
+      input.value = nextValue
+      input.dispatchEvent(
+        new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data: null }),
+      )
+      await flush()
+    }
+
+    await pasteWithoutData([4, 6], '701 2294-56-78')
+    expect(onChange).toHaveBeenLastCalledWith('+77012294567', expect.anything())
+
+    await pasteWithoutData([0, input.value.length], '77019945678')
+    expect(onChange).toHaveBeenLastCalledWith('+77019945678', expect.anything())
   })
 
   it('preserves pasted national prefixes when opted out', async () => {

@@ -26,6 +26,19 @@ The `change` event receives the raw value and a details object containing the fo
 
 <Demo data={PhoneInputDemos.controlled} />
 
+## National values
+
+Set `value-format="national"` to store digits without the country dial code. Set `:international="false"` to hide the dial code in the input as well:
+
+```vue
+<PhoneInput
+  default-country="us"
+  default-value="3035551212"
+  value-format="national"
+  :international="false"
+/>
+```
+
 ## Phone extensions
 
 Set `with-extension` to allow extensions separated by `x`, for example `+12025551234x1234`.
