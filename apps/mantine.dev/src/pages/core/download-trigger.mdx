@@ -1,0 +1,62 @@
+import { DownloadTriggerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.DownloadTrigger)
+
+## Usage
+
+`DownloadTrigger` downloads generated content (CSV, JSON, images, QR codes) as a file
+without a server request. It does not render any element – its default scoped slot
+receives an object with the following properties:
+
+- `download` – function that must be called to trigger the download
+- `loading` – `true` while an async `data` function is resolving
+
+<Demo data={DownloadTriggerDemos.usage} />
+
+`data` can be a string, a `Blob` or a `File`. Set `mime-type` prop when `data` is a string.
+Use `file-name` prop to set the name of the downloaded file. When `file-name` is not set
+and `data` is a `File`, the file name is used.
+
+The `download-complete` event (`onDownloadComplete` callback) is emitted when the download is dispatched to the browser, not when the browser
+finishes saving the file.
+
+## Async data
+
+`data` can be a function that returns a `Blob`/string or a promise that resolves with one.
+The function is called when the download is triggered. While it is resolving, `loading`
+is `true` and repeated `download` calls are ignored:
+
+<Demo data={DownloadTriggerDemos.async} />
+
+## Error handling
+
+If resolving `data` or the download fails, the error is passed to the `error` event (`onError` callback).
+If there is no `error` listener, the error is rethrown:
+
+<Demo data={DownloadTriggerDemos.error} />
+
+## Custom trigger
+
+The slot can render any element – a [Button](/core/button), an [ActionIcon](/core/action-icon), a
+[Menu.Item](/core/menu) or your own component. Call the `download` function from the element `click`
+handler:
+
+<Demo data={DownloadTriggerDemos.customTrigger} />
+
+## Accessibility
+
+When the trigger is icon-only, set `aria-label` to describe the action:
+
+```vue
+<script setup lang="ts">
+import { ActionIcon, DownloadTrigger } from '@mantine-vue/core'
+</script>
+
+<template>
+  <DownloadTrigger v-slot="{ download }" data="data" file-name="file.txt">
+    <ActionIcon aria-label="Download file" @click="download">⬇</ActionIcon>
+  </DownloadTrigger>
+</template>
+```
