@@ -197,6 +197,29 @@ describe('@mantine-vue/form unsafe paths', () => {
   )
 })
 
+describe('@mantine-vue/form set-path inherited fields', () => {
+  it('does not write through an inherited property', () => {
+    const values = { meta: {} as Record<string, any> }
+    const result = setPath('meta.toString.label', 'updated', values)
+
+    expect(result).toStrictEqual({ meta: { toString: { label: 'updated' } } })
+    expect((Object.prototype.toString as any).label).toBeUndefined()
+  })
+
+  it('can add a leaf under an own field that shadows an inherited name', () => {
+    const values = { meta: { toString: {} } }
+
+    expect(setPath('meta.toString.label', 'updated', values)).toStrictEqual({
+      meta: { toString: { label: 'updated' } },
+    })
+    expect(values.meta.toString).toStrictEqual({})
+  })
+
+  it.each([null, 0, 'text'])('ignores a path through a non-object value (%p)', (meta) => {
+    expect(setPath('meta.label', 'updated', { meta })).toStrictEqual({ meta })
+  })
+})
+
 describe('@mantine-vue/form 9.8.x fixes', () => {
   it.each(['g', 'y', 'gy'])('matches validates repeatedly with the %s flag', (flags) => {
     const regexp = new RegExp('^\\d+$', flags)
