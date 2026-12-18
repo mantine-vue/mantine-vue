@@ -36,6 +36,7 @@ watch([emblaApi, () => ctx.currentIndex], ([api, index]) => api?.scrollTo(index)
     :expanded="ctx.thumbnailsVisible"
     :transition-duration="ctx.transitionDuration"
     :keep-mounted="false"
+    data-lightbox-thumbnails
     v-bind="{ ...attrs, ...ctx.getStyles('thumbnails') }"
     ><div ref="emblaNode" v-bind="ctx.getStyles('thumbnailsViewport')">
       <div v-bind="ctx.getStyles('thumbnailsContainer')">
