@@ -10,7 +10,7 @@ const defaultProps = {
 
 /** Module scope: created once, not per component instance. */
 const varsResolver = createVarsResolver<any>(
-  (_, { scrollbarSize, overscrollBehavior, scrollbars }) => {
+  (_, { scrollbarSize, overscrollBehavior, scrollbars, scrollFadeSize }) => {
     let overrideOverscrollBehavior = overscrollBehavior
 
     // A single-axis scroll area must leave the other axis alone, or it would trap
@@ -27,6 +27,7 @@ const varsResolver = createVarsResolver<any>(
       root: {
         '--scrollarea-scrollbar-size': rem(scrollbarSize),
         '--scrollarea-over-scroll-behavior': overrideOverscrollBehavior,
+        '--scrollarea-fade-size': rem(scrollFadeSize),
         '--scrollarea-offset-size': undefined,
       },
     }
@@ -37,14 +38,30 @@ function toOffsetScrollbars(value: ScrollAreaOwnProps['offsetScrollbars']) {
   return value === true ? 'xy' : value || undefined
 }
 
-export { defaultProps, varsResolver, toOffsetScrollbars }
+/** `true` fades the axes that have scrollbars; `'x'`/`'y'` fade only that axis. */
+function resolveScrollFadeAxis(
+  scrollFade: ScrollAreaOwnProps['scrollFade'],
+  scrollbars: ScrollAreaOwnProps['scrollbars'],
+): 'x' | 'y' | 'xy' | undefined {
+  if (!scrollFade) {
+    return undefined
+  }
+
+  if (scrollFade === 'x' || scrollFade === 'y') {
+    return scrollFade
+  }
+
+  return scrollbars || undefined
+}
+
+export { defaultProps, varsResolver, toOffsetScrollbars, resolveScrollFadeAxis }
 </script>
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { useProps, useStyles } from '../../core'
+import { useDirection, useProps, useStyles } from '../../core'
 import { ScrollAreaCorner } from './ScrollAreaCorner/ScrollAreaCorner'
 import { ScrollAreaRoot } from './ScrollAreaRoot/ScrollAreaRoot'
 import { ScrollAreaScrollbar } from './ScrollAreaScrollbar/ScrollAreaScrollbar'
@@ -64,6 +81,7 @@ Intentionally undefined to preserve downstream defaults
 const rawProps = withDefaults(defineProps<ScrollAreaOwnProps & RootRefProps<Element>>(), {
   scrollbars: undefined,
   offsetScrollbars: undefined,
+  scrollFade: false,
   unstyled: false,
 })
 
@@ -81,6 +99,11 @@ const scrollingX = ref(false)
 const scrollingY = ref(false)
 const overflowX = ref(false)
 const overflowY = ref(false)
+
+/** Edges with hidden content past them, which `scrollFade` fades out. */
+const fade = ref({ top: false, bottom: false, left: false, right: false })
+const { dir } = useDirection()
+const resolvedScrollFade = computed(() => resolveScrollFadeAxis(props.scrollFade, props.scrollbars))
 
 /** Edge flags, so `onBottomReached` and friends fire once per arrival. */
 const prevAtTop = ref(true)
@@ -107,16 +130,47 @@ const getStyles = useStyles({
   varsResolver,
 })
 
+function updateFadeState() {
+  const element = viewport.value
+  const axis = resolvedScrollFade.value
+  const fadeY = axis === 'y' || axis === 'xy'
+  const fadeX = axis === 'x' || axis === 'xy'
+
+  if (!element || (!fadeX && !fadeY)) {
+    fade.value = { top: false, bottom: false, left: false, right: false }
+    return
+  }
+
+  const { scrollTop, scrollHeight, clientHeight, scrollLeft, scrollWidth, clientWidth } = element
+  const maxScrollLeft = scrollWidth - clientWidth
+  // RTL browsers report negative `scrollLeft`, so the distance from the start edge is used.
+  const distanceFromStart = Math.abs(scrollLeft)
+  const hiddenBeforeStart = distanceFromStart > 0
+  const hiddenAfterEnd = maxScrollLeft - distanceFromStart > 0.8
+  const isRtl = dir.value === 'rtl'
+
+  fade.value = {
+    top: fadeY && scrollTop > 0,
+    bottom: fadeY && scrollTop - (scrollHeight - clientHeight) < -0.8,
+    left: fadeX && (isRtl ? hiddenAfterEnd : hiddenBeforeStart),
+    right: fadeX && (isRtl ? hiddenBeforeStart : hiddenAfterEnd),
+  }
+}
+
 function updateOverflow() {
   if (!viewport.value) {
     overflowX.value = false
     overflowY.value = false
+    updateFadeState()
     return
   }
 
   overflowX.value = viewport.value.offsetWidth < viewport.value.scrollWidth
   overflowY.value = viewport.value.offsetHeight < viewport.value.scrollHeight
+  updateFadeState()
 }
+
+watch([resolvedScrollFade, dir], updateFadeState, { flush: 'post' })
 
 function observeOverflow() {
   resizeObserver?.disconnect()
@@ -269,6 +323,11 @@ const viewportBindings = computed(() => ({
   ...getStyles('viewport', { style: props.viewportProps?.style }),
   'data-offset-scrollbars': toOffsetScrollbars(props.offsetScrollbars),
   'data-scrollbars': props.scrollbars || undefined,
+  'data-scroll-fade': resolvedScrollFade.value,
+  'data-fade-top': fade.value.top || undefined,
+  'data-fade-bottom': fade.value.bottom || undefined,
+  'data-fade-left': fade.value.left || undefined,
+  'data-fade-right': fade.value.right || undefined,
   'data-vertical-scrollbar-position': props.verticalScrollbarPosition,
 }))
 

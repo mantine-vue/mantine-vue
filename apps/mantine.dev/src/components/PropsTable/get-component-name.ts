@@ -1,5 +1,19 @@
 const SPECIAL_PREFIXES = [{ prefix: 'MenuSub', replace: 'Menu.Sub.' }]
 
+/**
+ * Docs keys of components that share their name with a component of another package,
+ * mapped to their real name. Keep in sync with `COMPONENT_ALIASES` in
+ * `scripts/utils/component-aliases.ts`.
+ */
+export const DOCS_COMPONENT_ALIASES: Record<string, string> = {
+  QRCodeExtension: 'QRCode',
+}
+
+/** Real component name of a docs key, used for Styles API class names */
+export function getSourceComponentName(component: string) {
+  return DOCS_COMPONENT_ALIASES[component] ?? component
+}
+
 interface GetComponentNameInput {
   component: string
   componentPrefix: string | undefined
@@ -10,7 +24,8 @@ interface GetComponentNameInput {
  * with dot notation `ButtonGroup` with a `Button` prefix becomes
  * `Button.Group`.
  */
-export function getComponentName({ component, componentPrefix }: GetComponentNameInput) {
+export function getComponentName({ component: docsKey, componentPrefix }: GetComponentNameInput) {
+  const component = getSourceComponentName(docsKey)
   const special = SPECIAL_PREFIXES.find(
     (item) => component.startsWith(item.prefix) && component !== item.prefix,
   )

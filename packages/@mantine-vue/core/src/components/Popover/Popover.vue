@@ -213,6 +213,17 @@ const middleware = computed<Middleware[]>(() => {
     )
   }
 
+  // A kept-mounted dropdown is `display: none` until the transition shows it; positions
+  // computed in that state are not real, so they must not count as positioned.
+  if (props.keepMounted) {
+    result.push({
+      name: 'dropdownDisplay',
+      fn: ({ elements }) => ({
+        data: { isDisplayNone: elements.floating.style.display === 'none' },
+      }),
+    })
+  }
+
   return result
 })
 
@@ -223,6 +234,12 @@ const floatingState = useFloating(reference, floating, {
   middleware,
   whileElementsMounted: autoUpdate,
 })
+
+const isPositioned = computed(
+  () =>
+    floatingState.isPositioned.value &&
+    !floatingState.middlewareData.value.dropdownDisplay?.isDisplayNone,
+)
 
 function resetLockedPlacement() {
   cancelAnimationFrame(lockPlacementFrame)
@@ -242,7 +259,7 @@ watch(
 )
 
 watch(
-  [opened, lockPlacement, floating, floatingState.isPositioned, floatingState.placement],
+  [opened, lockPlacement, floating, isPositioned, floatingState.placement],
   async ([isOpened, isLockEnabled, floatingElement, isPositioned]) => {
     if (!isOpened) {
       measuredAfterShow = false
@@ -402,6 +419,9 @@ providePopoverContext({
   },
   get placement() {
     return floatingState.placement.value as FloatingPosition
+  },
+  get isPositioned() {
+    return isPositioned.value
   },
   get x() {
     return floatingState.x.value ?? 0

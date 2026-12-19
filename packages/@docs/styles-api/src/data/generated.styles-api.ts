@@ -94,7 +94,8 @@ export const CandlestickChartStylesApi: StylesApiData<
   vars: {},
 }
 
-export const QRCodeStylesApi: StylesApiData<
+/** `@mantine-vue/qr-code` extension, the `@mantine-vue/core` component is `QRCodeStylesApi` */
+export const QRCodeExtensionStylesApi: StylesApiData<
   | 'background'
   | 'finderInner'
   | 'finderOuter'
@@ -5635,6 +5636,7 @@ export const ScrollAreaStylesApi: StylesApiData<
   },
   vars: {
     root: {
+      '--scrollarea-fade-size': 'Length of the edge fade gradient controlled by `scrollFade`',
       '--scrollarea-offset-size':
         'Size of the gap reserved by `offsetScrollbars`, defaults to the scrollbar size',
       '--scrollarea-over-scroll-behavior': 'Controls the over scroll behavior',
@@ -5656,6 +5658,32 @@ export const ScrollAreaStylesApi: StylesApiData<
       modifier: 'data-orientation',
       selector: 'scrollbar',
       value: '"horizontal" or "vertical" depending on scrollbar position',
+    },
+    {
+      modifier: 'data-scroll-fade',
+      selector: 'viewport',
+      condition: '`scrollFade` prop is set',
+      value: 'Resolved fade axis: "x", "y" or "xy"',
+    },
+    {
+      modifier: 'data-fade-top',
+      selector: 'viewport',
+      condition: '`scrollFade` is set and there is hidden content above the viewport',
+    },
+    {
+      modifier: 'data-fade-bottom',
+      selector: 'viewport',
+      condition: '`scrollFade` is set and there is hidden content below the viewport',
+    },
+    {
+      modifier: 'data-fade-left',
+      selector: 'viewport',
+      condition: '`scrollFade` is set and there is hidden content to the left of the viewport',
+    },
+    {
+      modifier: 'data-fade-right',
+      selector: 'viewport',
+      condition: '`scrollFade` is set and there is hidden content to the right of the viewport',
     },
   ],
 }
@@ -7963,4 +7991,231 @@ export const EmojiPickerInputStylesApi: StylesApiData<
     error: 'Error element',
   },
   vars: {},
+}
+
+export const ColorWheelStylesApi: StylesApiData<'root' | 'thumb'> = {
+  selectors: {
+    root: 'Root element, contains the hue ring',
+    thumb: 'Thumb used to select hue value',
+  },
+
+  vars: {
+    root: {
+      '--cw-size': 'Controls `width` and `height` of the component',
+      '--cw-thickness': 'Controls `thickness` of the hue ring',
+      '--cw-thumb-size': 'Controls thumb `width` and `height`',
+      '--cw-ring-background': 'Controls `background` of the hue ring',
+    },
+  },
+
+  modifiers: [
+    { modifier: 'data-disabled', selector: 'root', condition: '`disabled` prop is set' },
+    {
+      modifier: 'data-hidden',
+      selector: 'thumb',
+      condition: '`withThumbIndicator` prop is `false`',
+    },
+  ],
+}
+
+export const CompareSliderStylesApi: StylesApiData<
+  'after' | 'before' | 'divider' | 'handle' | 'root'
+> = {
+  selectors: {
+    root: 'Root element',
+    before: 'Wrapper of the `before` content, clipped to the current position',
+    after: 'Wrapper of the `after` content',
+    divider: 'Line displayed between `before` and `after` content',
+    handle:
+      'Draggable handle rendered on the divider, always rendered and focusable, visually hidden when `withHandle={false}`',
+  },
+
+  vars: {
+    root: {
+      '--compare-position':
+        'Current divider position in percent, set by the component from `position` and pointer interactions',
+      '--compare-transition-duration':
+        'Duration of the divider animation, set by the component from the `transition` prop, `0ms` while dragging',
+      '--compare-divider-width': 'Controls divider `width` (`height` in vertical orientation)',
+      '--compare-divider-color': 'Controls divider and default handle `background-color`',
+      '--compare-handle-size': 'Controls default handle `width` and `height`',
+    },
+  },
+
+  modifiers: [
+    {
+      modifier: 'data-orientation',
+      selector: 'root',
+      condition: 'Determines slider orientation, `horizontal` by default',
+    },
+    { modifier: 'data-disabled', selector: 'root', condition: '`disabled` prop is set' },
+    { modifier: 'data-hidden', selector: 'handle', condition: '`withHandle` prop is `false`' },
+    { modifier: 'data-custom', selector: 'handle', condition: '`handle` prop is set' },
+  ],
+}
+
+export const PersonaStylesApi: StylesApiData<
+  'avatar' | 'avatarWrapper' | 'body' | 'presence' | 'root' | 'text'
+> = {
+  selectors: {
+    root: 'Root element',
+    avatarWrapper: 'Wrapper around the avatar and the presence badge',
+    avatar: 'Avatar element',
+    presence: 'Presence badge element',
+    body: 'Wrapper around the text lines',
+    text: 'Text line element, level is controlled by the `data-level` attribute',
+  },
+
+  vars: {
+    root: {
+      '--persona-gap': 'Controls gap between the avatar and the text',
+      '--persona-presence-size': 'Controls presence badge width and height',
+      '--persona-primary-fz': 'Controls primary text `font-size`',
+      '--persona-secondary-fz': 'Controls secondary, tertiary and quaternary text `font-size`',
+      '--persona-presence-offset':
+        'Distance from the avatar corner to the presence badge center, `14.6%` (on the circle edge) for round avatars and `0px` (on the corner) for other `radius` values',
+    },
+    presence: {
+      '--persona-presence-color':
+        'Presence badge color, set by the `data-status` attribute; override it with `vars` or `styles`',
+      '--persona-presence-ring-color':
+        'Color of the ring that separates the badge from the avatar and of the ring statuses fill, `var(--mantine-color-body)` by default',
+    },
+  },
+
+  modifiers: [
+    {
+      modifier: 'data-text-position',
+      selector: 'root',
+      value: 'Value of `textPosition` prop',
+    },
+    {
+      modifier: 'data-text-alignment',
+      selector: 'root',
+      value: 'Value of `textAlignment` prop',
+    },
+    {
+      modifier: 'data-presence-only',
+      selector: 'root',
+      condition: '`presenceOnly` prop is set',
+    },
+    {
+      modifier: 'data-status',
+      selector: 'presence',
+      value:
+        'Resolved presence status, for example `available` or `busy`, unrecognized statuses resolve to `unknown`',
+    },
+    {
+      modifier: 'data-variant',
+      selector: 'presence',
+      value: '`filled` for solid statuses, `outline` for ring statuses',
+    },
+    {
+      modifier: 'data-processing',
+      selector: 'presence',
+      condition: 'Presence `processing` is set',
+    },
+    {
+      modifier: 'data-level',
+      selector: 'text',
+      value: 'Text line level, `1` for the primary line and `2`–`4` for secondary lines',
+    },
+  ],
+}
+
+export const QRCodeStylesApi: StylesApiData<'logo' | 'root' | 'svg'> = {
+  selectors: {
+    root: 'Root element',
+    svg: 'Inner `svg` element that renders the QR code modules',
+    logo: 'Centered overlay element that wraps the `logo` prop content',
+  },
+
+  vars: {
+    root: {
+      '--qr-size': 'Controls `width` and `height` of the root element',
+      '--qr-color': 'Controls the color of the dark modules',
+    },
+  },
+}
+
+export const StatStylesApi: StylesApiData<
+  'body' | 'diff' | 'diffIcon' | 'icon' | 'label' | 'prefix' | 'root' | 'suffix' | 'value'
+> = {
+  selectors: {
+    root: 'Root element',
+    icon: 'Leading icon wrapper',
+    body: 'Wrapper around the label, value and diff',
+    label: 'Caption displayed above the value',
+    value: 'Wrapper around the value, prefix and suffix',
+    prefix: 'Content rendered before the value',
+    suffix: 'Content rendered after the value',
+    diff: 'Trend delta element',
+    diffIcon: 'Up/down arrow icon displayed in the diff',
+  },
+
+  vars: {
+    root: {
+      '--stat-gap': 'Controls gap between the icon and the body',
+      '--stat-value-fz': 'Controls value `font-size`',
+      '--stat-label-fz': 'Controls label `font-size`',
+      '--stat-diff-fz': 'Controls diff `font-size`',
+      '--stat-icon-size': 'Controls icon wrapper width and height',
+    },
+  },
+
+  modifiers: [
+    {
+      modifier: 'data-loading',
+      selector: 'root',
+      condition: '`loading` prop is set',
+    },
+    {
+      modifier: 'data-direction',
+      selector: 'diff',
+      value:
+        '`up` for positive values, `down` for negative values, `none` for zero (or a delta that rounds to `0%` with the default formatter)',
+    },
+    {
+      modifier: 'data-sentiment',
+      selector: 'diff',
+      value:
+        '`positive`, `negative` or `neutral`, based on the diff direction and `positiveDirection`',
+    },
+  ],
+}
+
+export const TiltStylesApi: StylesApiData<'content' | 'glare' | 'layer' | 'root'> = {
+  selectors: {
+    root: 'Root element, the perspective container',
+    content: 'Element that receives the tilt rotation, wraps children and glare',
+    glare:
+      'Container of the light glare, rendered only when `withGlare` prop is set. The moving gradient is its `::before` pseudo-element, style it with `.glare::before`',
+    layer: 'Tilt.Layer root element',
+  },
+
+  vars: {
+    root: {
+      '--tilt-perspective': 'Controls perspective distance of the 3D container',
+      '--tilt-radius': 'Controls `border-radius` of the content and glare',
+    },
+    glare: {
+      '--tilt-glare-transform':
+        'Translation of the glare gradient, set by the component from the current roll and tilt',
+      '--tilt-glare-transition':
+        'Transition of the glare gradient, set by the component to match the content transition',
+    },
+  },
+
+  modifiers: [
+    {
+      modifier: 'data-track-window',
+      selector: 'root',
+      condition: 'trackWindow prop is set',
+    },
+    {
+      modifier: 'data-glare',
+      selector: 'root',
+      condition: 'withGlare prop is set',
+    },
+  ],
 }

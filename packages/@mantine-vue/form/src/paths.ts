@@ -25,12 +25,17 @@ export function setPath(path: PropertyKey, value: any, values: Record<PropertyKe
   const result = JSON.parse(JSON.stringify(values))
   let cursor: any = result
 
-  keys.slice(0, -1).forEach((key) => {
-    if (cursor[key] === undefined) {
+  for (const key of keys.slice(0, -1)) {
+    // Only own fields are traversed: an inherited name (`toString`) is shadowed by a new
+    // object instead of being written through, and a primitive value stops the update.
+    if (!Object.hasOwn(cursor, key) || cursor[key] === undefined) {
       cursor[key] = {}
+    } else if (cursor[key] === null || typeof cursor[key] !== 'object') {
+      return result
     }
+
     cursor = cursor[key]
-  })
+  }
 
   cursor[keys[keys.length - 1]] = value
   return result

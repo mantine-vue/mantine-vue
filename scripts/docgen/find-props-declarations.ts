@@ -1,9 +1,12 @@
 import fs from 'node:fs'
 import ts from 'typescript'
+import { getComponentAlias } from '../utils/component-aliases'
 
 export interface PropsDeclaration {
-  /** Component name, e.g. `Button` (the `*Props` suffix is stripped) */
+  /** Docs key of the component, e.g. `Button` (the `*Props` suffix is stripped), see `COMPONENT_ALIASES` */
   componentName: string
+  /** Component name as written in source, differs from `componentName` for aliased components */
+  displayName: string
   /** Name of the interface / type alias, e.g. `ButtonProps` */
   interfaceName: string
   /** File the declaration lives in */
@@ -94,14 +97,15 @@ function findSuffixedDeclarations(
         return
       }
 
-      const componentName = interfaceName.slice(0, -suffix.length)
-      const score = scoreDeclaration(componentName, fileName)
+      const displayName = interfaceName.slice(0, -suffix.length)
+      const componentName = getComponentAlias(displayName, fileName)
+      const score = scoreDeclaration(displayName, fileName)
       const existing = best.get(componentName)
 
       if (!existing || score > existing.score) {
         best.set(componentName, {
           score,
-          declaration: { componentName, interfaceName, fileName },
+          declaration: { componentName, displayName, interfaceName, fileName },
         })
       }
     })

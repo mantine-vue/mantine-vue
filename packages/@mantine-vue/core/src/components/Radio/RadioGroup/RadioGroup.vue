@@ -77,6 +77,9 @@ provide(RadioGroupContextKey, {
 const label = computed(() => resolveNode(props.label, slots.label))
 const description = computed(() => resolveNode(props.description, slots.description))
 const error = computed(() => resolveNode(props.error, slots.error))
+
+/** `required` falls through to `InputWrapper`; a bare `required` attribute arrives as `''`. */
+const isRequired = computed(() => attrs.required === '' || !!attrs.required)
 </script>
 
 <template>
@@ -93,7 +96,7 @@ const error = computed(() => resolveNode(props.error, slots.error))
     label-element="div"
     __static-selector="RadioGroup"
   >
-    <InputsGroupFieldset role="radiogroup">
+    <InputsGroupFieldset role="radiogroup" :invalid="!!error" :required="isRequired">
       <slot />
     </InputsGroupFieldset>
   </InputWrapper>

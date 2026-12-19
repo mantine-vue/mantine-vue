@@ -1,7 +1,6 @@
 import {
   computed,
   defineComponent,
-  h,
   onActivated,
   onBeforeUnmount,
   onDeactivated,
@@ -10,6 +9,7 @@ import {
 } from 'vue'
 import { cssVariablesObjectToString } from '../MantineProvider'
 import { useInlineStylesRegistry } from './inline-styles-registry'
+import { useStyleElementRenderer } from './render-style-element'
 
 function stylesToString(styles: Record<string, string | number | undefined>) {
   return cssVariablesObjectToString(
@@ -42,6 +42,7 @@ export const InlineStyles = defineComponent({
     deduplicate: { type: Boolean, default: undefined },
   },
   setup(props) {
+    const renderStyleElement = useStyleElementRenderer()
     const css = computed(() => {
       const blocks: string[] = []
 
@@ -100,14 +101,10 @@ export const InlineStyles = defineComponent({
 
       return () =>
         !shouldDeduplicate.value || registry.isOwner(css.value, token)
-          ? h('style', { 'data-mantine-inline-styles': true, innerHTML: css.value })
+          ? renderStyleElement({ 'data-mantine-inline-styles': true }, css.value)
           : null
     }
 
-    return () =>
-      h('style', {
-        'data-mantine-inline-styles': true,
-        innerHTML: css.value,
-      })
+    return () => renderStyleElement({ 'data-mantine-inline-styles': true }, css.value)
   },
 })

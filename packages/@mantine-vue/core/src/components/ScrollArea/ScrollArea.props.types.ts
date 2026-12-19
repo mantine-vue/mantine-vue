@@ -13,6 +13,7 @@ export type ScrollAreaStylesNames =
 export type ScrollAreaCssVariables = {
   root:
     | '--scrollarea-scrollbar-size'
+    | '--scrollarea-fade-size'
     | '--scrollarea-offset-size'
     | '--scrollarea-over-scroll-behavior'
 }
@@ -55,6 +56,20 @@ export interface ScrollAreaOwnProps extends StylesApiProps<ScrollAreaFactory> {
 
   /** Adds padding so the content is not covered by the scrollbars. */
   offsetScrollbars?: boolean | 'x' | 'y' | 'present'
+
+  /**
+   * Fades out the content at the scrollable edges to indicate that there is more content to scroll.
+   * The fade at a given edge is shown only when there is hidden content past it.
+   * - `true` – fades both axes, bounded by `scrollbars`
+   * - `'x'` – fades the horizontal edges only
+   * - `'y'` – fades the vertical edges only
+   *
+   * @default false
+   */
+  scrollFade?: boolean | 'x' | 'y'
+
+  /** Length of the edge fade gradient, numbers are converted to rem @default '2rem' */
+  scrollFadeSize?: number | string
 
   /** Props passed down to the viewport element. */
   viewportProps?: HTMLAttributes & DataAttributes

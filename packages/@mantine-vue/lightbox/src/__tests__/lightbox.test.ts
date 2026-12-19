@@ -132,6 +132,22 @@ describe('@mantine-vue/lightbox', () => {
     wrapper.unmount()
   })
 
+  it('keeps focus inside the lightbox when T hides the thumbnails while a thumbnail has focus', async () => {
+    const wrapper = renderLightbox({ withThumbnails: true, transitionDuration: 0 })
+    const dialog = wrapper.get('[role="dialog"]').element as HTMLElement
+    const thumbnail = wrapper.get('[aria-label="Go to slide 2"]').element as HTMLElement
+
+    thumbnail.focus()
+    thumbnail.dispatchEvent(new KeyboardEvent('keydown', { key: 't', bubbles: true }))
+    await nextTick()
+    await nextTick()
+
+    expect(document.querySelector('[aria-label="Go to slide 2"]')).toBeNull()
+    expect(dialog.contains(document.activeElement)).toBe(true)
+
+    wrapper.unmount()
+  })
+
   it('uses upstream-sized navigation icons and closes from empty slide space', async () => {
     const onClose = vi.fn()
     const wrapper = renderLightbox({ closeOnClickOutside: true, onClose })

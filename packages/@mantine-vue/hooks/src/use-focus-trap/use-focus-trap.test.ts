@@ -35,6 +35,29 @@ describe('@mantine-vue/hooks/use-focus-trap', () => {
     expect(document.activeElement?.id).toBe('a')
   })
 
+  it('selects a filled text input when moving focus in either direction', () => {
+    const node = createTrap('<button id="before"></button><input id="amount" value="323.13" />')
+    const amount = node.querySelector<HTMLInputElement>('#amount')!
+
+    for (const backwards of [false, true]) {
+      amount.setSelectionRange(3, 3)
+      node.querySelector<HTMLElement>('#before')!.focus()
+      scopeTab(node, tab(backwards))
+      expect(document.activeElement).toBe(amount)
+      expect([amount.selectionStart, amount.selectionEnd]).toEqual([0, amount.value.length])
+    }
+  })
+
+  it('allows the input focus handler to select just the filename without the extension', () => {
+    const node = createTrap('<button id="before"></button><input id="name" value="invoice.pdf" />')
+    const input = node.querySelector<HTMLInputElement>('#name')!
+    input.addEventListener('focus', () => input.setSelectionRange(0, 7))
+    node.querySelector<HTMLElement>('#before')!.focus()
+    scopeTab(node, tab())
+    expect(document.activeElement).toBe(input)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 7])
+  })
+
   it('wraps backwards with Shift+Tab', () => {
     const node = createTrap('<button id="a"></button><button id="b"></button>')
     node.querySelector<HTMLElement>('#a')!.focus()

@@ -137,6 +137,13 @@ const rootMod = computed(() => [
     layout: props.layout,
     disabled: props.disabled,
     mode: props.mode,
+    // Fixed footers also reserve the bottom safe area (home indicator) in main and side sections.
+    'offset-footer':
+      !props.disabled &&
+      props.mode !== 'static' &&
+      !!props.footer &&
+      !props.footer.collapsed &&
+      (props.footer.offset ?? true),
   },
   props.mod,
 ])

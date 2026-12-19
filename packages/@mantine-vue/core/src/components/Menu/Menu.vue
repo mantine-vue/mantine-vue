@@ -86,6 +86,27 @@ const close = () => {
 }
 const toggle = () => (current() ? close() : open())
 
+let getTargetElement: () => HTMLElement | null = () => null
+let getDropdownElement: () => HTMLElement | null = () => null
+
+/**
+ * Closes from inside the dropdown (an item click). Focus is moved to the target first while
+ * it is still inside the dropdown, so anything the item opens – a modal, for example –
+ * records the target as the element to return focus to instead of the unmounted item.
+ */
+const closeImmediately = () => {
+  const dropdown = getDropdownElement()
+
+  if ((props.returnFocus ?? true) && dropdown) {
+    const root = dropdown.getRootNode() as Document | ShadowRoot
+    if (dropdown.contains(root.activeElement)) {
+      getTargetElement()?.focus({ preventScroll: true })
+    }
+  }
+
+  return close()
+}
+
 /** Only one submenu of this menu is open at a time: opening one closes its sibling. */
 let activeSubClose: (() => void) | null = null
 const registerOpenSub = (closeFn: () => void) => {
@@ -165,7 +186,13 @@ provideMenuContext({
     searchExitClear.value = callback
   },
   toggleDropdown: toggle,
-  closeDropdownImmediately: close,
+  closeDropdownImmediately: closeImmediately,
+  setTargetElement: (getter) => {
+    getTargetElement = getter
+  },
+  setDropdownElement: (getter) => {
+    getDropdownElement = getter
+  },
   registerOpenSub,
   get openedViaClick() {
     return openedViaClick.value

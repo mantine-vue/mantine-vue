@@ -10,6 +10,10 @@ export interface MenuContextValue {
   openDropdown: () => void
   closeDropdown: () => void
   closeDropdownImmediately: () => void
+  /** Registers how to find the element that receives focus back when an item closes the menu. */
+  setTargetElement: (getter: () => HTMLElement | null) => void
+  /** Registers how to find the dropdown element. */
+  setDropdownElement: (getter: () => HTMLElement | null) => void
   /** Registers an opened submenu; returns its unregister function. */
   registerOpenSub: (close: () => void) => () => void
   openedViaClick: boolean

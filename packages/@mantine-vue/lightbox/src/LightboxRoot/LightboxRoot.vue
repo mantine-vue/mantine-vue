@@ -150,6 +150,18 @@ const close = () => {
   emit('close')
 }
 const toggleThumbnails = () => {
+  // The strip unmounts once collapsed – focus inside it would fall to the document body
+  const content = contentRef.value
+  const activeElement = typeof document === 'undefined' ? null : document.activeElement
+  if (
+    thumbnailsVisible.value &&
+    content &&
+    activeElement?.closest('[data-lightbox-thumbnails]') &&
+    content.contains(activeElement)
+  ) {
+    content.focus({ preventScroll: true })
+  }
+
   thumbnailsVisible.value = !thumbnailsVisible.value
 }
 const toggleFullscreen = async () => {

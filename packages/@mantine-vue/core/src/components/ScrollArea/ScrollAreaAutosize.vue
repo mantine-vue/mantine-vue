@@ -17,6 +17,7 @@ defineOptions({
 const rawProps = withDefaults(defineProps<ScrollAreaOwnProps>(), {
   scrollbars: undefined,
   offsetScrollbars: undefined,
+  scrollFade: undefined,
 })
 
 defineSlots<ScrollAreaSlots>()

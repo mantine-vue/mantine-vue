@@ -105,6 +105,24 @@ describe('@mantine-vue/core/RadioGroup', () => {
     expect(getByRole('radiogroup').hasAttribute('aria-labelledby')).toBe(false)
   })
 
+  it('sets aria-invalid and aria-required on the radiogroup element', async () => {
+    const { rerender } = render(() =>
+      h(RadioGroup, { label: 'Group label', error: 'Pick one', required: true }, () =>
+        h(Radio, { value: 'a', label: 'A' }),
+      ),
+    )
+    expect(getByRole('radiogroup').getAttribute('aria-invalid')).toBe('true')
+    expect(getByRole('radiogroup').getAttribute('aria-required')).toBe('true')
+
+    await rerender(() =>
+      h(RadioGroup, { label: 'Group label', withAsterisk: true }, () =>
+        h(Radio, { value: 'a', label: 'A' }),
+      ),
+    )
+    expect(getByRole('radiogroup').hasAttribute('aria-invalid')).toBe(false)
+    expect(getByRole('radiogroup').hasAttribute('aria-required')).toBe(false)
+  })
+
   it('does not set aria-labelledby when label is excluded from inputWrapperOrder', () => {
     render(() =>
       h(RadioGroup, { label: 'Group label', inputWrapperOrder: ['input'] }, () =>

@@ -1,4 +1,7 @@
+import { createVueDemo } from '@/demo'
 import { usage } from './NumberInput.demo.usage'
+import KeyboardSteppingDemo from './NumberInput.demo.keyboardStepping.vue'
+import keyboardSteppingCode from './NumberInput.demo.keyboardStepping.vue?raw'
 import { loading } from './NumberInput.demo.loading'
 import { bigInt } from './NumberInput.demo.bigInt'
 import { minMax } from './NumberInput.demo.minMax'
@@ -40,4 +43,8 @@ export const NumberInputDemos = {
   error,
   disabled,
   stylesApi,
+  keyboardStepping: createVueDemo(KeyboardSteppingDemo, keyboardSteppingCode, {
+    centered: true,
+    maxWidth: 360,
+  }),
 }

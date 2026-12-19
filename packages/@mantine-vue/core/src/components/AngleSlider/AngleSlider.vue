@@ -19,9 +19,10 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
-import { normalizeRadialValue, useRadialMove, useUncontrolled } from '@mantine-vue/hooks'
+import { useRadialMove, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, findClosestNumber, useProps, useStyles } from '../../core'
 import type { AngleSliderOwnProps } from './AngleSlider.types'
+import { stepRadialValue } from './step-radial-value'
 import classes from './AngleSlider.module.css'
 
 defineOptions({
@@ -79,7 +80,7 @@ function update(nextValue: number) {
 }
 
 const radialMove = useRadialMove(update, {
-  step: props.step,
+  step: () => props.step,
   onChangeEnd: (next: number) => emit('change-end', next),
   onScrubStart: () => emit('scrub-start'),
   onScrubEnd: () => emit('scrub-end'),
@@ -118,15 +119,15 @@ function handleKeyDown(event: KeyboardEvent) {
   const step = props.step ?? defaultProps.step
   let nextValue = value.value
 
-  // The scale wraps around at 359/0 rather than clamping.
+  // The scale wraps around the circle rather than clamping, staying on the step grid.
   if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
     event.preventDefault()
-    nextValue = value.value === 0 ? 359 : normalizeRadialValue(value.value - step, step)
+    nextValue = stepRadialValue(value.value, step, -1)
   }
 
   if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
     event.preventDefault()
-    nextValue = value.value === 359 ? 0 : normalizeRadialValue(value.value + step, step)
+    nextValue = stepRadialValue(value.value, step, 1)
   }
 
   if (event.key === 'Home') {

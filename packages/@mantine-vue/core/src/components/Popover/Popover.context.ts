@@ -12,6 +12,8 @@ export interface PopoverContextValue {
   arrowRadius: number
   arrowPosition: ArrowPosition
   placement: FloatingPosition
+  /** Whether the dropdown has been positioned since it was last opened. */
+  isPositioned: boolean
   x: number
   y: number
   targetWidth?: number

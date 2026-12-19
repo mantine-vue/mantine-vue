@@ -496,6 +496,10 @@ export interface SpinInputProps extends DatesStyleProps {
   min: number
   /** Maximum allowed value. */
   max: number
+  /** Maximum value accepted while typing, `max` by default. Lets a day of 31 be typed before the month is known. */
+  typingMax?: number
+  /** Separator displayed after the field: typing it moves focus to the next field. */
+  separator?: string
   /** Amount added or subtracted by step controls @default 1 */
   step?: number
   /** Allows an intermediate zero while typing @default false */
@@ -594,6 +598,8 @@ export interface TimePickerProps extends DatesStyleProps {
   secondsStep?: number
   /** Determines whether the clear button should be displayed @default false */
   clearable?: boolean
+  /** Props passed down to the clear button */
+  clearButtonProps?: Record<string, any>
   /** Determines whether the dropdown with time controls list should be visible when the input has focus @default false */
   withDropdown?: boolean
   /** Disables the picker @default false */

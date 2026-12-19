@@ -9,6 +9,8 @@ interface BuildRawValueOptions {
   normalizeNationalPrefix?: boolean
   forceNationalPrefix?: boolean
   preferSelectedCountry?: boolean
+  /** The value comes from a paste that replaced the whole input. */
+  pastedWholeNumber?: boolean
 }
 
 export function buildRawValue(inputValue: string, options: BuildRawValueOptions): string {
@@ -19,6 +21,7 @@ export function buildRawValue(inputValue: string, options: BuildRawValueOptions)
     normalizeNationalPrefix = true,
     forceNationalPrefix = false,
     preferSelectedCountry = false,
+    pastedWholeNumber = false,
   } = options
   const raw = getDigits(inputValue)
   const digitsOnly = raw.replace(/^\+/, '')
@@ -39,7 +42,14 @@ export function buildRawValue(inputValue: string, options: BuildRawValueOptions)
       : digits
 
   if (!international && selectedCountry && !(canAutoDetect && raw.startsWith('+'))) {
-    return `+${selectedCountry.dialCode}${stripNationalPrefix(digitsOnly)}`
+    const { dialCode, format } = selectedCountry
+    // A pasted full number that already carries the dial code keeps it once, not twice.
+    const includesDialCode =
+      digitsOnly.startsWith(dialCode) &&
+      (raw.startsWith('+') ||
+        (pastedWholeNumber && digitsOnly.length === dialCode.length + getMaskDigitCount(format)))
+    const nationalDigits = includesDialCode ? digitsOnly.slice(dialCode.length) : digitsOnly
+    return `+${dialCode}${stripNationalPrefix(nationalDigits)}`
   }
 
   if (preferSelectedCountry && selectedCountry && !raw.startsWith('+')) {

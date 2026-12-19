@@ -46,7 +46,8 @@ watch(
 )
 const formatValue = (next: number) => (props.padValue || padTime)(next)
 const finiteMax = () => Number.isFinite(props.max)
-const maxDigit = () => (finiteMax() ? Number(props.max.toFixed(0)[0]) : Infinity)
+const typingMax = () => props.typingMax ?? props.max
+const maxDigit = () => (Number.isFinite(typingMax()) ? Number(typingMax().toFixed(0)[0]) : Infinity)
 const arrowsMax = () => props.max + 1 - props.step
 function change(event: Event) {
   if (props.readOnly) return
@@ -61,13 +62,13 @@ function change(event: Event) {
   for (const character of digits) {
     const digit = Number(character)
     const next = parsed * 10 + digit
-    parsed = finiteMax() && next > props.max ? digit : next
+    parsed = Number.isFinite(typingMax()) && next > typingMax() ? digit : next
   }
   const clamped =
     props.allowTemporaryZero && parsed === 0 && props.min > 0
       ? 0
-      : finiteMax()
-        ? Math.min(Math.max(parsed, props.min), props.max)
+      : Number.isFinite(typingMax())
+        ? Math.min(Math.max(parsed, props.min), typingMax())
         : Math.max(parsed, props.min)
   setValue(clamped)
   input.value = formatValue(clamped)
@@ -77,6 +78,26 @@ function change(event: Event) {
 }
 function keydown(event: KeyboardEvent) {
   if (props.readOnly) return
+  const target = event.currentTarget as HTMLInputElement
+  const isEntireValueSelected =
+    target.value.length > 0 &&
+    target.selectionStart === 0 &&
+    target.selectionEnd === target.value.length
+
+  // Typing the displayed separator completes the field and moves to the next one.
+  if (
+    event.key.length === 1 &&
+    event.key === props.separator &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !event.isComposing
+  ) {
+    event.preventDefault()
+    if (value.value !== null && !isEntireValueSelected) emit('next-input')
+    return
+  }
+
   if (
     !event.isComposing &&
     event.key.length === 1 &&
@@ -88,16 +109,7 @@ function keydown(event: KeyboardEvent) {
     event.preventDefault()
     return
   }
-  const target = event.currentTarget as HTMLInputElement
-  if (
-    (event.key === '0' || event.key === 'Num0') &&
-    value.value === 0 &&
-    !(
-      target.value.length &&
-      target.selectionStart === 0 &&
-      target.selectionEnd === target.value.length
-    )
-  ) {
+  if ((event.key === '0' || event.key === 'Num0') && value.value === 0 && !isEntireValueSelected) {
     event.preventDefault()
     emit('next-input')
   }
@@ -146,6 +158,15 @@ function keydown(event: KeyboardEvent) {
 function select(event: FocusEvent | MouseEvent) {
   ;(event.target as HTMLInputElement).select()
 }
+
+/** Primary clicks focus the field without the browser moving the caret first. */
+function mousedown(event: MouseEvent) {
+  event.stopPropagation()
+  if (event.button === 0) {
+    event.preventDefault()
+    ;(event.currentTarget as HTMLInputElement).focus()
+  }
+}
 </script>
 
 <template>
@@ -167,7 +188,7 @@ function select(event: FocusEvent | MouseEvent) {
     @keydown="keydown"
     @focus="select"
     @click.stop="select"
-    @mousedown.stop
+    @mousedown="mousedown"
     @paste="(event) => emit('paste', event)"
   />
 </template>

@@ -3,6 +3,7 @@ import { computed, useAttrs } from 'vue'
 import { useFocusReturn } from '@mantine-vue/hooks'
 import { Box, omitAttrs, rem, useDirection, useProps } from '../../core'
 import { FloatingArrow, getArrowMergeDropdownStyles } from '../../utils/Floating'
+import { getEscapeLayer } from '../../utils/get-escape-layer'
 import { FocusTrap } from '../FocusTrap'
 import { OptionalPortal } from '../Portal'
 import { Transition as MantineTransitionComponent } from '../Transition'
@@ -65,14 +66,24 @@ const mergeStyles = computed(() =>
     : null,
 )
 
+/**
+ * A kept-mounted dropdown that is shown again still carries the coordinates of its last
+ * position. It stays hidden at the origin until it is positioned, so that focusing it does
+ * not scroll the page to the stale position (page jumps on mobile).
+ */
+const waitingForPosition = computed(
+  () => ctx.opened && ctx.keepMounted && !ctx.isPositioned && (ctx.x !== 0 || ctx.y !== 0),
+)
+
 const dropdownStyle = computed(() => (transitionStyle: any) => [
   dropdownStyles.value.style,
   transitionStyle,
   mergeStyles.value,
   {
     zIndex: ctx.zIndex,
-    top: `${ctx.y}px`,
-    left: `${ctx.x}px`,
+    ...(waitingForPosition.value
+      ? { top: '0px', left: '0px', visibility: 'hidden' as const }
+      : { top: `${ctx.y}px`, left: `${ctx.x}px` }),
     // `target` is resolved from the measured target width rather than by CSS, because
     // the dropdown is usually portalled out of the target's containing block.
     width:
@@ -93,7 +104,13 @@ const dropdownStyle = computed(() => (transitionStyle: any) => [
 function onKeydownCapture(event: KeyboardEvent) {
   call((attrs as any).onKeydownCapture, event)
 
-  if (event.key === 'Escape' && ctx.closeOnEscape) {
+  if (event.key === 'Escape' && ctx.opened && ctx.closeOnEscape) {
+    // A nested layer (another dropdown or a modal) closer to the focused element owns this Escape.
+    const layer = getEscapeLayer(event)
+    if (layer && layer !== event.currentTarget) {
+      return
+    }
+
     ctx.onClose()
     ctx.onDismiss?.()
     returnFocus()
@@ -110,9 +127,13 @@ function onKeydownCapture(event: KeyboardEvent) {
       :keep-mounted="ctx.keepMounted"
     >
       <template #default="transitionStyle">
-        <FocusTrap :active="ctx.trapFocus && ctx.opened" :inner-ref="ctx.floating">
+        <FocusTrap
+          :active="ctx.trapFocus && ctx.opened && !waitingForPosition"
+          :inner-ref="ctx.floating"
+        >
           <Box
             v-bind="{ ...roleAttrs, ...dropdownAttrs, ...dropdownStyles }"
+            :data-mantine-escape-popover="(ctx.opened && ctx.closeOnEscape) || undefined"
             :data-position="ctx.placement"
             :data-fixed="ctx.floatingStrategy === 'fixed' || undefined"
             :style="dropdownStyle(transitionStyle)"

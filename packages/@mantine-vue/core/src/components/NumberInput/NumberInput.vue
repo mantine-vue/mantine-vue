@@ -220,14 +220,20 @@ const canStepValue = computed(() =>
     : canStep(value.value as number | string),
 )
 
-const stepValue = (direction: 1 | -1) => {
+/** `stepOverride` replaces `step` for keyboard large and small steps. */
+const stepValue = (direction: 1 | -1, stepOverride?: number | bigint) => {
   if (props.disabled || props.readOnly || !canStepValue.value) {
     return
   }
 
   if (isBigIntMode.value) {
     const current = typeof value.value === 'bigint' ? value.value : BigInt(0)
-    const step = typeof props.step === 'bigint' ? props.step : BigInt(props.step)
+    const step =
+      typeof stepOverride === 'bigint'
+        ? stepOverride
+        : typeof props.step === 'bigint'
+          ? props.step
+          : BigInt(props.step)
     const start = typeof props.startValue === 'bigint' ? props.startValue : BigInt(props.startValue)
     const isEmpty = typeof value.value !== 'bigint'
     const next = isEmpty ? start : current + step * BigInt(direction)
@@ -260,7 +266,12 @@ const stepValue = (direction: 1 | -1) => {
   }
 
   const numeric = toNumeric(value.value)
-  const step = typeof props.step === 'number' ? props.step : Number(props.step)
+  const step =
+    typeof stepOverride === 'number'
+      ? stepOverride
+      : typeof props.step === 'number'
+        ? props.step
+        : Number(props.step)
   const start = typeof props.startValue === 'number' ? props.startValue : Number(props.startValue)
   const precision = Math.max(
     typeof numeric === 'number' ? getDecimalPlaces(numeric) : 0,
@@ -285,6 +296,37 @@ const stepValue = (direction: 1 | -1) => {
   }
 
   commitValue(clamped, direction === 1 ? 'increment' : 'decrement')
+}
+
+/**
+ * `Shift + Arrow` and `PageUp`/`PageDown` step by `largeStep`; `Alt + Arrow` by `smallStep`
+ * when it is set (number mode only).
+ */
+function resolveKeyboardStep(event: KeyboardEvent): number | bigint | undefined {
+  const useLargeStep = event.key === 'PageUp' || event.key === 'PageDown' || event.shiftKey
+
+  if (isBigIntMode.value) {
+    if (!useLargeStep) {
+      return undefined
+    }
+    const step = typeof props.step === 'bigint' ? props.step : BigInt(props.step)
+    return typeof props.largeStep === 'bigint'
+      ? props.largeStep
+      : typeof props.largeStep === 'number' && Number.isInteger(props.largeStep)
+        ? BigInt(props.largeStep)
+        : step * BigInt(10)
+  }
+
+  if (useLargeStep) {
+    const step = typeof props.step === 'number' ? props.step : Number(props.step)
+    return typeof props.largeStep === 'number' ? props.largeStep : step * 10
+  }
+
+  if (event.altKey && typeof props.smallStep === 'number') {
+    return props.smallStep
+  }
+
+  return undefined
 }
 
 assignRef(props.handlersRef, {
@@ -542,20 +584,20 @@ function onKeydown(event: KeyboardEvent) {
     !event.defaultPrevented &&
     !props.readOnly &&
     props.withKeyboardEvents &&
-    event.key === 'ArrowUp'
+    (event.key === 'ArrowUp' || event.key === 'PageUp')
   ) {
     event.preventDefault()
-    stepValue(1)
+    stepValue(1, resolveKeyboardStep(event))
   }
 
   if (
     !event.defaultPrevented &&
     !props.readOnly &&
     props.withKeyboardEvents &&
-    event.key === 'ArrowDown'
+    (event.key === 'ArrowDown' || event.key === 'PageDown')
   ) {
     event.preventDefault()
-    stepValue(-1)
+    stepValue(-1, resolveKeyboardStep(event))
   }
 
   scheduleCaretClamp(input)

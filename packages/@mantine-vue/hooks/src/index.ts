@@ -373,3 +373,13 @@ export type {
   UseSplitterRedistributeInput,
   UseSplitterRedistributeFn,
 } from './use-splitter/use-splitter'
+
+export { useCountdown } from './use-countdown/use-countdown'
+export type {
+  UseCountdownOptions,
+  UseCountdownReturnValue,
+  UseCountdownFormatted,
+} from './use-countdown/use-countdown'
+
+export { useTilt } from './use-tilt/use-tilt'
+export type { UseTiltOptions, UseTiltReturnValue, UseTiltSource } from './use-tilt/use-tilt'

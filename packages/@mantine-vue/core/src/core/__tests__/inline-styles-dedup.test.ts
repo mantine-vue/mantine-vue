@@ -212,3 +212,49 @@ describe('@mantine-vue/core shared inline styles', () => {
     container.remove()
   })
 })
+
+describe('@mantine-vue/core style elements', () => {
+  it('does not assign innerHTML when rendering style elements in the browser', () => {
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')!
+    const spy = vi.fn()
+    Object.defineProperty(Element.prototype, 'innerHTML', {
+      ...descriptor,
+      set(value) {
+        if (this instanceof HTMLStyleElement) {
+          spy(value)
+        }
+        descriptor.set?.call(this, value)
+      },
+    })
+
+    try {
+      const wrapper = mount(MantineProvider, {
+        props: { env: 'test' },
+        slots: { default: () => h(InlineStyles, { selector: 'body', styles: { color: 'red' } }) },
+        attachTo: document.body,
+      })
+
+      expect(spy).not.toHaveBeenCalled()
+      expect(document.querySelector(INLINE_STYLES)?.textContent).toBe('body{color: red;}')
+      expect(document.querySelector('style[data-mantine-styles="classes"]')).not.toBeNull()
+      expect(document.querySelector('style[data-mantine-styles="true"]')).not.toBeNull()
+      wrapper.unmount()
+    } finally {
+      Object.defineProperty(Element.prototype, 'innerHTML', descriptor)
+    }
+  })
+
+  it('writes raw CSS during server rendering', async () => {
+    const html = await renderToString(
+      createSSRApp({
+        render: () =>
+          h(MantineProvider, null, () =>
+            h(InlineStyles, { selector: 'a > b', styles: { 'font-family': '"Inter"' } }),
+          ),
+      }),
+    )
+
+    expect(html).toContain('a > b{font-family: "Inter";}')
+    expect(html).not.toContain('&gt;')
+  })
+})

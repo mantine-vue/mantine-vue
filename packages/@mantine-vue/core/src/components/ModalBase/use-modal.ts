@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { useFocusReturn, useId, useWindowEvent } from '@mantine-vue/hooks'
+import { getEscapeLayer } from '../../utils/get-escape-layer'
 
 export function useModal(input: {
   id?: string
@@ -16,8 +17,10 @@ export function useModal(input: {
   useWindowEvent(
     'keydown',
     (event) => {
+      // An open popover dropdown closer to the focused element handles Escape itself.
       const stopped =
-        (event.target as HTMLElement)?.getAttribute?.('data-mantine-stop-propagation') === 'true'
+        (event.target as Element | null)?.getAttribute?.('data-mantine-stop-propagation') ===
+          'true' || !!getEscapeLayer(event)?.hasAttribute('data-mantine-escape-popover')
       if (
         event.key === 'Escape' &&
         !event.isComposing &&

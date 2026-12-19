@@ -8,6 +8,10 @@ import { startScrollPosition } from './ScrollArea.demo.startScrollPosition'
 import { scrollIntoView } from './ScrollArea.demo.scrollIntoView'
 import { maxHeight } from './ScrollArea.demo.maxHeight'
 import { offsetSize } from './ScrollArea.demo.offsetSize'
+import { scrollFade } from './ScrollArea.demo.scrollFade'
+import ScrollFadeHorizontalDemo from './ScrollArea.demo.scrollFadeHorizontal.vue'
+import scrollFadeHorizontalCode from './ScrollArea.demo.scrollFadeHorizontal.vue?raw'
+import { createVueDemo } from '@/demo'
 
 export const ScrollAreaDemos = {
   usage,
@@ -20,4 +24,8 @@ export const ScrollAreaDemos = {
   scrollIntoView,
   maxHeight,
   offsetSize,
+  scrollFade,
+  scrollFadeHorizontal: createVueDemo(ScrollFadeHorizontalDemo, scrollFadeHorizontalCode, {
+    centered: true,
+  }),
 }

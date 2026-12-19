@@ -117,7 +117,10 @@ watch(current, (value) => {
   valueRef.value = [...value]
 })
 
-const precision = computed(() => props.precision ?? getPrecision(props.step))
+const largeStepValue = computed(() => props.largeStep ?? props.step * 10)
+const precision = computed(
+  () => props.precision ?? Math.max(getPrecision(props.step), getPrecision(largeStepValue.value)),
+)
 const domain = computed(() => props.domain ?? ([props.min, props.max] as RangeSliderValue))
 const minValue = computed(() => Math.max(props.min, domain.value[0]))
 const maxValue = computed(() => Math.min(props.max, domain.value[1]))
@@ -228,8 +231,10 @@ const move = useMove<HTMLDivElement>(
 )
 
 function onThumbKeydown(index: number, event: KeyboardEvent) {
-  const increase = event.key === 'ArrowUp' || event.key === 'ArrowRight'
-  const decrease = event.key === 'ArrowDown' || event.key === 'ArrowLeft'
+  const isPageKey = event.key === 'PageUp' || event.key === 'PageDown'
+  const increase = event.key === 'ArrowUp' || event.key === 'ArrowRight' || event.key === 'PageUp'
+  const decrease =
+    event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'PageDown'
 
   if (!increase && !decrease) {
     return
@@ -242,7 +247,8 @@ function onThumbKeydown(index: number, event: KeyboardEvent) {
     ? increase
       ? getNextMarkValue(currentValue, props.marks)
       : getPreviousMarkValue(currentValue, props.marks)
-    : currentValue + (increase ? props.step : -props.step)
+    : currentValue +
+      (increase ? 1 : -1) * (isPageKey || event.shiftKey ? largeStepValue.value : props.step)
 
   setAt((next - domain.value[0]) / (domain.value[1] - domain.value[0]), index, true)
 }
