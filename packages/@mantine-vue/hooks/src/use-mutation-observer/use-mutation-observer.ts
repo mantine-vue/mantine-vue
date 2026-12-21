@@ -24,8 +24,9 @@ export function useMutationObserver<T extends HTMLElement = HTMLElement>(
       // `node` is normally an HTMLElement, but if a consumer accidentally binds
       // the returned ref to a Vue component instance instead of a native DOM
       // element, `node` will be a component proxy without DOM methods. Guard
-      // against that instead of throwing on `observe`.
-      if (node instanceof Element) {
+      // against that instead of throwing on `observe`. The watcher is immediate, so it
+      // also runs during server rendering, where `Element` is not defined.
+      if (typeof Element !== 'undefined' && node instanceof Element) {
         observer = new MutationObserver(callback)
         observer.observe(node, options)
       }

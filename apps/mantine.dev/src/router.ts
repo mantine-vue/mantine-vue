@@ -1,16 +1,18 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { defineAsyncComponent, defineComponent, h } from 'vue'
+import { createRouter, type RouterHistory, type RouteRecordRaw } from 'vue-router'
+import { defineComponent, h, type Component } from 'vue'
 import { mdxComponents } from './mdx-components'
 import { showcaseRoutes } from './showcases/registry'
 
 function mdxRoute(loader: () => Promise<unknown>) {
-  const Content = defineAsyncComponent(loader as never)
-  return defineComponent({
-    name: 'MdxRoute',
-    setup() {
-      return () => h(Content, { components: mdxComponents })
-    },
-  })
+  return async () => {
+    const { default: Content } = (await loader()) as { default: Component }
+    return defineComponent({
+      name: 'MdxRoute',
+      setup() {
+        return () => h(Content, { components: mdxComponents })
+      },
+    })
+  }
 }
 
 function getHashTarget(hash: string) {
@@ -38,7 +40,7 @@ function waitForHashTarget(hash: string) {
   })
 }
 
-const routes: RouteRecordRaw[] = [
+export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     name: 'home',
@@ -1764,27 +1766,33 @@ const routes: RouteRecordRaw[] = [
 
   ...showcaseRoutes,
 
-  { path: '/:pathMatch(.*)*', redirect: '/getting-started' },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('./pages/NotFoundPage.vue'),
+  },
 ]
 
-export const router = createRouter({
-  history: createWebHistory(),
-  routes,
-  async scrollBehavior(to, from, savedPosition) {
-    // Showcases drive overlays through the query string (e.g. `?item=`); keep the
-    // scroll position for query-only changes and restore it on back/forward.
-    if (to.meta.standalone) {
-      if (savedPosition) {
-        return savedPosition
+export function createDocsRouter(history: RouterHistory) {
+  return createRouter({
+    history,
+    routes,
+    async scrollBehavior(to, from, savedPosition) {
+      // Showcases drive overlays through the query string (e.g. `?item=`); keep the
+      // scroll position for query-only changes and restore it on back/forward.
+      if (to.meta.standalone) {
+        if (savedPosition) {
+          return savedPosition
+        }
+        if (from.matched.length > 0 && to.path === from.path) {
+          return false
+        }
       }
-      if (from.matched.length > 0 && to.path === from.path) {
-        return false
+      if (to.hash) {
+        const target = await waitForHashTarget(to.hash)
+        return target ? { el: target, top: 80, behavior: 'smooth' } : { top: 0 }
       }
-    }
-    if (to.hash) {
-      const target = await waitForHashTarget(to.hash)
-      return target ? { el: target, top: 80, behavior: 'smooth' } : { top: 0 }
-    }
-    return { top: 0 }
-  },
-})
+      return { top: 0 }
+    },
+  })
+}

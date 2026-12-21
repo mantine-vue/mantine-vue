@@ -2,10 +2,17 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="minimum-scale=1, initial-scale=1, width=device-width, user-scalable=no"
-    />
+    <meta name="viewport" content="minimum-scale=1, initial-scale=1, width=device-width" />
+    <script>
+      // Pages are pre-rendered: apply the OS color scheme before the first paint, as
+      // MantineProvider (defaultColorScheme: 'auto') does once the app mounts.
+      try {
+        document.documentElement.setAttribute(
+          'data-mantine-color-scheme',
+          window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+        )
+      } catch {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" href="/favicon.png" />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
@@ -13,7 +20,7 @@
     <meta
       data-seo="true"
       name="description"
-      content="Build accessible Vue 3 applications with 100+ customizable components and composables, native dark theme support, and a focus on developer experience."
+      content="Build accessible, production-ready Vue 3 applications with customizable components, charts, forms, file management, scheduling, and composables."
     />
     <meta
       data-seo="true"
@@ -31,7 +38,7 @@
     <meta
       data-seo="true"
       property="og:description"
-      content="Build accessible Vue 3 applications with 100+ customizable components and composables, native dark theme support, and a focus on developer experience."
+      content="Build accessible, production-ready Vue 3 applications with customizable components, charts, forms, file management, scheduling, and composables."
     />
     <meta data-seo="true" property="og:url" content="https://mantine-vue.dev/" />
     <meta data-seo="true" property="og:image" content="https://mantine-vue.dev/og.png" />
@@ -51,7 +58,7 @@
     <meta
       data-seo="true"
       name="twitter:description"
-      content="Build accessible Vue 3 applications with 100+ customizable components and composables, native dark theme support, and a focus on developer experience."
+      content="Build accessible, production-ready Vue 3 applications with customizable components, charts, forms, file management, scheduling, and composables."
     />
     <meta data-seo="true" name="twitter:image" content="https://mantine-vue.dev/og.png" />
     <script data-seo="true" id="seo-structured-data" type="application/ld+json">

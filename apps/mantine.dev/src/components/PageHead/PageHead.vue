@@ -12,6 +12,7 @@ import {
 const props = defineProps<{
   title: string | undefined
   description: string | undefined
+  noindex?: boolean
 }>()
 
 const route = useRoute()
@@ -49,6 +50,10 @@ function setStructuredData(title: string, description: string, path: string) {
 }
 
 watchEffect(() => {
+  if (typeof document === 'undefined') {
+    return
+  }
+
   const pageTitle = props.title || 'Mantine Vue'
   const title = getPageTitle(props.title)
   const description = props.description || DEFAULT_DESCRIPTION
@@ -57,7 +62,11 @@ watchEffect(() => {
   document.title = title
 
   setMeta('name', 'description', description)
-  setMeta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1')
+  setMeta(
+    'name',
+    'robots',
+    props.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1',
+  )
   setMeta('property', 'og:title', title)
   setMeta('property', 'og:description', description)
   setMeta('property', 'og:type', 'article')
@@ -70,6 +79,12 @@ watchEffect(() => {
   setMeta('name', 'twitter:title', title)
   setMeta('name', 'twitter:description', description)
   setMeta('name', 'twitter:image', SOCIAL_IMAGE_URL)
+  if (props.noindex) {
+    document.head.querySelector('link[rel="canonical"]')?.remove()
+    document.head.querySelector('#seo-structured-data')?.remove()
+    return
+  }
+
   setCanonical(canonicalUrl)
   setStructuredData(pageTitle, description, route.path)
 })

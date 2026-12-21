@@ -34,6 +34,7 @@ import classes from './Demo.module.css'
 
 function ensureStyles() {
   const id = 'input-focus-styles-demo'
+  if (typeof document === 'undefined') return
   if (document.getElementById(id)) return
   const style = document.createElement('style')
   style.id = id

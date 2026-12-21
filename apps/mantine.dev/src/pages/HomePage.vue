@@ -54,6 +54,7 @@ import {
   PhUsers,
 } from '@phosphor-icons/vue'
 import PageHead from '@/components/PageHead/PageHead.vue'
+import { DEFAULT_DESCRIPTION } from '@/seo'
 import HomeComponentsGrid from '@/components/HomeShowcase/HomeComponentsGrid.vue'
 import HomeInboxShowcase from '@/components/HomeShowcase/HomeInboxShowcase.vue'
 import HomeLabExplore from '@/components/HomeShowcase/HomeLabExplore.vue'
@@ -150,13 +151,69 @@ function inviteTeammate() {
     icon: h(PhPaperPlaneTilt, { size: 16 }),
   })
 }
+
+// Crawlable links from the home page to every package's entry page.
+const packageLinks = [
+  {
+    name: 'Core components',
+    to: '/core/button',
+    description: '100+ accessible Vue 3 components: inputs, buttons, overlays, layout and more.',
+  },
+  {
+    name: 'Hooks',
+    to: '/hooks/use-local-storage',
+    description: 'Vue 3 composables for state, DOM, browser APIs, timers and UI interactions.',
+  },
+  {
+    name: 'Form',
+    to: '/form/use-form',
+    description: 'Form state management with validation, nested fields and TypeScript support.',
+  },
+  {
+    name: 'Dates',
+    to: '/dates/getting-started',
+    description: 'Vue date pickers, date inputs, calendars and time pickers.',
+  },
+  {
+    name: 'Charts',
+    to: '/charts/getting-started',
+    description: 'Vue chart components powered by Apache ECharts: line, bar, area, sparkline.',
+  },
+  {
+    name: 'Schedule',
+    to: '/schedule/getting-started',
+    description: 'Vue calendar scheduler with day, week, month and resource views.',
+  },
+  {
+    name: 'Diagram',
+    to: '/diagram/getting-started',
+    description: 'Interactive Vue diagram and flowchart editor with custom nodes and connectors.',
+  },
+  {
+    name: 'File manager',
+    to: '/file-manager/getting-started',
+    description: 'Vue file manager component with views, uploads, previews and backend adapters.',
+  },
+  {
+    name: 'WhatsApp inbox',
+    to: '/whatsapp-inbox/getting-started',
+    description: 'WhatsApp-style inbox UI: conversation list, messages, composer and templates.',
+  },
+  {
+    name: 'Emoji',
+    to: '/emoji/getting-started',
+    description: 'Vue emoji picker as an inline picker, popover or input.',
+  },
+  {
+    name: 'Extensions',
+    to: '/x/notifications',
+    description: 'Notifications, modals, spotlight, rich text editor, code highlight and more.',
+  },
+]
 </script>
 
 <template>
-  <PageHead
-    :title="undefined"
-    description="Build accessible, production-ready Vue 3 applications with customizable components, charts, forms, file management, scheduling, and composables."
-  />
+  <PageHead :title="undefined" :description="DEFAULT_DESCRIPTION" />
 
   <main class="home">
     <section class="heroSection">
@@ -165,8 +222,8 @@ function inviteTeammate() {
       <div class="homeContainer heroGrid">
         <div class="heroCopy">
           <h1 class="heroTitle">
-            Build interfaces that<br />
-            <span> feel inevitable.</span>
+            A fully featured Vue<br />
+            <span> component library.</span>
           </h1>
 
           <p class="heroDescription">
@@ -638,6 +695,17 @@ function inviteTeammate() {
             Search conversations, switch customers, review context, and send messages in a
             responsive three-pane inbox composition.
           </p>
+          <Group justify="center" mt="xl">
+            <Button
+              :component="RouterLink"
+              to="/whatsapp-inbox/getting-started"
+              variant="default"
+              radius="md"
+            >
+              Explore WhatsApp Inbox
+              <template #rightSection><PhArrowRight :size="16" /></template>
+            </Button>
+          </Group>
         </div>
         <HomeInboxShowcase />
       </div>
@@ -652,6 +720,17 @@ function inviteTeammate() {
             Combine date selection, navigation, team context, menus, and responsive scheduling into
             one focused planning experience.
           </p>
+          <Group justify="center" mt="xl">
+            <Button
+              :component="RouterLink"
+              to="/schedule/getting-started"
+              variant="default"
+              radius="md"
+            >
+              Explore Scheduler
+              <template #rightSection><PhArrowRight :size="16" /></template>
+            </Button>
+          </Group>
         </div>
         <HomeScheduleShowcase />
       </div>
@@ -704,6 +783,24 @@ function inviteTeammate() {
           </Group>
         </div>
         <HomeOperationsShowcase />
+      </div>
+    </section>
+
+    <section class="packagesSection" aria-labelledby="home-packages-title">
+      <div class="homeContainer">
+        <div class="sectionHeading">
+          <Badge variant="light" radius="xl">Packages</Badge>
+          <h2 id="home-packages-title">One library, every part of your Vue app.</h2>
+          <p>Install only what you need. Every package shares the same theme and styles API.</p>
+        </div>
+        <ul class="packageGrid">
+          <li v-for="item in packageLinks" :key="item.to">
+            <RouterLink :to="item.to" class="packageLink">
+              <span class="packageName">{{ item.name }}</span>
+              <span class="packageDescription">{{ item.description }}</span>
+            </RouterLink>
+          </li>
+        </ul>
       </div>
     </section>
 
@@ -850,7 +947,7 @@ function inviteTeammate() {
 
 .heroTitle {
   margin: 24px 0 22px;
-  font-size: clamp(46px, 5.1vw, 72px);
+  font-size: clamp(40px, 4.4vw, 56px);
   line-height: 1.01;
   letter-spacing: -0.055em;
   font-weight: 750;
@@ -1301,6 +1398,50 @@ function inviteTeammate() {
   color: var(--mantine-color-dimmed);
 }
 
+.packagesSection {
+  padding: 112px 0 22px;
+}
+
+.packageGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.packageLink {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--home-border);
+  border-radius: var(--mantine-radius-md);
+  color: inherit;
+  text-decoration: none;
+  transition:
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+
+.packageLink:hover {
+  border-color: var(--mantine-primary-color-filled);
+  background: var(--home-subtle);
+}
+
+.packageName {
+  color: var(--mantine-color-bright);
+  font-weight: 700;
+}
+
+.packageDescription {
+  color: var(--mantine-color-dimmed);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
 .ctaSection {
   padding: 90px 0 90px;
 }
@@ -1396,6 +1537,10 @@ function inviteTeammate() {
 }
 
 @media (max-width: 1080px) {
+  .heroTitle {
+    font-size: clamp(48px, 6.4vw, 64px);
+  }
+
   .heroGrid {
     grid-template-columns: 1fr;
     gap: 64px;
