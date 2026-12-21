@@ -50,6 +50,10 @@ function setStructuredData(title: string, description: string, path: string) {
 }
 
 watchEffect(() => {
+  if (typeof document === 'undefined') {
+    return
+  }
+
   const pageTitle = props.title || 'Mantine Vue'
   const title = getPageTitle(props.title)
   const description = props.description || DEFAULT_DESCRIPTION

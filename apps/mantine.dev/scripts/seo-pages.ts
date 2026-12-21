@@ -1,12 +1,12 @@
 import { MDX_DATA } from '../src/mdx/mdx-data'
+import { DEFAULT_DESCRIPTION, getSeoMeta } from '../src/seo'
 import type { SeoPage } from '../src/seo'
 
 const customPages: SeoPage[] = [
   {
     path: '/',
     title: 'Mantine Vue – Vue 3 components and composables',
-    description:
-      'Build accessible Vue 3 applications with 100+ customizable components and composables, native dark theme support, and a focus on developer experience.',
+    description: DEFAULT_DESCRIPTION,
     source: 'src/pages/HomePage.vue',
   },
   {
@@ -33,17 +33,17 @@ const customPages: SeoPage[] = [
   {
     path: '/colors-generator',
     title: 'Colors generator',
-    description: 'Generate accessible color palettes for your Mantine Vue theme.',
+    description:
+      'Generate a 10-shade Mantine color palette from any base color, preview it on Mantine Vue components and copy the theme code.',
     source: 'src/pages/ColorsGeneratorPage.vue',
   },
 ]
 
 export const SEO_PAGES: SeoPage[] = [
-  ...Object.values(MDX_DATA).map(({ slug, title, description, docs }) => ({
-    path: slug,
-    title,
-    description: description!,
-    source: docs ? `src/pages/${docs}` : undefined,
+  ...Object.values(MDX_DATA).map((page) => ({
+    path: page.slug,
+    ...getSeoMeta(page),
+    source: page.docs ? `src/pages/${page.docs}` : undefined,
   })),
   ...customPages,
 ].sort((a, b) => a.path.localeCompare(b.path))

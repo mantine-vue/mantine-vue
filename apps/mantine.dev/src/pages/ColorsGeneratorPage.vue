@@ -6,7 +6,7 @@ import PageHead from '@/components/PageHead/PageHead.vue'
 <template>
   <PageHead
     title="Colors generator"
-    description="Generate accessible color palettes for your Mantine Vue theme."
+    description="Generate a 10-shade Mantine color palette from any base color, preview it on Mantine Vue components and copy the theme code."
   />
   <ColorsGenerator />
 </template>

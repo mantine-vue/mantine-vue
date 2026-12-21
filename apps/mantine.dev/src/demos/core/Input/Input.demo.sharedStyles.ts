@@ -43,6 +43,7 @@ const theme = {
 
 function ensureStyles() {
   const id = 'input-shared-styles-demo'
+  if (typeof document === 'undefined') return
   if (document.getElementById(id)) return
   const style = document.createElement('style')
   style.id = id

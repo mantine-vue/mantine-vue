@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { Frontmatter } from '@/types'
 import { DOCS_BASE } from '@/links'
+import { getSeoMeta } from '@/seo'
 import PageHead from '../PageHead/PageHead.vue'
 import MdxPageHeader from '../MdxPageHeader/MdxPageHeader.vue'
 import MdxSiblings from '../MdxSiblings/MdxSiblings.vue'
@@ -10,12 +11,13 @@ import TableOfContents from '../TableOfContents/TableOfContents.vue'
 
 const props = defineProps<{ meta: Frontmatter }>()
 
+const seo = computed(() => getSeoMeta(props.meta))
 const editPageLink = computed(() => `${DOCS_BASE}${props.meta.slug}.mdx`)
 const withTabs = computed(() => Array.isArray(props.meta.props))
 </script>
 
 <template>
-  <PageHead :title="meta.title" :description="meta.description" />
+  <PageHead :title="seo.title" :description="seo.description" />
   <MdxPageHeader :meta="meta" />
 
   <MdxTabs v-if="withTabs" :meta="meta">

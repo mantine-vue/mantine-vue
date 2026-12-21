@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, posix, resolve } from 'node:path'
-import type { Logger, Plugin, ResolvedConfig } from 'vite'
+import { pathToFileURL } from 'node:url'
+import { build, type Logger, type Plugin, type ResolvedConfig } from 'vite'
 import {
   getCanonicalUrl,
   getPageTitle,
@@ -149,6 +150,73 @@ function replaceSeoHead(indexHtml: string, head: string) {
   return withoutDefaultSeo.replace('</head>', `  ${head}\n  </head>`)
 }
 
+const APP_ROOT = '<div id="app"></div>'
+
+function injectAppHtml(html: string, appHtml: string) {
+  return appHtml ? html.replace(APP_ROOT, `<div id="app">${appHtml}</div>`) : html
+}
+
+/**
+ * Builds src/entry-server.ts for Node and returns its `render(url)` function, which
+ * renders a docs page to HTML with the same components as the browser app.
+ */
+async function createPageRenderer(config: ResolvedConfig) {
+  const outDir = resolve(config.root, 'node_modules/.seo-prerender')
+
+  await build({
+    configFile: config.configFile,
+    root: config.root,
+    mode: config.mode,
+    logLevel: 'warn',
+    ssr: { noExternal: true },
+    build: {
+      ssr: 'src/entry-server.ts',
+      outDir,
+      emptyOutDir: true,
+      copyPublicDir: false,
+      minify: false,
+      rolldownOptions: {
+        output: { entryFileNames: '[name].mjs', chunkFileNames: 'chunks/[name]-[hash].mjs' },
+      },
+    },
+  })
+
+  const entry = pathToFileURL(resolve(outDir, 'entry-server.mjs')).href
+  const { render } = (await import(entry)) as { render: (url: string) => Promise<string> }
+  return render
+}
+
+/**
+ * Pre-renders every page. A page that fails to render (for example a demo that needs
+ * browser APIs) keeps the head-only snapshot and is reported, without failing the build.
+ */
+async function prerenderPages(config: ResolvedConfig) {
+  const render = await createPageRenderer(config)
+  const pages = new Map<string, string>()
+  const failures: string[] = []
+
+  for (const page of SEO_PAGES) {
+    try {
+      pages.set(page.path, await render(page.path))
+    } catch (error) {
+      failures.push(`${page.path}: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  if (failures.length === SEO_PAGES.length) {
+    throw new Error(`[seo] Pre-rendering failed for every page:\n  ${failures.join('\n  ')}`)
+  }
+
+  config.logger.info(`[seo] Pre-rendered ${pages.size} of ${SEO_PAGES.length} pages.`)
+  if (failures.length > 0) {
+    config.logger.warn(
+      `[seo] ${failures.length} pages kept a head-only snapshot:\n  ${failures.join('\n  ')}`,
+    )
+  }
+
+  return pages
+}
+
 async function validateRoutes(appRoot: string) {
   const router = await readFile(resolve(appRoot, 'src/router.ts'), 'utf8')
   const vercel = JSON.parse(await readFile(resolve(appRoot, '../../vercel.json'), 'utf8')) as {
@@ -180,16 +248,16 @@ async function validateRoutes(appRoot: string) {
 }
 
 /**
- * Generates lightweight HTML entry points with route-specific metadata. The
- * Vue application still hydrates in the browser, while crawlers and link
- * unfurlers receive the correct head content before JavaScript runs.
+ * Generates one HTML file per page with route-specific metadata and the pre-rendered
+ * page content, so crawlers and link unfurlers get both before JavaScript runs. The
+ * Vue application replaces the content when it mounts in the browser.
  */
 export function seoSnapshotsPlugin(): Plugin {
   let config: ResolvedConfig
 
   return {
     name: 'mantine-vue-seo-snapshots',
-    apply: 'build',
+    apply: (userConfig, env) => env.command === 'build' && !userConfig.build?.ssr,
     configResolved(resolvedConfig) {
       config = resolvedConfig
     },
@@ -208,13 +276,26 @@ export function seoSnapshotsPlugin(): Plugin {
       const indexPath = resolve(outputDirectory, 'index.html')
       const indexHtml = await readFile(indexPath, 'utf8')
 
+      if (!indexHtml.includes(APP_ROOT)) {
+        throw new Error(`Could not find ${APP_ROOT} in the built index.html`)
+      }
+
+      const renderedPages = await prerenderPages(config)
+
       await Promise.all(
         SEO_PAGES.filter((page) => page.path !== '/').map(async (page) => {
           const outputPath = resolve(outputDirectory, `.${page.path}.html`)
+          const html = replaceSeoHead(indexHtml, renderSeoHead(page))
           await mkdir(dirname(outputPath), { recursive: true })
-          await writeFile(outputPath, replaceSeoHead(indexHtml, renderSeoHead(page)), 'utf8')
+          await writeFile(
+            outputPath,
+            injectAppHtml(html, renderedPages.get(page.path) ?? ''),
+            'utf8',
+          )
         }),
       )
+
+      await writeFile(indexPath, injectAppHtml(indexHtml, renderedPages.get('/') ?? ''), 'utf8')
 
       await writeFile(
         resolve(outputDirectory, '404.html'),
