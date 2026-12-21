@@ -222,8 +222,8 @@ const packageLinks = [
       <div class="homeContainer heroGrid">
         <div class="heroCopy">
           <h1 class="heroTitle">
-            Build interfaces that<br />
-            <span> feel inevitable.</span>
+            A fully featured Vue<br />
+            <span> component library.</span>
           </h1>
 
           <p class="heroDescription">
@@ -947,7 +947,7 @@ const packageLinks = [
 
 .heroTitle {
   margin: 24px 0 22px;
-  font-size: clamp(46px, 5.1vw, 72px);
+  font-size: clamp(40px, 4.4vw, 56px);
   line-height: 1.01;
   letter-spacing: -0.055em;
   font-weight: 750;
@@ -1537,6 +1537,10 @@ const packageLinks = [
 }
 
 @media (max-width: 1080px) {
+  .heroTitle {
+    font-size: clamp(48px, 6.4vw, 64px);
+  }
+
   .heroGrid {
     grid-template-columns: 1fr;
     gap: 64px;
