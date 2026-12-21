@@ -12,6 +12,11 @@ export interface SeoPage {
   title: string
   description: string
   source?: string
+  /**
+   * Route component files (relative to the docs app) rendered for this page. Their CSS is
+   * linked in the pre-rendered HTML so the page is styled before JavaScript loads.
+   */
+  modules?: string[]
 }
 
 export function getPageTitle(title?: string) {

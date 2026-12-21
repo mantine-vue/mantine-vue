@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
+import { mkdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
 import { dirname, posix, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { build, type Logger, type Plugin, type ResolvedConfig } from 'vite'
@@ -147,13 +148,13 @@ function replaceSeoHead(indexHtml: string, head: string) {
     throw new Error('Could not find the closing head tag in the built index.html')
   }
 
-  return withoutDefaultSeo.replace('</head>', `  ${head}\n  </head>`)
+  return withoutDefaultSeo.replace('</head>', () => `  ${head}\n  </head>`)
 }
 
 const APP_ROOT = '<div id="app"></div>'
 
 function injectAppHtml(html: string, appHtml: string) {
-  return appHtml ? html.replace(APP_ROOT, `<div id="app">${appHtml}</div>`) : html
+  return appHtml ? html.replace(APP_ROOT, () => `<div id="app">${appHtml}</div>`) : html
 }
 
 /**
@@ -247,6 +248,91 @@ async function validateRoutes(appRoot: string) {
   }
 }
 
+const MANIFEST_FILE = '.vite/seo-manifest.json'
+
+interface ManifestChunk {
+  file: string
+  css?: string[]
+  imports?: string[]
+  dynamicImports?: string[]
+  isEntry?: boolean
+}
+
+type Manifest = Record<string, ManifestChunk>
+
+function getPageAssets(manifest: Manifest, modules: string[]) {
+  const css: string[] = []
+  const scripts: string[] = []
+  const visited = new Set<string>()
+
+  const visit = (key: string) => {
+    const chunk = manifest[key]
+    if (visited.has(key) || !chunk || chunk.isEntry) {
+      return
+    }
+
+    visited.add(key)
+    chunk.imports?.forEach(visit)
+    scripts.push(chunk.file)
+    css.push(...(chunk.css ?? []))
+  }
+
+  for (const module of modules) {
+    if (!manifest[module]) {
+      throw new Error(
+        `[seo] ${module} is not in the build manifest; check its page in seo-pages.ts`,
+      )
+    }
+    visit(module)
+    manifest[module].dynamicImports?.forEach(visit)
+  }
+
+  return { css: [...new Set(css)], scripts }
+}
+
+const CLASS_SELECTOR = /\.(-?[_a-zA-Z][\w-]*)/g
+const SCOPED_ATTRIBUTE = /data-v-[0-9a-f]{8}/g
+
+function filterUsedStylesheets(
+  files: string[],
+  appHtml: string,
+  readCss: (file: string) => string,
+) {
+  const used = new Set(
+    [...appHtml.matchAll(/class="([^"]+)"/g)].flatMap((match) => match[1].split(/\s+/)),
+  )
+  for (const [attribute] of appHtml.matchAll(SCOPED_ATTRIBUTE)) {
+    used.add(attribute)
+  }
+
+  return files.filter((file) => {
+    const css = readCss(file)
+    const selectors = [
+      ...[...css.matchAll(CLASS_SELECTOR)].map((match) => match[1]),
+      ...[...css.matchAll(SCOPED_ATTRIBUTE)].map((match) => match[0]),
+    ].filter((selector) => !selector.startsWith('mantine-'))
+
+    // No class or scoped selectors: cannot tell, keep it.
+    return selectors.length === 0 || selectors.some((selector) => used.has(selector))
+  })
+}
+
+function injectPageAssets(html: string, base: string, assets: ReturnType<typeof getPageAssets>) {
+  const isLinked = (file: string) => html.includes(`href="${base}${file}"`)
+  const links = [
+    ...assets.css
+      .filter((file) => !isLinked(file))
+      .map((file) => `<link rel="stylesheet" crossorigin href="${base}${file}">`),
+    ...assets.scripts
+      .filter((file) => !isLinked(file))
+      .map((file) => `<link rel="modulepreload" crossorigin href="${base}${file}">`),
+  ]
+
+  return links.length > 0
+    ? html.replace('</head>', () => `  ${links.join('\n    ')}\n  </head>`)
+    : html
+}
+
 /**
  * Generates one HTML file per page with route-specific metadata and the pre-rendered
  * page content, so crawlers and link unfurlers get both before JavaScript runs. The
@@ -258,6 +344,9 @@ export function seoSnapshotsPlugin(): Plugin {
   return {
     name: 'mantine-vue-seo-snapshots',
     apply: (userConfig, env) => env.command === 'build' && !userConfig.build?.ssr,
+    config() {
+      return { build: { manifest: MANIFEST_FILE } }
+    },
     configResolved(resolvedConfig) {
       config = resolvedConfig
     },
@@ -280,22 +369,45 @@ export function seoSnapshotsPlugin(): Plugin {
         throw new Error(`Could not find ${APP_ROOT} in the built index.html`)
       }
 
+      const manifestPath = resolve(outputDirectory, MANIFEST_FILE)
+      const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as Manifest
+      await rm(manifestPath)
+      await rmdir(dirname(manifestPath)).catch(() => {})
+
+      const cssCache = new Map<string, string>()
+      const readCss = (file: string) => {
+        if (!cssCache.has(file)) {
+          cssCache.set(file, readFileSync(resolve(outputDirectory, file), 'utf8'))
+        }
+        return cssCache.get(file)!
+      }
+
       const renderedPages = await prerenderPages(config)
+      const renderPage = (page: SeoPage, html: string) => {
+        const appHtml = renderedPages.get(page.path) ?? ''
+        if (!appHtml) {
+          // Without pre-rendered content there is nothing to style before the app mounts.
+          return html
+        }
+
+        const assets = getPageAssets(manifest, page.modules ?? [])
+        const css = filterUsedStylesheets(assets.css, appHtml, readCss)
+        return injectAppHtml(injectPageAssets(html, config.base, { ...assets, css }), appHtml)
+      }
 
       await Promise.all(
         SEO_PAGES.filter((page) => page.path !== '/').map(async (page) => {
           const outputPath = resolve(outputDirectory, `.${page.path}.html`)
           const html = replaceSeoHead(indexHtml, renderSeoHead(page))
           await mkdir(dirname(outputPath), { recursive: true })
-          await writeFile(
-            outputPath,
-            injectAppHtml(html, renderedPages.get(page.path) ?? ''),
-            'utf8',
-          )
+          await writeFile(outputPath, renderPage(page, html), 'utf8')
         }),
       )
 
-      await writeFile(indexPath, injectAppHtml(indexHtml, renderedPages.get('/') ?? ''), 'utf8')
+      const homePage = SEO_PAGES.find((page) => page.path === '/')
+      if (homePage) {
+        await writeFile(indexPath, renderPage(homePage, indexHtml), 'utf8')
+      }
 
       await writeFile(
         resolve(outputDirectory, '404.html'),
