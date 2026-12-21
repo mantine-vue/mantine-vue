@@ -1764,7 +1764,11 @@ const routes: RouteRecordRaw[] = [
 
   ...showcaseRoutes,
 
-  { path: '/:pathMatch(.*)*', redirect: '/getting-started' },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('./pages/NotFoundPage.vue'),
+  },
 ]
 
 export const router = createRouter({

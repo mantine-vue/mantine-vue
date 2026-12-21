@@ -9,6 +9,7 @@ export interface SeoPage {
   path: string
   title: string
   description: string
+  source?: string
 }
 
 export function getPageTitle(title?: string) {

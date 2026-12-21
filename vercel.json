@@ -4,9 +4,35 @@
   "buildCommand": "corepack yarn docs:build && corepack yarn showcase:build",
   "outputDirectory": "apps/mantine.dev/dist",
   "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/diagram",
+      "destination": "/diagram/getting-started",
+      "permanent": true
+    },
+    {
+      "source": "/file-manager",
+      "destination": "/file-manager/getting-started",
+      "permanent": true
+    },
+    { "source": "/form", "destination": "/form/use-form", "permanent": true },
+    {
+      "source": "/schedule",
+      "destination": "/schedule/getting-started",
+      "permanent": true
+    },
+    {
+      "source": "/whatsapp-inbox",
+      "destination": "/whatsapp-inbox/getting-started",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     { "source": "/showcase", "destination": "/showcase/index" },
-    { "source": "/showcase/(.*)", "destination": "/showcase/index" },
-    { "source": "/(.*)", "destination": "/index" }
+    {
+      "source": "/showcases/restaurant-qr-menu/(.*)",
+      "destination": "/showcases/restaurant-qr-menu"
+    }
   ]
 }
