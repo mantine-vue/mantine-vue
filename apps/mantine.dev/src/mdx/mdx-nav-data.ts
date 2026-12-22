@@ -260,6 +260,22 @@ const FILE_MANAGER_PAGES: MdxNavItem[] = [
   { label: 'Features and limitations', link: '/file-manager/features' },
 ]
 
+const KANBAN_PAGES: MdxNavItem[] = [
+  { label: 'Getting started', link: '/kanban/getting-started' },
+  { label: 'Kanban component', link: '/kanban/kanban' },
+  { label: 'Columns and swimlanes', link: '/kanban/columns-and-swimlanes' },
+  { label: 'Cards and forms', link: '/kanban/cards' },
+  { label: 'Drag and drop', link: '/kanban/drag-and-drop' },
+  { label: 'Workflow and permissions', link: '/kanban/workflow' },
+  { label: 'Backend integration', link: '/kanban/backend' },
+  { label: 'use-kanban', link: '/kanban/use-kanban' },
+  { label: 'Customization', link: '/kanban/customization' },
+  { label: 'Accessibility and mobile', link: '/kanban/accessibility' },
+  { label: 'Architecture and performance', link: '/kanban/performance' },
+  { label: 'Examples', link: '/kanban/examples' },
+  { label: 'Features and limitations', link: '/kanban/features' },
+]
+
 const WHATSAPP_INBOX_PAGES: MdxNavItem[] = [
   { label: 'Getting started', link: '/whatsapp-inbox/getting-started' },
   { label: 'WhatsAppInbox', link: '/whatsapp-inbox/inbox' },
@@ -516,6 +532,10 @@ export const MDX_NAV_DATA: MdxNavCategory[] = [
   {
     category: 'File manager',
     groups: [{ title: 'File manager', pages: FILE_MANAGER_PAGES }],
+  },
+  {
+    category: 'Kanban',
+    groups: [{ title: 'Kanban', pages: KANBAN_PAGES }],
   },
   {
     category: 'Diagram',

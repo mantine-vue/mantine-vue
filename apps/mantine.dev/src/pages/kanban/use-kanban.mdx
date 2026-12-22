@@ -1,0 +1,130 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanUseKanban)
+
+`useKanban` contains everything the board can do: state, derived layout, operations, checks,
+history and synchronization. `Kanban` creates one on its own, or uses the one you pass.
+
+## Control a board from outside
+
+<Demo data={KanbanDemos.controller} />
+
+When you pass a `controller`, options about data and rules belong to `useKanban`, and options about
+the presentation stay on the component.
+
+## Build your own interface
+
+<Demo data={KanbanDemos.headless} />
+
+## Options
+
+Use a writable ref for `cards`, `columns` or `swimlanes` to synchronize changes in both
+directions. With a getter, update the source in `onCardsChange`, `onColumnsChange` or
+`onSwimlanesChange`. Use `defaultCards`, `defaultColumns` and `defaultSwimlanes` for
+controller-owned state.
+
+```ts
+import { ref, shallowRef } from 'vue'
+import { useKanban, type KanbanCard } from '@mantine-vue/kanban'
+
+const canEdit = ref(true)
+const cards = shallowRef<KanbanCard[]>([
+  { id: '1', columnId: 'todo', title: 'Review the brief' },
+  { id: '2', columnId: 'todo', title: 'Approve the design' },
+])
+
+const board = useKanban({
+  cards,
+  defaultColumns: [
+    { id: 'todo', title: 'To do' },
+    { id: 'done', title: 'Done', done: true },
+  ],
+  readOnly: () => !canEdit.value,
+})
+```
+
+Options such as `readOnly`, `rules` and `currentUser` accept values, refs or getters.
+Use a ref or plain value for `permissions` and `cardFilter` because the value itself can be
+a function. Set `initialView`, `initialSelection` and `historyLimit` when creating the controller.
+
+## Changes
+
+Operation methods such as `moveCards` and `updateCard` return a promise of `KanbanResult`.
+Check `ok` before using the patch. Rejected operations include a `rejection`. A failed
+save also includes the original `error`. Undo and redo return a promise of a boolean.
+
+```ts
+const { ok, rejection, error } = await board.moveCards(['1', '2'], {
+  columnId: 'done',
+  beforeId: null,
+})
+
+if (!ok) {
+  throw error ?? new Error(rejection?.code ?? 'Move failed')
+}
+```
+
+<DataTable
+  head={['Area', 'Members']}
+  data={[
+    [
+      'Cards',
+      'addCard, updateCard, updateCards, moveCards, shiftCard, duplicateCards, deleteCards, addComment, deleteComment, toggleVote, addAttachments, addDependency, removeDependency',
+    ],
+    ['Columns', 'addColumn, updateColumn, moveColumn, deleteColumn'],
+    ['Swimlanes', 'addSwimlane, updateSwimlane, moveSwimlane, deleteSwimlane'],
+    ['Any operation', 'execute, batch'],
+    ['Checks', 'can, check, checkMove, intercept'],
+    [
+      'Reading',
+      'cards, columns, swimlanes, getCard, getColumn, getUser, getCellCards, getColumnCards, getLaneCards, visibleCards',
+    ],
+    ['Relationships', 'getChildren, getDependents, isDone, isBlocked, isOverdue'],
+    [
+      'Layout',
+      'columnLayout, laneLayout, visibleLanes, getColumnLimit, getSwimlaneLimit, getColumnAggregations, getSwimlaneAggregations',
+    ],
+    ['Presentation', 'search, filters, sort, groupBy, getViewState, setViewState, clearFilters'],
+    [
+      'Selection',
+      'selectedIds, selectedCards, selectCard, setSelection, selectAll, clearSelection',
+    ],
+    ['History', 'undo, redo, canUndo, canRedo, clearHistory, activity'],
+    [
+      'Backend',
+      'load, loadMore, status, error, hasBackend, pendingIds, loadingColumns, getRemainingCount, applyRemote',
+    ],
+    ['Files', 'exportBoard, importBoard'],
+    ['Events', 'on'],
+  ]}
+/>
+
+## Batches
+
+`batch` groups changes applied synchronously during the callback into one undo step. It
+returns immediately. Changes delayed by asynchronous interceptors or pessimistic persistence
+can land outside the batch. Each operation is still validated and persisted independently.
+
+## Checks and events
+
+```ts
+const rejection = board.checkMove(['1'], { columnId: 'done' })
+
+const stop = board.intercept(() => window.confirm('Delete selected cards?'), ['card:delete'])
+
+const off = board.on('change', ({ source }) => {
+  if (source === 'rollback') {
+    board.clearSelection()
+  }
+})
+```
+
+`checkMove` returns a rejection or `null` without running interceptors. `intercept` and `on` return a function that removes the listener.
+
+## Utilities
+
+These functions can run outside a component on the client or server. They include `applyChangeSet`, `reduceBoard`,
+`createPatch`, `applyPatch`, `invertPatch`, `serializeBoard`, `parseBoard`, `cardsToCsv` and
+`parseCsvCards`.

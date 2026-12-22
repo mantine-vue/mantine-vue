@@ -1,0 +1,67 @@
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanFeatures)
+
+Use `Kanban` for a ready-made board or [useKanban](/kanban/use-kanban) to build a custom
+interface with the same data model, rules and history.
+
+## Included features
+
+<DataTable
+  head={['Area', 'Capabilities']}
+  data={[
+    [
+      'Board',
+      'Nested columns and swimlanes, grouping, work in progress (WIP) limits and aggregations',
+    ],
+    [
+      'Cards',
+      'Templates, custom fields, checklists, comments, attachments, votes and dependencies',
+    ],
+    [
+      'Interaction',
+      'Pointer and touch dragging, keyboard card movement, selection and bulk actions',
+    ],
+    ['Views', 'Search, filters, sorting, named views and saved layout preferences'],
+    [
+      'Workflow',
+      'Transitions, field permissions, validation, effects and asynchronous interceptors',
+    ],
+    ['History', 'Undo, redo and an in-memory activity feed'],
+    ['Customization', 'Compound components, slots, actions, shortcuts, labels and the Styles API'],
+    [
+      'Rendering',
+      'Server-side rendering, virtualization, compact layout and right-to-left support',
+    ],
+  ]}
+/>
+
+## Backend requirements
+
+A local board needs no adapter. To connect a [backend](/kanban/backend), implement `load` and
+add the methods your application needs.
+
+<DataTable
+  head={['Feature', 'Adapter contract']}
+  data={[
+    ['Saving changes', 'persist receives a change set, including changes from undo and redo'],
+    ['Pagination', 'load returns totals by column and loadMore returns the next page'],
+    ['Remote updates', 'subscribe delivers events and returns a cleanup function'],
+    ['File storage', 'uploadAttachment stores a file and returns its metadata'],
+  ]}
+/>
+
+Enforce permissions, transitions and limits on the server. The application is responsible for
+authentication, conflict resolution and durable audit records. A transfer between boards uses
+two independent saves. Coordinate them on the server if they must succeed together.
+
+## Limitations
+
+- JSON export includes the loaded board. CSV export includes visible cards. The board menu imports
+  JSON only. Use `parseCsvCards` to map CSV rows to cards in your application.
+- With pagination, aggregations use loaded cards. Column counts can include unloaded cards from
+  `totals`, but per-cell limits, swimlane limits and custom measures need the actual cards.
+- Dropping on a collapsed column appends the cards without expanding the column.
+- Only English labels are included. Use [labels](/kanban/accessibility) for translations.
+- Virtualization reduces the number of rendered elements. All loaded cards still occupy memory.

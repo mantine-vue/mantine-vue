@@ -924,6 +924,28 @@ export const routes: RouteRecordRaw[] = [
     name: `file-manager-${page}`,
     component: mdxRoute(() => import(`./pages/file-manager/${page}.mdx`)),
   })),
+  { path: '/kanban', redirect: '/kanban/getting-started' },
+  ...(
+    [
+      'getting-started',
+      'kanban',
+      'columns-and-swimlanes',
+      'cards',
+      'drag-and-drop',
+      'workflow',
+      'backend',
+      'use-kanban',
+      'customization',
+      'accessibility',
+      'performance',
+      'examples',
+      'features',
+    ] as const
+  ).map((page) => ({
+    path: `/kanban/${page}`,
+    name: `kanban-${page}`,
+    component: mdxRoute(() => import(`./pages/kanban/${page}.mdx`)),
+  })),
   { path: '/whatsapp-inbox', redirect: '/whatsapp-inbox/getting-started' },
   {
     path: '/whatsapp-inbox/getting-started',

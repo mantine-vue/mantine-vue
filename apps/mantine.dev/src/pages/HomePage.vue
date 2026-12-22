@@ -195,6 +195,11 @@ const packageLinks = [
     description: 'Vue file manager component with views, uploads, previews and backend adapters.',
   },
   {
+    name: 'Kanban',
+    to: '/kanban/getting-started',
+    description: 'Vue Kanban board with drag and drop, swimlanes, workflow rules and adapters.',
+  },
+  {
     name: 'WhatsApp inbox',
     to: '/whatsapp-inbox/getting-started',
     description: 'WhatsApp-style inbox UI: conversation list, messages, composer and templates.',
