@@ -1,0 +1,127 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.Kanban)
+
+## Usage
+
+<Demo data={KanbanDemos.usage} />
+
+## State
+
+Use `v-model` to control any of the following values. Omit the binding to let the board
+manage that value internally.
+
+<DataTable
+  head={['State', 'Controlled', 'Initial value']}
+  data={[
+    ['Cards', 'v-model:cards', 'default-cards'],
+    ['Columns', 'v-model:columns', 'default-columns'],
+    ['Swimlanes', 'v-model:swimlanes', 'default-swimlanes'],
+    ['Search', 'v-model:search', 'default-view.search'],
+    ['Filters', 'v-model:filters', 'default-view.filters'],
+    ['Sort', 'v-model:sort', 'default-view.sort'],
+    ['Grouping', 'v-model:group-by', 'default-view.groupBy'],
+    ['Selection', 'v-model:selected-ids', '–'],
+  ]}
+/>
+
+The default order follows the cards array. When sorting is active, the board determines
+positions within a cell. Cards can still move between columns and swimlanes.
+
+## Views
+
+Use `views` to offer named combinations of search, filters, sort, grouping and layout.
+The board merges each view with its initial state. `state: {}` resets the view while keeping
+current column widths and swimlane heights. Include sizes in the view to override them.
+Set `persist-key` to save view state in `localStorage` or provide `view-storage` with `load`
+and `save` methods for custom storage.
+
+<Demo data={KanbanDemos.views} />
+
+## Undo and redo
+
+Use the toolbar, `Ctrl + Z` or `Command + Z` to undo a change. A bulk operation and its
+rule effects share an undo step. The controller sends undo and redo changes to `persist`
+when available. Set `history-limit` to change the default of 100 steps or use `0` to
+disable history.
+
+## Events
+
+```vue
+<template>
+  <Kanban
+    :default-cards="cards"
+    :default-columns="columns"
+    editor="none"
+    @change="({ operation, source, patch }) => log(operation, source, patch)"
+    @reject="({ rejection }) => log(rejection.code)"
+    @activity="(record) => sendToAuditLog(record)"
+    @card-open="(card) => router.push(`/tasks/${card.id}`)"
+  />
+</template>
+```
+
+- `change` is emitted after an operation was applied. `source` is `user`, `undo`, `redo`, `rollback`
+  or `remote`.
+- `reject` includes the operation and a rejection code when a check fails.
+- `load` provides `{ cards }` after the adapter loads the board. `error` provides `{ error, operation? }`
+  when loading or saving fails.
+- `card-click` receives the card and the mouse event. Call `event.preventDefault()` to handle the
+  click yourself. `card-open` receives the opened card even when `editor="none"`.
+- `drag-start` provides `{ type, ids }` for cards, columns and swimlanes. `drag-end` also includes
+  `dropped`.
+- `view-change` receives the view chosen in the toolbar. `notice` receives feedback messages,
+  even with `:with-notices="false"`.
+
+To cancel or replace a change before it happens, see [interceptors](/kanban/workflow).
+
+## Parts
+
+Compose the toolbar, board and controls in the default slot to customize their layout.
+
+<Demo data={KanbanDemos.composition} />
+
+Available parts: `Kanban.Toolbar`, `Kanban.Board`, `Kanban.SelectionBar`, `Kanban.Search`,
+`Kanban.Filters`, `Kanban.GroupMenu`, `Kanban.SortMenu`, `Kanban.ViewMenu`,
+`Kanban.HistoryControls`, `Kanban.BoardMenu` and `Kanban.ActivityFeed`.
+
+`sections` shows or hides individual controls in the default layout.
+
+```vue
+<template>
+  <Kanban :sections="{ search: false, boardMenu: false, addColumn: true }" />
+</template>
+```
+
+## Loading, empty, error and disabled states
+
+When an [adapter](/kanban/backend) loads a board without columns, the board shows placeholders
+or a retry button on failure. Existing columns remain visible during reloads. Use `loading` when you load the cards yourself. `disabled`
+makes the board inert, and `read-only` keeps it usable without allowing changes. The slots
+`loading`, `error`, `noResults` and `emptyColumn` replace the built-in content.
+
+## Methods
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { Kanban, type KanbanExposed } from '@mantine-vue/kanban'
+
+const columns = [{ id: 'todo', title: 'To do' }]
+const cards = [{ id: '42', columnId: 'todo', title: 'Publish the release' }]
+const board = useTemplateRef<KanbanExposed>('board')
+
+const reveal = () => board.value?.focusCard('42')
+const create = () => board.value?.openNewCard({ columnId: 'todo' })
+const undo = () => board.value?.controller.undo()
+</script>
+
+<template>
+  <button @click="reveal">Focus card</button>
+  <button @click="create">Add card</button>
+  <button @click="undo">Undo</button>
+  <Kanban ref="board" :default-cards="cards" :default-columns="columns" style="height: 400px" />
+</template>
+```

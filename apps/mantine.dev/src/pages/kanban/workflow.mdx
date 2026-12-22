@@ -1,0 +1,98 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanWorkflow)
+
+User edits go through built-in checks, including permissions, transitions and limits, followed
+by matching validation rules. Interceptors can cancel or replace an operation. The controller
+checks the resulting operation again before applying it and running its effects.
+
+Undo and redo replay patches. Incoming remote events bypass local validation. **Enforce these
+checks on the server** and clear history when switching users or changing access rights.
+
+## Transitions
+
+Omit `transitions` to allow moves between columns by default. When supplied, at least one
+transition must match the source and destination and pass its checks. An empty array blocks
+all changes of column. Reordering within a column and creating cards are separate operations.
+
+<Demo data={KanbanDemos.workflow} />
+
+For simple cases `column.allowedTransitions` lists the columns that cards may move to.
+
+## Rules
+
+A rule has a `validate` function, an `effect`, or both.
+
+```ts
+import { createRequiredFieldsRule, type KanbanRule } from '@mantine-vue/kanban'
+
+interface Deal {
+  amount?: number
+}
+
+const rules: KanbanRule<Deal>[] = [
+  createRequiredFieldsRule<Deal>({
+    columnIds: ['won'],
+    fields: ['data.amount'],
+    message: 'Enter the amount first',
+  }),
+  {
+    id: 'finish-deal',
+    on: ['card:add', 'card:move', 'card:update'],
+    effect: ({ card }) => (card.columnId === 'won' ? { progress: 100 } : null),
+  },
+]
+```
+
+`validate` runs while a card is dragged, so it has to be synchronous and free of side effects.
+
+Return `true` to allow the change or a string to explain a rejection. An `effect` receives the
+updated card and its previous value. Its changes share the operation's undo step. Include
+`card:update` when a rule must also apply to column changes made in the editor.
+
+## Interceptors
+
+`before-change` runs before a change is applied and may be asynchronous. Return `false` or a reason
+to cancel the change, or another operation to replace it.
+
+<Demo data={KanbanDemos.intercept} />
+
+## Permissions
+
+`permissions` is an object with a flag or a function per action, or one function for all of them.
+`createRolePermissions` builds it from roles. Omitted actions in a permissions object are allowed by default.
+Role grants allow only the actions granted by at least one of the user's roles.
+
+<Demo data={KanbanDemos.permissions} />
+
+<DataTable
+  head={['Entity', 'Actions']}
+  data={[
+    [
+      'Card',
+      'card:create, card:update, card:delete, card:move, card:assign, card:comment, card:attach, card:vote',
+    ],
+    ['Column', 'column:create, column:update, column:delete, column:move'],
+    ['Swimlane', 'swimlane:create, swimlane:update, swimlane:delete, swimlane:move'],
+    ['Board', 'board:export, board:import'],
+  ]}
+/>
+
+For `card:update` the context contains the `field`, so single fields can be protected.
+
+## Activity and audit
+
+The controller emits one activity record per changed entity. It includes the timestamp, source,
+action, entity id and field changes for updates. Remote events have no user id. Display records
+with `Kanban.ActivityFeed` or the activity section of the card editor.
+
+```vue
+<template>
+  <Kanban @activity="(record) => sendToAuditLog(record)" />
+</template>
+```
+
+The controller retains the latest 200 records in memory by default. Set `activityLimit` on
+`useKanban` to change the limit. Keep an authoritative audit log on the server.
