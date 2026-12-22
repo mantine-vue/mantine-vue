@@ -63,7 +63,8 @@ describe('WhatsAppConversationList', () => {
     const item = wrapper.get('[data-conversation-id="conversation-1"]')
 
     expect(item.attributes('data-unread')).toBe('')
-    expect(item.attributes('aria-label')).toContain('3 unread messages')
+    expect(item.attributes('aria-label')).toBeUndefined()
+    expect(item.get('.mantine-VisuallyHidden-root').text()).toContain('3 unread messages')
     expect(item.text()).toContain('3')
   })
 
