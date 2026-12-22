@@ -169,6 +169,8 @@ describe('@mantine-vue/core/ColorWheel', () => {
     const onMousedown = vi.fn()
     const focus = vi.spyOn(HTMLElement.prototype, 'focus')
     const view = renderWheel({ onMousedown })
+    const mountedAt = Date.now()
+    await vi.waitUntil(() => Date.now() > mountedAt, { interval: 1 })
     await fireEvent.mouseDown(view.root, pointAt(90))
     await fireEvent.mouseUp(document as any, pointAt(90))
     expect(document.activeElement).toBe(view.slider())

@@ -10,28 +10,41 @@ const contextLoaded = ref(false)
 const loadedLanguages = ref<string[]>([])
 const requestedLanguages = new Set<string>()
 let generation = 0
+
+let contextRequested = false
 const highlight = computed(() => props.adapter.getHighlighter(context.value))
+
+function startLoadingContext(adapter: CodeHighlightAdapterProviderProps['adapter']) {
+  const currentGeneration = generation
+  adapter.loadContext?.().then((value) => {
+    if (currentGeneration === generation) {
+      context.value = value
+      contextLoaded.value = true
+    }
+  })
+}
+
+function ensureContext() {
+  if (contextRequested) return
+  contextRequested = true
+  startLoadingContext(props.adapter)
+}
 
 watch(
   () => props.adapter,
-  async (adapter) => {
-    const currentGeneration = ++generation
+  (adapter) => {
+    generation++
     context.value = null
     contextLoaded.value = !adapter.loadContext
     loadedLanguages.value = []
     requestedLanguages.clear()
-    if (adapter.loadContext) {
-      const value = await adapter.loadContext()
-      if (currentGeneration === generation) {
-        context.value = value
-        contextLoaded.value = true
-      }
-    }
+    if (contextRequested) startLoadingContext(adapter)
   },
   { immediate: true },
 )
 
 function loadLanguage(language: string | undefined) {
+  ensureContext()
   if (
     !contextLoaded.value ||
     !language ||
@@ -64,6 +77,7 @@ provideCodeHighlightAdapterContext({
     return props.adapter
   },
   get highlight() {
+    ensureContext()
     return highlight.value
   },
   loadLanguage,

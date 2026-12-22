@@ -12,7 +12,15 @@ export { defaultProps }
 
 <script setup lang="ts">
 import { computed, useAttrs, useSlots } from 'vue'
-import { Avatar, Badge, Box, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import {
+  Avatar,
+  Badge,
+  Box,
+  UnstyledButton,
+  useProps,
+  useStyles,
+  VisuallyHidden,
+} from '@mantine-vue/core'
 import { useWhatsAppInboxConfig } from '../../WhatsAppInbox.context'
 import { WhatsAppIcon } from '../../icons'
 import { getContactDisplayName, getConversationPreviewText } from '../../utils'
@@ -120,12 +128,12 @@ const accessibleName = computed(() => {
     v-bind="{ ...attrs, ...getStyles('conversationItemRoot') }"
     type="button"
     :aria-current="props.selected ? true : undefined"
-    :aria-label="accessibleName"
     :data-selected="props.selected ? '' : undefined"
     :data-unread="isUnread ? '' : undefined"
     :data-conversation-id="conversation.id"
     @click="emit('select', conversation)"
   >
+    <VisuallyHidden>{{ accessibleName }}</VisuallyHidden>
     <slot v-if="slots.conversationAvatar" name="conversationAvatar" v-bind="slotProps" />
     <Avatar
       v-else

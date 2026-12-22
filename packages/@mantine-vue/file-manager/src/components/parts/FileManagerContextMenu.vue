@@ -63,10 +63,11 @@ function onOpenedChange(opened: boolean) {
     width="max-content"
     :transition-props="{ duration: 0 }"
     :return-focus="false"
+    :with-roles="false"
     @update:opened="onOpenedChange"
   >
     <Menu.Target>
-      <span :style="anchorStyle" />
+      <span :style="anchorStyle" aria-hidden="true" />
     </Menu.Target>
     <Menu.Dropdown :aria-label="labels.moreActions">
       <FileManagerActionMenu :items="items" :context="actionContext" with-shortcuts />

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, h, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { AreaChart } from '@mantine-vue/charts'
 import {
   ActionIcon,
   Avatar,
@@ -55,6 +54,7 @@ import {
 } from '@phosphor-icons/vue'
 import PageHead from '@/components/PageHead/PageHead.vue'
 import { DEFAULT_DESCRIPTION } from '@/seo'
+import LazyChart from '@/components/LazyChart/LazyChart.vue'
 import HomeComponentsGrid from '@/components/HomeShowcase/HomeComponentsGrid.vue'
 import HomeInboxShowcase from '@/components/HomeShowcase/HomeInboxShowcase.vue'
 import HomeLabExplore from '@/components/HomeShowcase/HomeLabExplore.vue'
@@ -389,8 +389,9 @@ const packageLinks = [
                     radius="md"
                   />
                 </Group>
-                <AreaChart
+                <LazyChart
                   :key="primaryColor"
+                  type="area"
                   v-bind="{ dataKey: 'name' }"
                   :data="chartData"
                   :series="chartSeries"
@@ -547,7 +548,13 @@ const packageLinks = [
                   Compose filters, selection, status, avatars, and menus into productive data
                   experiences.
                 </p>
-                <Progress :value="completion" size="sm" radius="xl" mt="xl" />
+                <Progress
+                  :value="completion"
+                  aria-label="Launch tasks complete"
+                  size="sm"
+                  radius="xl"
+                  mt="xl"
+                />
                 <Text c="dimmed" size="xs" mt="xs">{{ completion }}% of launch tasks complete</Text>
               </div>
 

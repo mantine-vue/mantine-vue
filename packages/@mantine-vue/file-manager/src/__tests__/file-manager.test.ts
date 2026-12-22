@@ -17,8 +17,13 @@ const $$ = <T extends Element = HTMLElement>(selector: string) => [
   ...document.body.querySelectorAll<T>(selector),
 ]
 
-const row = (name: string) => $(`[data-entry-id][aria-label="${name}"]`)!
-const rowNames = () => $$('[data-entry-id]').map((item) => item.getAttribute('aria-label'))
+const entryName = (item: Element) => {
+  const label = item.getAttribute('aria-label')
+  const meta = item.querySelector('.mantine-FileManager-itemMeta')?.textContent?.trim()
+  return meta && label?.endsWith(`, ${meta}`) ? label.slice(0, -(meta.length + 2)) : label
+}
+const row = (name: string) => $$('[data-entry-id]').find((item) => entryName(item) === name)!
+const rowNames = () => $$('[data-entry-id]').map(entryName)
 const action = (id: string) => $<HTMLButtonElement>(`[data-action="${id}"]`)!
 
 const click = (element: Element, init: MouseEventInit = {}) =>
