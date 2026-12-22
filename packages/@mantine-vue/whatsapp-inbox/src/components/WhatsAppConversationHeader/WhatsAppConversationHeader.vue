@@ -114,7 +114,6 @@ function openContact() {
       <UnstyledButton
         v-bind="getStyles('conversationHeaderBody')"
         type="button"
-        :aria-label="displayName"
         @click="openContact"
       >
         <Box v-bind="getStyles('conversationHeaderName')">{{ displayName }}</Box>

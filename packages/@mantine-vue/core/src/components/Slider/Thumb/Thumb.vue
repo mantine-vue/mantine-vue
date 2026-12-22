@@ -90,7 +90,7 @@ function onClick(event: MouseEvent) {
     v-bind="{ ...attrs, ...thumbStyles }"
     :tabindex="props.disabled ? -1 : 0"
     role="slider"
-    :aria-label="props.thumbLabel"
+    :aria-label="props.thumbLabel || undefined"
     :aria-valuemax="props.max"
     :aria-valuemin="props.min"
     :aria-valuenow="props.value"

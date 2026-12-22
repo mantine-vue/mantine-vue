@@ -60,7 +60,7 @@ function isExternal(link: string) {
           />
 
           <div class="headerMainSection">
-            <RouterLink to="/" class="logoLink" aria-label="Mantine home page">
+            <RouterLink to="/" class="logoLink" aria-label="mantine-vue home page">
               <Logo />
             </RouterLink>
             <div class="mainLinks">

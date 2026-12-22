@@ -328,71 +328,71 @@ defineExpose({ scrollToBottom, getViewport })
             </Button>
           </Box>
 
-          <Box
-            component="ol"
-            v-bind="getStyles('messageListItems')"
+          <div
             role="log"
             :aria-label="config.labels.messageHistoryLabel"
             aria-relevant="additions text"
           >
-            <Box
-              v-for="group in groups"
-              :key="group.key"
-              component="li"
-              v-bind="getStyles('messageListGroup')"
-            >
+            <Box component="ol" v-bind="getStyles('messageListItems')">
               <Box
-                v-if="props.withDayDividers && group.date"
-                v-bind="getStyles('messageListDayDivider')"
+                v-for="group in groups"
+                :key="group.key"
+                component="li"
+                v-bind="getStyles('messageListGroup')"
               >
-                <Box component="span" v-bind="getStyles('messageListDayLabel')">
-                  {{ config.dayLabel(group.date) }}
-                </Box>
-              </Box>
-
-              <Box component="ol" v-bind="getStyles('messageListGroupItems')">
                 <Box
-                  v-for="(message, index) in group.messages"
-                  :key="message.id"
-                  component="li"
-                  v-bind="getStyles('messageListItem')"
-                  :data-first-of-run="
-                    index === 0 || group.messages[index - 1].direction !== message.direction
-                      ? ''
-                      : undefined
-                  "
+                  v-if="props.withDayDividers && group.date"
+                  v-bind="getStyles('messageListDayDivider')"
                 >
-                  <slot v-if="slots.message" name="message" :message="message" />
+                  <Box component="span" v-bind="getStyles('messageListDayLabel')">
+                    {{ config.dayLabel(group.date) }}
+                  </Box>
+                </Box>
 
-                  <WhatsAppMessage
-                    v-else
-                    :message="message"
-                    :with-retry="withRetry"
-                    :with-tail="
+                <Box component="ol" v-bind="getStyles('messageListGroupItems')">
+                  <Box
+                    v-for="(message, index) in group.messages"
+                    :key="message.id"
+                    component="li"
+                    v-bind="getStyles('messageListItem')"
+                    :data-first-of-run="
                       index === 0 || group.messages[index - 1].direction !== message.direction
+                        ? ''
+                        : undefined
                     "
-                    :max-width="props.bubbleMaxWidth"
-                    :labels="props.labels"
-                    :render-message="messageRenderers.renderMessage"
-                    :render-message-content="messageRenderers.renderMessageContent"
-                    :class-names="props.classNames as any"
-                    :styles="props.styles as any"
-                    :unstyled="props.unstyled"
-                    @retry="emit('retryMessage', $event)"
-                    @media-download="emit('mediaDownload', $event, message)"
-                    @media-preview="emit('mediaPreview', $event, message)"
                   >
-                    <template v-if="slots.messageFooter" #messageFooter="footerProps">
-                      <slot name="messageFooter" v-bind="footerProps" />
-                    </template>
-                    <template v-if="slots.mediaAttachment" #mediaAttachment="mediaProps">
-                      <slot name="mediaAttachment" v-bind="mediaProps" />
-                    </template>
-                  </WhatsAppMessage>
+                    <slot v-if="slots.message" name="message" :message="message" />
+
+                    <WhatsAppMessage
+                      v-else
+                      :message="message"
+                      :with-retry="withRetry"
+                      :with-tail="
+                        index === 0 || group.messages[index - 1].direction !== message.direction
+                      "
+                      :max-width="props.bubbleMaxWidth"
+                      :labels="props.labels"
+                      :render-message="messageRenderers.renderMessage"
+                      :render-message-content="messageRenderers.renderMessageContent"
+                      :class-names="props.classNames as any"
+                      :styles="props.styles as any"
+                      :unstyled="props.unstyled"
+                      @retry="emit('retryMessage', $event)"
+                      @media-download="emit('mediaDownload', $event, message)"
+                      @media-preview="emit('mediaPreview', $event, message)"
+                    >
+                      <template v-if="slots.messageFooter" #messageFooter="footerProps">
+                        <slot name="messageFooter" v-bind="footerProps" />
+                      </template>
+                      <template v-if="slots.mediaAttachment" #mediaAttachment="mediaProps">
+                        <slot name="mediaAttachment" v-bind="mediaProps" />
+                      </template>
+                    </WhatsAppMessage>
+                  </Box>
                 </Box>
               </Box>
             </Box>
-          </Box>
+          </div>
         </template>
       </div>
     </ScrollArea>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { BarChart } from '@mantine-vue/charts'
+import LazyChart from '@/components/LazyChart/LazyChart.vue'
 import {
   ActionIcon,
   Anchor,
@@ -260,6 +260,8 @@ function sendChat() {
         <Paper class="demoCard navCard" radius="lg">
           <Text class="navHeading">Planning</Text>
           <NavLink
+            component="button"
+            type="button"
             v-for="link in planningLinks"
             :key="link.label"
             :label="link.label"
@@ -271,6 +273,8 @@ function sendChat() {
         <Paper class="demoCard navCard" radius="lg">
           <Text class="navHeading">Support</Text>
           <NavLink
+            component="button"
+            type="button"
             v-for="link in supportLinks"
             :key="link.label"
             :label="link.label"
@@ -285,6 +289,8 @@ function sendChat() {
         <Paper class="demoCard navCard" radius="lg">
           <Text class="navHeading">Overview</Text>
           <NavLink
+            component="button"
+            type="button"
             v-for="link in overviewLinks"
             :key="link.label"
             :label="link.label"
@@ -299,6 +305,8 @@ function sendChat() {
         <Paper class="demoCard navCard" radius="lg">
           <Text class="navHeading">Account</Text>
           <NavLink
+            component="button"
+            type="button"
             v-for="link in accountLinks"
             :key="link.label"
             :label="link.label"
@@ -320,7 +328,13 @@ function sendChat() {
         <Paper v-for="target in savingsTargets" :key="target.label" class="insetCard" radius="md">
           <Text class="eyebrow">{{ target.label }}</Text>
           <div class="bigValue">{{ target.target }}</div>
-          <Progress :value="target.value" size="sm" radius="xl" mt="sm" />
+          <Progress
+            :value="target.value"
+            :aria-label="`${target.label} progress`"
+            size="sm"
+            radius="xl"
+            mt="sm"
+          />
           <Group justify="space-between" mt="xs">
             <Text c="dimmed" size="xs">{{ target.value }}% achieved</Text>
             <Text size="xs" fw="600">{{ target.saved }}</Text>
@@ -334,8 +348,9 @@ function sendChat() {
       <Paper class="demoCard" radius="lg" p="lg">
         <Text fw="600">Contribution History</Text>
         <Text c="dimmed" size="sm">Last 5 months of activity</Text>
-        <BarChart
+        <LazyChart
           :key="primaryColor"
+          type="bar"
           v-bind="{ dataKey: 'month' }"
           class="contributionChart"
           :data="contributions"
@@ -484,7 +499,7 @@ function sendChat() {
           :max="10000"
           :step="50"
           :label="null"
-          aria-label="Minimum payout amount"
+          thumb-label="Minimum payout amount"
         />
         <Group justify="space-between" mt="6">
           <Text c="dimmed" size="xs">$50 (min)</Text>

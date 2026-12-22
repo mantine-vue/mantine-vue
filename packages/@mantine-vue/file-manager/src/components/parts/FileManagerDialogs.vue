@@ -237,7 +237,6 @@ watch(controller.pendingOperations, (count) => {
     :opened="!!confirm"
     :title="confirm?.title"
     size="sm"
-    role="alertdialog"
     data-fm-dialog="confirm"
     @close="ui.answerConfirm(false)"
   >

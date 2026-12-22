@@ -64,6 +64,12 @@ const secondary = computed(() =>
     : config.value.formatters.size(props.entry.size),
 )
 
+const showSecondary = computed(() => Boolean(secondary.value) && (props.card || !compact.value))
+
+const accessibleName = computed(() =>
+  showSecondary.value ? `${props.entry.name}, ${secondary.value}` : props.entry.name,
+)
+
 const showCheckbox = computed(
   () => compact.value || props.selected || controller.selection.value.size > 0,
 )
@@ -83,7 +89,7 @@ function onCheck() {
     role="gridcell"
     :tabindex="props.active ? 0 : -1"
     :aria-selected="props.selected"
-    :aria-label="props.entry.name"
+    :aria-label="accessibleName"
     :data-entry-id="props.entry.id"
     :data-kind="props.entry.kind"
     :data-category="getFileCategory(props.entry)"
@@ -144,7 +150,7 @@ function onCheck() {
 
       <FileManagerIcon v-if="props.entry.starred" name="star" :size="12" data-fm-star />
 
-      <span v-if="secondary && (props.card || !compact)" v-bind="getStyles('itemMeta')">
+      <span v-if="showSecondary" v-bind="getStyles('itemMeta')">
         {{ secondary }}
       </span>
 
