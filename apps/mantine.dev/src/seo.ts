@@ -80,6 +80,11 @@ const SECTION_SEO: Record<string, SectionSeo> = {
     prefix: /^File manager\b/,
     details: 'Part of {package}, a Vue 3 file manager component.',
   },
+  kanban: {
+    label: 'Vue Kanban board',
+    prefix: /^Kanban\b/,
+    details: 'Part of {package}, a Vue 3 Kanban board component.',
+  },
   guides: {
     details: 'Mantine Vue provides 100+ Vue 3 components and composables with TypeScript support.',
   },

@@ -1,0 +1,45 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanPerformance)
+
+## Virtualization
+
+By default, `virtualize="auto"` renders a window of cards in each cell with more than 40 cards.
+A cell is the intersection of a column and a swimlane. Without swimlanes, each column has one cell.
+The board measures card heights as cards enter the viewport.
+
+Set `virtualize-threshold` to change the per-cell threshold. In auto mode, the board also skips
+offscreen columns and swimlanes when there are more than 200 visible cards or more than 200 cells.
+Use `:virtualize="true"` to enable both optimizations on smaller boards or `:virtualize="false"`
+to render all cards, for example when browser find needs to reach every card.
+
+This example distributes 10,000 cards across four columns.
+
+<Demo data={KanbanDemos.large} />
+
+## Large boards
+
+- Use a `shallowRef` for large arrays. Replace edited cards and reuse unchanged objects.
+- Declare arrays and callbacks in setup so the board can reuse them across renders.
+- Set `estimated-card-height` in pixels close to the typical card height. The default is `104`.
+- [Load cards in pages](/kanban/backend) to reduce memory usage. Enable `server-side` so
+  searches, filters and sorting cover the entire dataset.
+
+## Architecture
+
+The controller checks each operation and computes a patch for the affected cards, columns and
+swimlanes. The same patch drives undo, redo, rollback, activity records and the change set sent
+to the adapter. The board delegates pointer handling to a common ancestor and shares a context
+menu across cards.
+
+## Server-side rendering
+
+A virtualized cell initially renders up to 20 cards. The board measures the viewport, restores
+saved views and starts automatic adapter loading after mount. To include data in the server
+response, supply initial columns and cards.
+
+The default date locale is `en`. Prefer `YYYY-MM-DD` for calendar dates. Timestamps use the
+local time zone, which can differ between the server and the browser. Use `format-date` for a
+consistent custom display.

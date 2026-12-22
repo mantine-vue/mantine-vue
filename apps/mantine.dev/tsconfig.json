@@ -39,6 +39,7 @@
       "@mantine-vue/modals": ["../../packages/@mantine-vue/modals/src"],
       "@mantine-vue/dropzone": ["../../packages/@mantine-vue/dropzone/src"],
       "@mantine-vue/file-manager": ["../../packages/@mantine-vue/file-manager/src"],
+      "@mantine-vue/kanban": ["../../packages/@mantine-vue/kanban/src"],
       "@mantine-vue/diagram": ["../../packages/@mantine-vue/diagram/src"],
       "@mantine-vue/carousel": ["../../packages/@mantine-vue/carousel/src"],
       "@mantine-vue/table": ["../../packages/@mantine-vue/table/src/index.ts"],

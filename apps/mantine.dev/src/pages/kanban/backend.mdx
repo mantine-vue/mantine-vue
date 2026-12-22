@@ -1,0 +1,196 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanBackend)
+
+Pass an adapter to `<Kanban :adapter="adapter" />` or `useKanban({ adapter })`.
+Only `load` is required. Without `persist`, edits stay local and a reload replaces them.
+Use `read-only` to prevent edits.
+
+```ts
+import type { KanbanAdapter } from '@mantine-vue/kanban'
+
+const adapter: KanbanAdapter = {
+  async load({ signal }) {
+    const response = await fetch('/api/board', { signal })
+
+    if (!response.ok) {
+      throw new Error('The board could not be loaded')
+    }
+
+    return response.json()
+  },
+
+  async persist(changes, { signal }) {
+    const response = await fetch('/api/board/changes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+      signal,
+    })
+
+    if (!response.ok) {
+      throw new Error('The change could not be saved')
+    }
+  },
+}
+```
+
+## Saving changes
+
+By default, the controller applies edits immediately and rolls back a change if `persist`
+rejects. Requests run in order. Set `:optimistic="false"` to wait for a successful save before
+displaying a user edit. Use `@error` to handle failures.
+
+<Demo data={KanbanDemos.remote} />
+
+`persist` receives a change set. Undo, redo, bulk operations and imports arrive in the same shape,
+so there is one endpoint to write:
+
+```json
+{
+  "cards": {
+    "created": [],
+    "updated": [
+      {
+        "id": "42",
+        "changes": { "columnId": "done" },
+        "position": { "afterId": "17", "beforeId": null, "index": 3 },
+        "entity": { "id": "42", "columnId": "done", "title": "Ship it" }
+      }
+    ],
+    "deleted": []
+  },
+  "columns": { "created": [], "updated": [], "deleted": [] },
+  "swimlanes": { "created": [], "updated": [], "deleted": [] }
+}
+```
+
+`position` identifies neighboring cards in the column or neighboring columns and swimlanes
+under the same parent. A removed top-level field is `null` in `changes`. When a custom field
+changes, the payload includes the complete `data` object. Validate changes before calling
+`applyChangeSet(board, changes)` to update a board stored as one document.
+
+Return `{ cards }` from `persist` to merge canonical values into local cards. For a new card,
+return its temporary id as `clientId` alongside the server-assigned `id`. For example, a server
+could respond with the following JSON.
+
+```json
+{ "cards": [{ "clientId": "k3x9", "id": "1043", "version": 1 }] }
+```
+
+## Loading page by page
+
+Return `{ cards, columns, swimlanes, totals }` from `load`. Only `cards` is required.
+Omit `columns` or `swimlanes` to keep the current values. For pagination, include the total
+card count per column, for example `totals: { todo: 120 }`. Implement `loadMore` to receive
+`columnId` and `offset` (the number already loaded) and return `{ cards, total }`.
+
+The board requests another page when the end of a column becomes visible. With `server-side`,
+both methods receive the active `search`, `filters` and `sort`. Changing these values reloads
+the board and clears undo and redo history. Without `server-side`, queries run on loaded cards.
+
+## Real time
+
+`subscribe` receives a function to report changes of others. Return a function that ends the
+subscription.
+
+```ts
+const liveAdapter: KanbanAdapter = {
+  ...adapter,
+  subscribe(emit) {
+    const socket = new WebSocket('wss://example.com/board')
+
+    socket.addEventListener('message', ({ data }) => emit(JSON.parse(data)))
+
+    return () => socket.close()
+  },
+}
+```
+
+<Demo data={KanbanDemos.realtime} />
+
+Send `card:upsert`, `column:upsert` or `swimlane:upsert` with the corresponding entity and
+an optional `beforeId`. Delete events such as `{ type: 'card:delete', id: '42' }` require an id.
+Remote changes skip persistence and undo history. When cards have a `version`, an
+event with a lower one than the card on the board is ignored. Send `{ type: 'reload' }` after a
+connection was interrupted.
+
+The transport and the resolution of conflicts are up to your backend. The board does not contain a
+server.
+
+## REST adapter
+
+`createKanbanRestAdapter` implements the contract for a small JSON API.
+
+```ts
+import { createKanbanRestAdapter } from '@mantine-vue/kanban'
+
+const adapter = createKanbanRestAdapter({
+  baseUrl: '/api/boards/7',
+  credentials: 'include',
+  attachments: true,
+  events: true,
+})
+```
+
+<DataTable
+  head={['Request', 'Purpose']}
+  data={[
+    [
+      'GET {baseUrl}?search=&filters=&sort=&direction=',
+      'Returns cards, columns, swimlanes and totals',
+    ],
+    ['GET {baseUrl}/columns/:id/cards?offset=', 'Returns the next cards and total'],
+    ['POST {baseUrl}/changes', 'Stores a change set, may return cards'],
+    ['POST {baseUrl}/cards/:id/attachments', 'Stores a file, returns the attachment'],
+    ['GET {baseUrl}/events', 'Streams remote events as server-sent events'],
+  ]}
+/>
+
+Filters are JSON-encoded. Empty query parameters are omitted. Uploads use multipart form data
+with a `file` field. `events: true` opens an `EventSource`. Custom `headers` apply to fetch
+requests only, so use cookies if the event stream requires authentication.
+
+HTTP error responses reject with `KanbanRequestError`, which exposes `status` and `body`.
+Network failures propagate the underlying fetch error.
+
+## Memory adapter
+
+`createKanbanMemoryAdapter` implements everything without a server. Use it for prototypes and tests.
+Set `latency` in milliseconds and `pageSize` in cards per column. Throw from `onPersist` to
+simulate a failed save.
+
+## Import and export
+
+The board menu exports all loaded data as JSON or the visible cards as CSV. Importing JSON
+replaces the board. The same operations are available on the controller.
+
+```ts
+const json = controller.exportBoard()
+const csv = controller.exportBoard('csv')
+
+await controller.importBoard(json)
+```
+
+To import a separate CSV file, map its headings to card fields. Each row must supply a
+title. Rows without ids receive generated ids.
+
+```ts
+import { parseCsvCards } from '@mantine-vue/kanban'
+
+const source = 'Name,priority\nPrepare release,high'
+const cards = parseCsvCards(source, { defaultColumnId: 'todo', fields: { Name: 'title' } })
+
+for (const card of cards) {
+  const result = await controller.addCard(card)
+  if (!result.ok) {
+    throw new Error(result.rejection?.code ?? 'Import failed')
+  }
+}
+```
+
+CSV export escapes formula prefixes. Validate incoming files against your application schema.
+`importBoard` throws synchronously for malformed JSON or invalid required fields. A valid board
+goes through the `board:import` permission and operation checks as one undoable change.

@@ -35,6 +35,7 @@ export default defineConfig({
       '@mantine-vue/diagram': r('./packages/@mantine-vue/diagram/src'),
       '@mantine-vue/dropzone': r('./packages/@mantine-vue/dropzone/src'),
       '@mantine-vue/file-manager': r('./packages/@mantine-vue/file-manager/src'),
+      '@mantine-vue/kanban': r('./packages/@mantine-vue/kanban/src'),
       '@mantine-vue/form': r('./packages/@mantine-vue/form/src'),
       '@mantine-vue/carousel': r('./packages/@mantine-vue/carousel/src'),
       '@mantine-vue/charts': r('./packages/@mantine-vue/charts/src'),

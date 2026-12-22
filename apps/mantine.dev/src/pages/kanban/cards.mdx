@@ -1,0 +1,102 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanCards)
+
+## Fields
+
+Use `card-fields` to choose what appears on a card. The cover appears first, followed by body
+fields in the specified order. Priority, due date, checklist, comments, attachments, dependencies
+and votes appear in the footer with assignees. Use a field path to display custom data.
+
+```vue
+<template>
+  <Kanban
+    :card-fields="[
+      'labels',
+      'title',
+      {
+        name: 'data.amount',
+        label: 'Amount',
+        format: (value) => (value == null ? null : `$${value}`),
+      },
+      'dueDate',
+      'assignees',
+    ]"
+  />
+</template>
+```
+
+The built-in ones are `cover`, `type`, `labels`, `title`, `description`, `progress`, `dueDate`,
+`priority`, `checklist`, `comments`, `attachments`, `dependencies`, `votes` and `assignees`.
+
+`users`, `label-options` and `priorities` describe the values that cards refer to by id.
+
+## Custom content
+
+The `card` slot replaces the card content and preserves selection, menu actions, dragging
+and keyboard navigation. Set `--kb-card-padding` to `0` to extend content to the edges.
+Use `cardHeader`, `cardContent` and `cardFooter` to extend the built-in content.
+
+<Demo data={KanbanDemos.cardSlot} />
+
+## Adding cards and templates
+
+By default, `Add card` opens an inline input that stays open after each submission.
+Use `add-card-mode="editor"` to open the full form. Supply `templates` to offer presets in the inline input.
+
+<Demo data={KanbanDemos.cards} />
+
+## The form
+
+A click or `Enter` opens a card in a drawer, or in a modal with `editor="modal"`. `editor-fields`
+selects the fields, and custom ones can use the inputs that are included or any component with
+`modelValue`.
+
+<Demo data={KanbanDemos.editor} />
+
+The form saves only what was changed, as one step for undo, and it asks before changes are lost.
+When a rule rejects the changes, the reason is shown in the form and nothing is lost.
+
+Set `editor="none"` and listen to `card-open` to use a page or form of your own. The `editor` slot
+replaces the fields while keeping the dialog, and `editorExtra` adds something below them.
+
+Date fields use the native picker, so that the package does not depend on another one. To use
+`@mantine-vue/dates`, pass its input as the `component` of a field:
+
+```ts
+import { DateInput } from '@mantine-vue/dates'
+import type { KanbanProps } from '@mantine-vue/kanban'
+
+const editorFields: KanbanProps['editorFields'] = [
+  'title',
+  { name: 'dueDate', label: 'Due date', component: DateInput, props: { clearable: true } },
+]
+```
+
+## Editing in place
+
+Choose `Rename` in the card menu or press `F2` to edit the title in place.
+Set `:inline-editing="false"` to disable inline editing.
+
+## Checklists, comments and attachments
+
+Checklist changes are saved with the form. Comments and attachments on existing cards are saved
+immediately. Provide `current-user` to identify the author of comments and enable voting.
+Dropping files on a card adds attachments. Without an adapter that implements
+[uploadAttachment](/kanban/backend), the board stores metadata only.
+
+## Dependencies and hierarchies
+
+`dependencies` connect cards as `blocked-by`, `relates-to` or `duplicates`. A card that waits for an
+unfinished one is marked as blocked, and cycles are rejected. Add `createDependencyRule()` to keep
+blocked cards from being finished, see [workflow](/kanban/workflow).
+
+`parentId` connects a card with its parent. `controller.getChildren(id)` returns the children.
+
+## Selecting several cards
+
+Use `Ctrl` or `Command` with a click to toggle a card. Use `Shift` to select a range within
+a cell. The selection bar provides bulk actions for moving, assigning, prioritizing, labeling,
+duplicating and deleting cards. Dragging a selected card moves the draggable cards in the selection.

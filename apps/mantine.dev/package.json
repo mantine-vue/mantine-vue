@@ -25,6 +25,7 @@
     "@mantine-vue/file-manager": "workspace:*",
     "@mantine-vue/form": "workspace:*",
     "@mantine-vue/hooks": "workspace:*",
+    "@mantine-vue/kanban": "workspace:*",
     "@mantine-vue/lightbox": "workspace:*",
     "@mantine-vue/mantine-header": "workspace:*",
     "@mantine-vue/modals": "workspace:*",

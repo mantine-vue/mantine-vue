@@ -25,6 +25,7 @@
       "@mantine-vue/diagram": ["./packages/@mantine-vue/diagram/src"],
       "@mantine-vue/form": ["./packages/@mantine-vue/form/src"],
       "@mantine-vue/file-manager": ["./packages/@mantine-vue/file-manager/src"],
+      "@mantine-vue/kanban": ["./packages/@mantine-vue/kanban/src"],
       "@mantine-vue/store": ["./packages/@mantine-vue/store/src"],
       "@mantine-vue/notifications": ["./packages/@mantine-vue/notifications/src"],
       "@mantine-vue/contextmenu": ["./packages/@mantine-vue/contextmenu/src"],
