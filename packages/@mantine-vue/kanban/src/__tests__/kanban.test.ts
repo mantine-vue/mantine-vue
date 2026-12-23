@@ -1,19 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick, shallowRef } from 'vue'
+import { flushPromises as flush } from '@vue/test-utils'
 import { Kanban, type KanbanExposed, type KanbanProps } from '../components/Kanban'
 import { createKanbanMemoryAdapter } from '../adapters/create-memory-adapter'
 import type { KanbanCard } from '../types'
-import {
-  click,
-  createCard,
-  createCards,
-  createColumns,
-  createLanes,
-  flush,
-  keydown,
-  mountWithProvider,
-  USERS,
-} from './test-utils'
+import { createCard, createCards, createColumns, createLanes, USERS } from './fixtures'
+import { click, keydown, mountWithProvider } from './test-utils'
 
 /** Queries the document, since dialogs and menus render in portals. */
 const $ = <T extends Element = HTMLElement>(selector: string) =>
@@ -260,10 +252,9 @@ describe('states', () => {
     expect($('[role="alert"]')?.textContent).toContain('The board could not be loaded')
 
     click(buttonWithText('Try again'))
-    await flush()
+    await vi.waitFor(() => expect(cardsIn('todo')).toEqual(['a', 'b', 'c']))
 
     expect(load).toHaveBeenCalledTimes(2)
-    expect(cardsIn('todo')).toEqual(['a', 'b', 'c'])
   })
 
   it('explains that nothing matches, and resets the query', async () => {
@@ -301,13 +292,14 @@ describe('states', () => {
       },
     })
     const { controller } = await render({ adapter })
+    await vi.waitFor(() => expect(cardsIn('todo')).toEqual(['a', 'b', 'c']))
 
-    void controller.moveCards('a', { columnId: 'done' })
+    const move = controller.moveCards('a', { columnId: 'done' })
     await nextTick()
     expect(cardsIn('done')).toEqual(['e', 'a'])
 
-    await flush()
-    expect(cardsIn('todo')).toEqual(['a', 'b', 'c'])
+    await move
+    await vi.waitFor(() => expect(cardsIn('todo')).toEqual(['a', 'b', 'c']))
     expect($('[data-status="error"]')?.textContent).toContain('could not be saved')
   })
 })
@@ -490,9 +482,7 @@ describe('keyboard', () => {
 
     card('b').focus()
     keydown(card('b'), 'Delete')
-    await flush(8)
-
-    expect(document.activeElement).toBe(card('c'))
+    await vi.waitFor(() => expect(document.activeElement).toBe(card('c')))
   })
 
   it('extends the selection with shift', async () => {
@@ -876,7 +866,9 @@ describe('editor', () => {
     })
 
     click(card('a'))
-    await flush()
+    await vi.waitFor(() =>
+      expect($('[role="dialog"]')?.contains(document.activeElement)).toBe(true),
+    )
     type(field('title'), ' ')
     click(buttonWithText('Save'))
     await flush()

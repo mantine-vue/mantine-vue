@@ -1,19 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
+import { flushPromises as flush } from '@vue/test-utils'
 import { Kanban, type KanbanExposed, type KanbanProps } from '../components/Kanban'
 import { getScrollSpeed, scrollAtEdges } from '../core/dnd/auto-scroll'
 import { getCollisionDetector, intersectRects, type KanbanDropCell } from '../core/dnd/collision'
 import { startPointerSession } from '../core/dnd/pointer-session'
 import type { KanbanCard } from '../types'
-import {
-  createCard,
-  createCards,
-  createColumns,
-  createLanes,
-  flush,
-  keydown,
-  mountWithProvider,
-} from './test-utils'
+import { createCard, createCards, createColumns, createLanes } from './fixtures'
+import { keydown, mountWithProvider } from './test-utils'
 
 const COLUMN_WIDTH = 200
 const CARD_HEIGHT = 50
@@ -165,6 +159,10 @@ beforeEach(() => {
 
 afterEach(() => {
   mounted.splice(0).forEach((wrapper) => wrapper.unmount())
+  if (vi.isFakeTimers()) {
+    vi.advanceTimersByTime(0)
+    vi.useRealTimers()
+  }
   vi.restoreAllMocks()
   document.body.innerHTML = ''
 })
@@ -431,12 +429,13 @@ describe('touch', () => {
 
   it('keeps the browser from scrolling only while a card is dragged', async () => {
     await render({ activation: { touchDelay: 0 } })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     expect(touchmove()).toBe(false)
 
     pointer('pointerdown', card('a'), [100, 60], { pointerType: 'touch' })
     expect(touchmove()).toBe(false)
 
-    await new Promise((resolve) => setTimeout(resolve, 10))
+    await vi.advanceTimersByTimeAsync(0)
     expect(touchmove()).toBe(true)
 
     pointer('pointerup', window, [100, 60], { pointerType: 'touch' })
@@ -493,7 +492,6 @@ describe('pointer session', () => {
     expect(dragging.onMove).toHaveBeenCalledWith({ x: 0, y: 60 })
     pointer('pointercancel', window, [0, 60], { pointerType: 'touch' })
     expect(dragging.onEnd).toHaveBeenCalledWith(true)
-    vi.useRealTimers()
   })
 
   it('removes its listeners', () => {

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, ref, shallowRef } from 'vue'
+import { flushPromises as flush } from '@vue/test-utils'
 import { useKanban, type KanbanController, type UseKanbanOptions } from '../composables/use-kanban'
 import { UNASSIGNED_LANE_ID } from '../core/layout'
 import { createRolePermissions } from '../core/permissions'
@@ -11,10 +12,9 @@ import {
   createColumns,
   createDeferred,
   createLanes,
-  flush,
   idsIn,
   USERS,
-} from './test-utils'
+} from './fixtures'
 
 const scopes: ReturnType<typeof effectScope>[] = []
 
@@ -38,6 +38,7 @@ const createAdapter = (rest: Partial<KanbanAdapter> = {}): KanbanAdapter => ({
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   scopes.splice(0).forEach((scope) => scope.stop())
   localStorage.clear()
 })
@@ -947,9 +948,12 @@ describe('backend', () => {
     const board = createController({ adapter: createAdapter({ load }), serverSide: true })
 
     await flush()
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     board.search.value = 'nothing matches this'
     expect(board.visibleCards.value).toHaveLength(5)
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    await vi.advanceTimersByTimeAsync(249)
+    expect(load).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(1)
     expect(load).toHaveBeenCalledTimes(2)
     expect(load.mock.lastCall as any).toMatchObject([{ search: 'nothing matches this' }])
   })

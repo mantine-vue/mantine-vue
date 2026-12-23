@@ -1,9 +1,11 @@
+// @vitest-environment node
+
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createKanbanMemoryAdapter } from '../adapters/create-memory-adapter'
 import { createKanbanRestAdapter, KanbanRequestError } from '../adapters/create-rest-adapter'
 import { applyChangeSet } from '../core/change-set'
 import type { KanbanChangeSet, KanbanLoadParams } from '../types'
-import { createCard, createCards, createColumns, USERS } from './test-utils'
+import { createCard, createCards, createColumns, USERS } from './fixtures'
 
 const params = (rest: Partial<KanbanLoadParams> = {}): KanbanLoadParams => ({
   search: '',

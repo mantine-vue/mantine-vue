@@ -2,9 +2,9 @@
 import { describe, expect, it } from 'vitest'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from '@vue/server-renderer'
-import { MantineProvider } from '@mantine-vue/core'
+import { MantineProvider } from '../../../core/src/core/MantineProvider'
 import { Kanban } from '../components/Kanban'
-import { createCard, createColumns, createLanes, USERS } from './test-utils'
+import { createCard, createColumns, createLanes, USERS } from './fixtures'
 
 const render = (props: Record<string, any>) =>
   renderToString(

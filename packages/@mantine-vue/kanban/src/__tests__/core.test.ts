@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { aggregateCards, getLimitStatus } from '../core/aggregate'
 import {
@@ -22,7 +24,7 @@ import { cardsToCsv, parseBoard, parseCsvCards, serializeBoard } from '../core/t
 import { getFieldValue, setFieldValue } from '../core/utils'
 import { DEFAULT_KANBAN_LABELS, getRejectionMessage, mergeKanbanLabels } from '../labels'
 import type { KanbanBoardData, KanbanCard, KanbanColumn, KanbanOperation } from '../types'
-import { createCard, createCards, createColumns, createLanes, idsIn } from './test-utils'
+import { createCard, createCards, createColumns, createLanes, idsIn } from './fixtures'
 
 const createBoard = (rest: Partial<KanbanBoardData> = {}): KanbanBoardData => ({
   cards: createCards(),

@@ -207,7 +207,7 @@ test.describe('touch', () => {
 
         for (let step = 1; step <= 8; step += 1) {
           await send('touchMove', x - step * 10, y - step * 2)
-          await page.waitForTimeout(20)
+          await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
         }
 
         await expect(overlay).toBeVisible()

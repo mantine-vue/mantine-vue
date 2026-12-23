@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { createSSRApp, h, nextTick } from 'vue'
+import { flushPromises as flush } from '@vue/test-utils'
 import { renderToString } from 'vue/server-renderer'
-import { MantineProvider } from '@mantine-vue/core'
+import { MantineProvider } from '../../../core/src/core/MantineProvider'
 import { Kanban } from '../components/Kanban'
-import { createCard, createColumns, createLanes, flush, USERS } from './test-utils'
+import { createCard, createColumns, createLanes, USERS } from './fixtures'
 
 afterEach(() => {
   document.body.innerHTML = ''
