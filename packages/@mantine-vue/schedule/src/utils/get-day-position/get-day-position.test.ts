@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../test-utils'
 import { getDayPosition } from './get-day-position'
 

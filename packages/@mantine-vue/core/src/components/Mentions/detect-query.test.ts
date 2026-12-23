@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { detectQuery } from './detect-query'
 import type { ResolvedMentionSource } from './resolve-sources'

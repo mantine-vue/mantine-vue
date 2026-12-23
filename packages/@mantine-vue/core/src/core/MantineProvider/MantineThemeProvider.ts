@@ -15,11 +15,13 @@ export function useMantineTheme() {
   return ctx
 }
 
+function createFallbackTheme() {
+  return computed<MantineTheme>(() => DEFAULT_THEME)
+}
+
 export function useSafeMantineTheme() {
-  return inject(
-    MantineThemeKey,
-    computed<MantineTheme>(() => DEFAULT_THEME),
-  )
+  // Box and useProps already have a theme under a provider. Allocate a fallback only outside it.
+  return inject(MantineThemeKey, createFallbackTheme, true)
 }
 
 export const MantineThemeProvider = defineComponent({

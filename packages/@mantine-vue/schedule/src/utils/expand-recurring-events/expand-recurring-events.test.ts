@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { ScheduleEventData } from '../../types'
 import { expandRecurringEvents } from './expand-recurring-events'
 

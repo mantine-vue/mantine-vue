@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { parseTimeString } from './parse-time-string'
 
 describe('@mantine/schedule/parse-time-string', () => {

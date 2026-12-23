@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { h } from 'vue'
 import type { TreeNodeData } from '../Tree.types'

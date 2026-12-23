@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../../test-utils'
 import { getWeekPositionedEvents } from './get-week-positioned-events'
 

@@ -42,6 +42,7 @@ const fileManager = (wrapper: ReturnType<typeof mountWithProvider>) =>
   wrapper.findComponent(FileManager as any)
 
 afterEach(() => {
+  vi.useRealTimers()
   document.body.innerHTML = ''
 })
 
@@ -732,9 +733,12 @@ describe('sort and filter controls', () => {
 
     const input = $<HTMLInputElement>('input[data-fm-search]')!
 
+    vi.useFakeTimers()
     input.value = 'old'
     input.dispatchEvent(new Event('input', { bubbles: true }))
-    await new Promise((resolve) => setTimeout(resolve, 300))
+    await vi.advanceTimersByTimeAsync(249)
+    expect(rowNames()).not.toContain('old.txt')
+    await vi.advanceTimersByTimeAsync(1)
     await flush()
 
     expect(rowNames()).toEqual(['old.txt'])
@@ -914,8 +918,9 @@ describe('responsive layout', () => {
       element.dispatchEvent(event)
     }
 
+    vi.useFakeTimers()
     touch('touchstart', row('Photos'))
-    await new Promise((resolve) => setTimeout(resolve, 500))
+    await vi.advanceTimersByTimeAsync(450)
     touch('touchend', row('Photos'))
     await flush(2)
 
@@ -1130,11 +1135,9 @@ describe('uploads in the interface', () => {
     })
 
     drop(new File(['x'], 'a.txt'))
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    await flush()
+    await vi.waitFor(() => expect($('[data-status="error"]')?.textContent).toContain('permission'))
 
     expect(onRequest.mock.calls.map(([operation]) => operation)).not.toContain('upload')
-    expect($('[data-status="error"]')?.textContent).toContain('permission')
   })
 
   it('uploads through a drop and shows the queue', async () => {

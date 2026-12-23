@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getCurrentTimePosition } from './get-current-time-position'
 

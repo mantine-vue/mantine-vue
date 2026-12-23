@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import { usePagination } from './use-pagination'

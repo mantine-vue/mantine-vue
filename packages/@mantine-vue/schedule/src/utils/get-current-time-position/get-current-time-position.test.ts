@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { getCurrentTimePosition } from './get-current-time-position'
 
 describe('@mantine/schedule/get-current-time-position', () => {

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it, vi } from 'vitest'
 import { testUtils } from '../../test-utils'
 import { isEventPlacementAllowed } from './is-event-placement-allowed'

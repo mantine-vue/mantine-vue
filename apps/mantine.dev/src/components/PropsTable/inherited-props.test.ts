@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { STYLE_PROPS_DATA } from '@mantine-vue/core/core/Box/style-props/style-props-data'
 import {

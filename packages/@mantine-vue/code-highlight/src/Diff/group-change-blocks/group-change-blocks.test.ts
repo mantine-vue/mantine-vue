@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import type { LineEntry } from '../split-into-lines/split-into-lines'
 import { type ChangeBlock, computeSimilarity, groupChangeBlocks } from './group-change-blocks'

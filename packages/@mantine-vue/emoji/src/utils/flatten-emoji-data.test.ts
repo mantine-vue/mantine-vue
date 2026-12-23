@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import type { EmojiPickerData, FlattenedRowItem } from '../types'
 import { flattenEmojiData } from './flatten-emoji-data'

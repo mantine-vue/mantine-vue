@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../../test-utils'
 import { ScheduleEventData } from '../../../types'
 import { getYearViewEvents } from './get-year-view-events'

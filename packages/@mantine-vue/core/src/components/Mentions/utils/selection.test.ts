@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getSelectionStates } from './selection'
 import { createTestConfig } from './test-helpers'

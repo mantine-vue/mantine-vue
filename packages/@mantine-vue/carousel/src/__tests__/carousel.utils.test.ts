@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getChevronRotation } from '../get-chevron-rotation'
 import {

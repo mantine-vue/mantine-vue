@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { getVisibleEvents } from './get-visible-events'
 
 describe('@mantine/schedule/get-visible-events', () => {

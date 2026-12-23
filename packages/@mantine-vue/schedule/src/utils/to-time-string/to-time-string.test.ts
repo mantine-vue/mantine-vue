@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { toTimeString } from './to-time-string'
 
 describe('@mantine/schedule/to-time-string', () => {

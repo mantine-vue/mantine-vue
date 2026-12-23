@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { nextTick, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { useSelection } from './use-selection'

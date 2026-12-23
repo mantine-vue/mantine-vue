@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getMobileMonthViewWeeks } from './get-mobile-month-view-weeks'
 
