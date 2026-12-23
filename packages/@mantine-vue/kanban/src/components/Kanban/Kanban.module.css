@@ -99,6 +99,7 @@
   /* Drag and drop scrolls by itself, and snapping would fight it. */
   &[data-dragging] {
     cursor: grabbing;
+    -webkit-user-select: none;
     user-select: none;
     scroll-snap-type: none;
 
@@ -175,6 +176,9 @@
   }
 
   &[data-draggable] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     cursor: grab;
   }
 
@@ -372,6 +376,9 @@
   }
 
   &[data-draggable] {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     cursor: grab;
   }
 
@@ -630,6 +637,7 @@
   /* A finger that rests on a card picks it up. The browser should not select text meanwhile. */
   &[data-draggable] {
     -webkit-touch-callout: none;
+    -webkit-user-select: none;
     user-select: none;
   }
 

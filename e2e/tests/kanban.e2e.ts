@@ -146,8 +146,7 @@ test.describe('touch', () => {
     const y = box.y + 60
 
     // Moving right away belongs to the browser.
-    await send('touchStart', x, y)
-    await send('touchMove', x, y + 60)
+    await Promise.all([send('touchStart', x, y), send('touchMove', x, y + 60)])
     await expect(page.locator('[data-kanban-placeholder]')).toHaveCount(0)
     await send('touchEnd')
 
@@ -162,6 +161,61 @@ test.describe('touch', () => {
 
     await send('touchEnd')
     await expect.poll(() => getCardIds(getCell(page, 'todo'))).toEqual(['b', 'c', 'a'])
+  })
+
+  test.describe('on phones', () => {
+    test.beforeEach(async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'Touch input is sent over the protocol of Chrome')
+
+      await page.addInitScript(() => {
+        const add = EventTarget.prototype.addEventListener
+        let touching = false
+
+        add.call(window, 'pointerdown', () => (touching = true), true)
+        add.call(window, 'touchend', () => (touching = false), true)
+        EventTarget.prototype.addEventListener = function (type, listener, options) {
+          const late = type === 'touchmove' && touching
+
+          add.call(this, type, listener, late ? { passive: true } : options)
+        }
+      })
+    })
+
+    for (const kind of ['card', 'column'] as const) {
+      test(`drags a ${kind} instead of scrolling`, async ({ page }) => {
+        await openBoard(page, 'large')
+
+        const client = await page.context().newCDPSession(page)
+        const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, y?: number) =>
+          client.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: x === undefined ? [] : [{ x, y: y! }],
+          })
+        const source =
+          kind === 'card'
+            ? page.locator('[data-card-id]').nth(1)
+            : page.locator('[data-kanban-column]').first()
+        const box = (await source.boundingBox())!
+        const x = box.x + 60
+        const y = box.y + 20
+        const overlay = page.locator('.mantine-Kanban-dragOverlay')
+
+        await send('touchStart', x, y)
+        await expect(overlay).toBeVisible()
+
+        await source.dispatchEvent('contextmenu', { clientX: x, clientY: y })
+
+        for (let step = 1; step <= 8; step += 1) {
+          await send('touchMove', x - step * 10, y - step * 2)
+          await page.waitForTimeout(20)
+        }
+
+        await expect(overlay).toBeVisible()
+        await expect(page.getByRole('menu')).toHaveCount(0)
+        await send('touchEnd')
+        await expect(overlay).toHaveCount(0)
+      })
+    }
   })
 
   test('uses the compact layout', async ({ page }) => {

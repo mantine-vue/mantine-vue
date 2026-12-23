@@ -135,6 +135,7 @@ export function startPointerSession(
   function handleContextMenu(menu: Event) {
     if (active || isTouch) {
       menu.preventDefault()
+      menu.stopPropagation()
     }
   }
 

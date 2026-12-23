@@ -728,6 +728,18 @@ export function useKanbanDnd(controller: KanbanController<any>, options: UseKanb
     }
   }
 
+  /**
+   * Keeps the browser from scrolling with the finger that drags.
+   *
+   * The listener has to exist before the finger touches the screen: Safari on iOS does not let
+   * listeners that are added later prevent anything.
+   */
+  function onTouchmove(event: TouchEvent) {
+    if (session && drag.value && !drag.value.settling && event.cancelable) {
+      event.preventDefault()
+    }
+  }
+
   /** Starts to move a card with the keyboard. Returns whether that is possible. */
   function pickUp(id: string): boolean {
     const card = controller.getCard(id)
@@ -990,6 +1002,7 @@ export function useKanbanDnd(controller: KanbanController<any>, options: UseKanb
     cancel,
     listeners: {
       onPointerdown,
+      onTouchmove,
       onDragover,
       onDragleave,
       onDrop,

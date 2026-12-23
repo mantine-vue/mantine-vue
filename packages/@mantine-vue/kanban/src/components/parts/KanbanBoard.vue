@@ -455,6 +455,7 @@ const setViewport = (element: unknown) => {
       :data-dragging="(!!dnd.drag.value && !dnd.drag.value.settling) || undefined"
       :aria-busy="controller.status.value === 'loading' || undefined"
       @pointerdown="dnd.listeners.onPointerdown"
+      @touchmove="dnd.listeners.onTouchmove"
       @dragover="dnd.listeners.onDragover"
       @dragleave="dnd.listeners.onDragleave"
       @drop="dnd.listeners.onDrop"

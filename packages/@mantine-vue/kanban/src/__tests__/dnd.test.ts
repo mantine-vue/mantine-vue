@@ -420,6 +420,47 @@ describe('drops from outside', () => {
   })
 })
 
+describe('touch', () => {
+  const touchmove = () => {
+    const event = new Event('touchmove', { bubbles: true, cancelable: true })
+
+    $('[data-kanban-cell][data-column-id="todo"]')!.dispatchEvent(event)
+
+    return event.defaultPrevented
+  }
+
+  it('keeps the browser from scrolling only while a card is dragged', async () => {
+    await render({ activation: { touchDelay: 0 } })
+    expect(touchmove()).toBe(false)
+
+    pointer('pointerdown', card('a'), [100, 60], { pointerType: 'touch' })
+    expect(touchmove()).toBe(false)
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(touchmove()).toBe(true)
+
+    pointer('pointerup', window, [100, 60], { pointerType: 'touch' })
+    await flush()
+    expect(touchmove()).toBe(false)
+  })
+
+  it('does not open the menu of a card during a long press', async () => {
+    await render()
+
+    const menu = () => new MouseEvent('contextmenu', { bubbles: true, cancelable: true })
+    const seen = vi.fn()
+
+    card('a').addEventListener('contextmenu', seen)
+    pointer('pointerdown', card('a'), [100, 60], { pointerType: 'touch' })
+    card('a').dispatchEvent(menu())
+    expect(seen).not.toHaveBeenCalled()
+
+    pointer('pointerup', window, [100, 60], { pointerType: 'touch' })
+    card('a').dispatchEvent(menu())
+    expect(seen).toHaveBeenCalledOnce()
+  })
+})
+
 describe('pointer session', () => {
   const start = (type: string) => {
     const handlers = { onStart: vi.fn(), onMove: vi.fn(), onEnd: vi.fn() }
