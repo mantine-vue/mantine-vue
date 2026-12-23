@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getIdText, getPlainText } from './get-plain-text'
 import { createTestConfig } from './test-helpers'

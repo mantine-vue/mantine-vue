@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import dayjs from 'dayjs'
 import { calculateEventPositionInWeek } from './calculate-event-position-in-week'
 

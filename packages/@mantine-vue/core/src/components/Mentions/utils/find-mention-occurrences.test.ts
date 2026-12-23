@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { findMentionOccurrences } from './find-mention-occurrences'
 import { createTestConfig } from './test-helpers'

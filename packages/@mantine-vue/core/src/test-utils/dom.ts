@@ -111,19 +111,23 @@ function getImplicitRole(element: Element) {
   return IMPLICIT_ROLES[element.tagName] ?? null
 }
 
-function isHidden(element: Element) {
-  let current: Element | null = element
-  while (current) {
-    if (
-      current.hasAttribute('hidden') ||
-      current.getAttribute('aria-hidden') === 'true' ||
-      (current as HTMLElement).style?.display === 'none'
-    ) {
-      return true
-    }
-    current = current.parentElement
-  }
-  return false
+// Only explicit roles and the tags above can match. Keep matches in DOM order.
+const roleCandidates = new Map<string, string>()
+for (const [tag, role] of Object.entries(IMPLICIT_ROLES)) {
+  const selector = roleCandidates.get(role) ?? '[role],input'
+  roleCandidates.set(role, selector + ',' + tag.toLowerCase())
+}
+
+function isHidden(element: Element, hidden: Map<Element, boolean>): boolean {
+  const cached = hidden.get(element)
+  if (cached !== undefined) return cached
+  const result =
+    element.hasAttribute('hidden') ||
+    element.getAttribute('aria-hidden') === 'true' ||
+    (element as HTMLElement).style?.display === 'none' ||
+    (element.parentElement !== null && isHidden(element.parentElement, hidden))
+  hidden.set(element, result)
+  return result
 }
 
 /** Elements with the given explicit or implicit ARIA role. */
@@ -132,10 +136,13 @@ export function queryAllByRole(
   options: { name?: string | RegExp; hidden?: boolean } = {},
   root: ParentNode = document.body,
 ) {
-  return Array.from(root.querySelectorAll('*')).filter((element) => {
+  // Siblings often share all ancestors. Never reuse visibility across DOM updates.
+  const hidden = new Map<Element, boolean>()
+  const selector = roleCandidates.get(role) ?? '[role],input'
+  return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((element) => {
     const elementRole = element.getAttribute('role') ?? getImplicitRole(element)
     if (elementRole !== role) return false
-    if (!options.hidden && isHidden(element)) return false
+    if (!options.hidden && isHidden(element, hidden)) return false
     if (options.name !== undefined) {
       const name = (
         element.getAttribute('aria-label') ??
@@ -149,7 +156,7 @@ export function queryAllByRole(
       return typeof options.name === 'string' ? name === options.name : options.name.test(name)
     }
     return true
-  }) as HTMLElement[]
+  })
 }
 
 export function getAllByRole(
@@ -306,11 +313,12 @@ export const userEvent = {
     await fireEvent.keyUp(element, { key, code, ...init })
   },
   async tab() {
+    const hidden = new Map<Element, boolean>()
     const focusable = Array.from(
       document.querySelectorAll<HTMLElement>(
         'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
       ),
-    ).filter((element) => !isHidden(element) && element.getAttribute('tabindex') !== '-1')
+    ).filter((element) => !isHidden(element, hidden) && element.getAttribute('tabindex') !== '-1')
     // Tab key events around the focus move let jsdom treat the focus as keyboard focus
     // (`:focus-visible`). The keydown is sent from `body`: jsdom's selector engine ignores
     // a keydown whose target is the element losing focus.

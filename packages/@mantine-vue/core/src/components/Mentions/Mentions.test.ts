@@ -39,12 +39,11 @@ const withUsers = (
   data: any = users,
 ) => mentions(props, () => h(Mention, { trigger: '@', data, ...mention }))
 
-/** Lets Vue render and pending promises settle. */
+/** Let jsdom deliver the selection events queued by setSelectionRange before the next action. */
 async function flush() {
-  for (let index = 0; index < 3; index += 1) {
-    await nextTick()
-    await new Promise((resolve) => setTimeout(resolve, 0))
-  }
+  await nextTick()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  await nextTick()
 }
 
 async function renderWithAct(ui: () => any) {

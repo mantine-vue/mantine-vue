@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import type { ChangeBlock, DiffRow, LineRow } from '../group-change-blocks/group-change-blocks'
 import { applyContextCollapsing } from './apply-context-collapsing'

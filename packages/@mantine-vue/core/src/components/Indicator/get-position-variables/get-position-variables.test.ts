@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { rem } from '../../../core'
 import { getPositionVariables } from './get-position-variables'

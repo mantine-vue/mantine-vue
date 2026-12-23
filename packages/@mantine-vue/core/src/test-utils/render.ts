@@ -1,11 +1,11 @@
 import { afterEach } from 'vitest'
-import { defineComponent, h, nextTick, shallowRef, type VNodeChild } from 'vue'
+import { nextTick, shallowRef, type VNodeChild } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import {
   MantineProvider,
   type MantineProviderProps,
   type MantineThemeOverride,
-} from '@mantine-vue/core'
+} from '../core/MantineProvider'
 
 /** A VNode, or a function returning one so each render creates fresh VNodes. */
 export type Renderable = VNodeChild | (() => VNodeChild)
@@ -44,20 +44,16 @@ export function render(
   const host = document.createElement('div')
   document.body.appendChild(host)
 
-  const wrapper = mount(
-    defineComponent({
-      name: 'TestRoot',
-      render: () =>
-        h(MantineProvider, { theme: themeOverride, env: 'test', ...providerProps } as any, () =>
-          resolve(current.value),
-        ),
-    }),
-    { attachTo: host },
-  )
+  // Keep the provider instance and its theme stable when only the test slot changes.
+  const wrapper = mount(MantineProvider, {
+    props: { theme: themeOverride, env: 'test', ...providerProps },
+    slots: { default: () => resolve(current.value) },
+    attachTo: host,
+  })
 
   mounted.add(wrapper)
   // Vue Test Utils mounts into its own element appended to `attachTo`.
-  const container = (host.querySelector(':scope > [data-v-app]') as HTMLElement | null) ?? host
+  const container = (host.firstElementChild as HTMLElement | null) ?? host
 
   return {
     container,

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { formatValue, getArrayChunks, safeStringify } from './json-viewer-utils'
 

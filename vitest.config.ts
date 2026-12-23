@@ -8,6 +8,9 @@ export default defineConfig({
   plugins: [vue()],
   test: {
     environment: 'jsdom',
+    isolate: true,
+    pool: 'threads',
+    maxWorkers: process.env.CI ? '100%' : '80%',
     globals: true,
     include: [
       'packages/**/*.test.ts',

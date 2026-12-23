@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { ALL_COUNTRIES } from '../phone-data'
 import { guessCountry, matchesAreaCode } from './guess-country'

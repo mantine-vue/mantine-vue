@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { ALL_COUNTRIES, PhoneInputCountryData } from '../phone-data'
 import { clampToMask, formatPhoneNumber, getMaskDigitCount } from './format-phone-number'

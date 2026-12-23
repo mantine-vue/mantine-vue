@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { ScheduleEventData } from '../../types'
 import { validateEvent } from './validate-event'
 

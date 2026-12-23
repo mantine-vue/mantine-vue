@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import 'dayjs/locale/ru'
 
 import { formatDate } from './format-date'

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../test-utils'
 import { applyCascadeLayout, type CascadePositionedEvent } from './apply-cascade-layout'
 

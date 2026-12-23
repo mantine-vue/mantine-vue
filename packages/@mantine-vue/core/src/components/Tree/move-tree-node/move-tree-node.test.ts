@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import type { TreeNodeData } from '../Tree.types'
 import { moveTreeNode } from './move-tree-node'

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../../test-utils'
 import { filterWeekViewEvents } from './filter-week-view-events'
 

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
-import { DEFAULT_THEME, type MantineThemeOverride } from '@mantine-vue/core'
+import { DEFAULT_THEME, type MantineThemeOverride } from '../core/MantineProvider'
 import { expectStyle, fireEvent } from './dom'
 import { flush, render } from './render'
 

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import dayjs from 'dayjs'
 import { getStartOfWeek } from './get-start-of-week'
 

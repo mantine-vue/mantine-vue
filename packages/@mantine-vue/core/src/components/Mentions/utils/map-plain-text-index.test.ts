@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getPlainText } from './get-plain-text'
 import { getMarkupRange, mapMarkupIndex, mapPlainTextIndex } from './map-plain-text-index'

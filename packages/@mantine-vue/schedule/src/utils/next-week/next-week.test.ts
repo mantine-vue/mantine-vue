@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { toDateString } from '../to-date-string/to-date-string'
 import { nextWeek } from './next-week'
 

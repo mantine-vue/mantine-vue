@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { getMonthRange } from './get-month-range'
 
 describe('@mantine/schedule/get-month-range', () => {

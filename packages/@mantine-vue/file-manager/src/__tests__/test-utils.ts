@@ -1,5 +1,5 @@
 import { defineComponent, h, nextTick, type Component } from 'vue'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { MantineProvider } from '@mantine-vue/core'
 import { createMemoryAdapter, type MemoryFileSeed } from '../adapters/create-memory-adapter'
 
@@ -38,10 +38,10 @@ export function createSeed(): MemoryFileSeed[] {
 export const createAdapter = (options: Parameters<typeof createMemoryAdapter>[0] = {}) =>
   createMemoryAdapter({ files: createSeed(), ...options })
 
-/** Waits for pending promises and renders, enough for the in-memory adapter to settle. */
-export async function flush(times = 6) {
+/** Drain the in-memory adapter's promises and Vue updates without sleeping. */
+export async function flush(times = 1) {
   for (let index = 0; index < times; index += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 0))
+    await flushPromises()
     await nextTick()
   }
 }

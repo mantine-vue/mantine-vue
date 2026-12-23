@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../../test-utils'
 import { WeekPositionedEventData } from '../../../types'
 import { calculateRegularEventOverlaps } from './calculate-regular-event-overlaps'

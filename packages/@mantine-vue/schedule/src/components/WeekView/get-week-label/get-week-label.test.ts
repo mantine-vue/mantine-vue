@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { getWeekLabel } from './get-week-label'
 
 describe('@mantine/schedule/get-week-label', () => {

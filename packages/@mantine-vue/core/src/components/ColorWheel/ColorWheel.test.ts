@@ -165,18 +165,18 @@ describe('@mantine-vue/core/ColorWheel', () => {
     expect(onChange).toHaveBeenLastCalledWith(350)
   })
 
-  it('focuses the slider element on mousedown without scrolling', async () => {
+  it('focuses the slider element on mousedown without scrolling', async ({ onTestFinished }) => {
     const onMousedown = vi.fn()
-    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
     const view = renderWheel({ onMousedown })
-    const mountedAt = Date.now()
-    await vi.waitUntil(() => Date.now() > mountedAt, { interval: 1 })
+    const focus = vi.spyOn(view.slider(), 'focus')
+    onTestFinished(() => focus.mockRestore())
+    // Vue ignores bubbling events stamped by capture in the listener's mount millisecond.
+    await new Promise((resolve) => requestAnimationFrame(resolve))
     await fireEvent.mouseDown(view.root, pointAt(90))
     await fireEvent.mouseUp(document as any, pointAt(90))
     expect(document.activeElement).toBe(view.slider())
     expect(onMousedown).toHaveBeenCalledTimes(1)
     expect(focus).toHaveBeenCalledWith(expect.objectContaining({ preventScroll: true }))
-    focus.mockRestore()
   })
 
   it('does not focus the slider element on mousedown when disabled', async () => {

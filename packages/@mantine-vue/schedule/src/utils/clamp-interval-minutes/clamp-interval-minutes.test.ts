@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { clampIntervalMinutes } from './clamp-interval-minutes'
 
 describe('@mantine/schedule/clamp-interval-minutes', () => {
