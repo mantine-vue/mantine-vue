@@ -16,6 +16,11 @@
       "destination": "/file-manager/getting-started",
       "permanent": true
     },
+    {
+      "source": "/kanban",
+      "destination": "/kanban/getting-started",
+      "permanent": true
+    },
     { "source": "/form", "destination": "/form/use-form", "permanent": true },
     {
       "source": "/schedule",

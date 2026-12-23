@@ -1,0 +1,33 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanExamples)
+
+## CRM: sales pipeline
+
+Deals with an amount and a probability, sums and a forecast per stage, a form with custom fields,
+and a reason that is required before a deal can be lost.
+
+<Demo data={KanbanDemos.crm} />
+
+## ERP: purchase orders
+
+Switch roles to approve, receive and pay purchase orders. Approval records the approver.
+As the accounting user, edit a received order to enter an invoice number before moving it to Paid.
+
+<Demo data={KanbanDemos.erp} />
+
+## Project management
+
+Milestones and tasks that depend on each other, checklists, and views by team, by type and priority,
+or only with what is blocked.
+
+<Demo data={KanbanDemos.project} />
+
+## Issue tracking
+
+A memory adapter simulates server-side search and pagination. Try the issue templates, vote
+on a card or switch between all issues, bugs and your assigned issues.
+
+<Demo data={KanbanDemos.issues} />

@@ -1,0 +1,81 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanGettingStarted)
+
+`@mantine-vue/kanban` provides a Vue 3 board with drag and drop, swimlanes, a card editor and
+undo history. It uses your Mantine theme. Add workflow rules, permissions and a backend adapter
+as your application grows.
+
+## Installation
+
+<InstallScript packages="@mantine-vue/kanban" />
+
+The package requires Vue `^3.5.0`. Install the matching versions of `@mantine-vue/core`
+and `@mantine-vue/hooks` and wrap your application in `MantineProvider` as described in
+[Getting started](/getting-started). Import the board styles after the core styles.
+
+```ts
+import '@mantine-vue/core/styles.css'
+import '@mantine-vue/kanban/styles.css'
+```
+
+## Create your first board
+
+Give each column and card a unique string `id`. Set `card.columnId` to the id of its column.
+The order of the `cards` array determines the order within each column unless a sort is active.
+
+`Kanban` fills its container, so give it or its container a height.
+
+<Demo data={KanbanDemos.usage} />
+
+Card changes replace the array and the affected cards. Use a `ref` or `shallowRef` with
+`v-model:cards`. Use `default-cards` and `default-columns` when the board can keep the state itself.
+
+## Try the options
+
+<Demo data={KanbanDemos.playground} />
+
+## Your own data
+
+Put fields of your domain into `card.data`. Its type reaches slots, events, rules and the
+controller:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Kanban, type KanbanCard } from '@mantine-vue/kanban'
+
+interface Deal {
+  amount: number
+}
+
+const columns = [{ id: 'lead', title: 'Leads' }]
+
+const deals = ref<KanbanCard<Deal>[]>([
+  { id: '1', columnId: 'lead', title: 'Website', data: { amount: 1200 } },
+])
+</script>
+
+<template>
+  <Kanban v-model:cards="deals" :default-columns="columns" style="height: 400px">
+    <template #cardContent="{ card }">{{ card.data?.amount }}</template>
+  </Kanban>
+</template>
+```
+
+## Next steps
+
+- [Kanban component](/kanban/kanban) for state, views, events and parts
+- [Columns and swimlanes](/kanban/columns-and-swimlanes) for nesting, grouping, limits and sums
+- [Cards and forms](/kanban/cards) for fields, templates and the editor
+- [Drag and drop](/kanban/drag-and-drop) for multiple boards and external sources
+- [Workflow and permissions](/kanban/workflow) for transitions, rules, roles and history
+- [Backend integration](/kanban/backend) for adapters, optimistic updates and real-time events
+- [use-kanban](/kanban/use-kanban) for external controls and headless interfaces
+- [Customization](/kanban/customization) for styles, slots, menus and shortcuts
+- [Accessibility and mobile](/kanban/accessibility) for keyboard input, RTL and localization
+- [Performance](/kanban/performance) for virtualization and server rendering
+- [Examples](/kanban/examples) for CRM, ERP, project management and issue tracking
+- [Features and limitations](/kanban/features) for capabilities and backend requirements

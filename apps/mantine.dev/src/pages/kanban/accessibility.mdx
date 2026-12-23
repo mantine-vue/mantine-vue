@@ -1,0 +1,81 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanAccessibility)
+
+## Keyboard
+
+Each nonempty cell has one card in the tab order. Press `Tab` to reach it, then use the arrow
+keys to navigate. `Mod` means `Ctrl` on Windows and Linux or `Command` on macOS.
+
+<DataTable
+  head={['Key', 'Action']}
+  data={[
+    ['Arrow keys', 'Focus an adjacent card, including across columns and swimlanes'],
+    ['Home, End', 'Focus the first or last card in the cell'],
+    ['Enter', 'Open the focused card'],
+    ['Space', 'Pick up the focused card'],
+    ['Arrow keys while moving', 'Choose a position, column or swimlane'],
+    ['Home, End while moving', 'Choose the start or end of the cell'],
+    ['Space, Enter while moving', 'Drop the card'],
+    ['Escape', 'Cancel the move or clear the selection'],
+    ['Mod + Space', 'Toggle selection of the focused card'],
+    ['Shift + ArrowUp, Shift + ArrowDown', 'Extend the selection'],
+    ['Arrow keys on a resize handle', 'Adjust column width or swimlane height'],
+    ['Home, End, Enter on a resize handle', 'Use the minimum, maximum or default size'],
+  ]}
+/>
+
+Use the card menu to move a card without dragging. The column and swimlane menus also
+include actions to reorder siblings. See [customization](/kanban/customization) for configurable shortcuts.
+
+## Screen readers
+
+Each cell is a list with a label that includes its column and card count. Set `heading-order`
+to match the heading hierarchy of the page. A live region announces card pickup, movement,
+drops and rejections. Customize these messages with `labels`.
+
+## Contrast and testing
+
+Check text and controls in both color schemes with your theme and custom card content. For
+example, the accessibility tests use a darker primary shade for filled buttons with white text.
+
+```ts
+const theme = { primaryShade: 8 }
+```
+
+The end-to-end suite includes automated axe-core checks of boards, menus, dialogs and filters.
+Test keyboard navigation, screen reader announcements and color contrast in your application.
+
+## Small screens
+
+With `layout="auto"`, the board switches to compact mode when its width falls below
+`compact-breakpoint` (640 px by default). Columns snap into place and toolbar buttons show
+icons. Set `layout="compact"` or `layout="desktop"` to force a layout.
+
+<Demo data={KanbanDemos.compact} />
+
+## Right-to-left
+
+The board follows `DirectionProvider`. Columns, arrow keys, resizing and dragging are mirrored.
+
+<Demo data={KanbanDemos.rtl} />
+
+## Languages
+
+`labels` overrides built-in messages. Omitted labels retain their English defaults.
+Messages with dynamic values are functions. Set `locale` to format dates or supply
+`format-date` for custom card dates.
+
+```ts
+import type { KanbanLabelsOverride } from '@mantine-vue/kanban'
+
+const labels: KanbanLabelsOverride = {
+  addCard: 'Karte hinzufügen',
+  cardCount: (count) => (count === 1 ? '1 Karte' : `${count} Karten`),
+  rejections: { 'max-limit': 'Die Spalte ist voll.' },
+}
+```
+
+The package does not include translations.

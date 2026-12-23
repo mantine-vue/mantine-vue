@@ -77,3 +77,6 @@ apps/help.mantine.dev/next-env.d.ts
 /.playwright-mcp
 
 .mantine-vue-vite-config-*
+
+# e2e
+e2e/results/

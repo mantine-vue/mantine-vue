@@ -1,0 +1,63 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanDragAndDrop)
+
+Drag cards, columns and swimlanes with a mouse, pen or touch. On touch screens, press and hold
+to drag or swipe to scroll. To move a card with the [keyboard](/kanban/accessibility), press
+`Space`, use the arrow keys to choose a destination and press `Space` or `Enter` to drop.
+
+## Options
+
+- `with-drag-handle` drags cards by a handle only
+- `drop-indicator` shows the place as a `placeholder` in the size of the card, or as a `line`
+- `collision-detection` picks the cell by `pointer`, `center` or `overlap`, or with your function
+- `auto-scroll` sets the distance to the edge and the speed, or turns scrolling off
+- `activation` sets the distance or the delay after which a press becomes a drag
+- `drop-animation` sets duration and easing, or turns the animation off
+
+```vue
+<template>
+  <Kanban
+    with-drag-handle
+    drop-indicator="line"
+    collision-detection="center"
+    :auto-scroll="{ threshold: 80, maxSpeed: 24 }"
+    :activation="{ distance: 8, touchDelay: 300 }"
+    :drop-animation="{ duration: 250, easing: 'ease-out' }"
+  />
+</template>
+```
+
+The `dragPreview` slot replaces what follows the pointer.
+
+## Restrictions
+
+What cannot be dropped is shown while dragging, together with the reason. The same checks run again
+when the card is dropped, and for every other way to move a card.
+
+- `:draggable="false"` turns dragging off
+- `is-card-draggable` decides per card, `card.locked` locks one
+- `column.allowDrag` and `column.allowDrop` decide per column
+- [Transitions, rules, limits and permissions](/kanban/workflow) decide per move
+
+## Several boards
+
+Boards with the same `drag-group` can exchange cards. The destination creates the cards and
+the source deletes them. Each board checks, saves and undoes its own operation. Use
+`map-incoming-card` to adapt cards to the destination's data model.
+
+<Demo data={KanbanDemos.multiBoard} />
+
+## From outside of a board
+
+`external-drop` accepts anything that is dragged with the native drag and drop of the browser, for
+example rows of a table, files or links.
+
+<Demo data={KanbanDemos.external} />
+
+## Custom interfaces
+
+Use `useKanbanDnd` with a [controller](/kanban/use-kanban) to handle drag interactions in a
+custom board. `UseKanbanDndOptions` describes the required element refs and callbacks.

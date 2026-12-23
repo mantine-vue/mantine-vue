@@ -1,0 +1,96 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanColumns)
+
+## Columns
+
+Use the column menu to rename, collapse, hide, reorder or delete a column. Drag the resize
+handle to change its width. Layout preferences such as width and visibility belong to the
+view. Data changes such as renaming and deleting use [rules and permissions](/kanban/workflow).
+
+```ts
+import type { KanbanColumn } from '@mantine-vue/kanban'
+
+const columns: KanbanColumn[] = [
+  { id: 'todo', title: 'To do' },
+  { id: 'doing', title: 'In progress', color: 'blue', width: 320 },
+  { id: 'done', title: 'Done', done: true },
+  { id: 'archive', title: 'Archive', allowDrag: false, allowAdd: false, locked: true },
+]
+```
+
+Set `done: true` on a column to mark its cards as finished. They no longer count as overdue
+or block dependent cards. Set `sections.addColumn` to `true` to show the add column button.
+Use `column-width` to set the default width or `fluid-columns` to fill the available space.
+
+## Nested columns
+
+A column with children becomes a header above them. Nesting may go as deep as you need, and a
+collapsed group shows the cards of all its columns as a count.
+
+`keys` maps several statuses to one column, which helps when a backend knows more statuses than the
+board should show.
+
+<Demo data={KanbanDemos.nestedColumns} />
+
+## Swimlanes
+
+`card.swimlaneId` puts a card into a swimlane. Cards without one are listed under a swimlane of
+their own.
+
+<Demo data={KanbanDemos.swimlanes} />
+
+`hide-empty-swimlanes` leaves out swimlanes without visible cards. On a board with swimlanes the
+board scrolls as a whole, since a scrollbar in every cell would be hard to use.
+
+## Grouping
+
+`group-by` derives swimlanes from the cards. Assignee, label, priority and type are built in, and
+several fields can be nested: `['assignee', 'priority']`. Assignee and label grouping use the first id.
+Dropping into another group replaces that id. Dropping into the unassigned group clears the list.
+
+`groupings` adds your own. Without `setKey` a group shows its cards, but does not accept others.
+
+```ts
+import type { KanbanGrouping } from '@mantine-vue/kanban'
+
+interface Deal {
+  region?: string | null
+}
+
+const groupings: KanbanGrouping<Deal>[] = [
+  {
+    id: 'region',
+    label: 'Region',
+    getKey: (card) => card.data?.region,
+    getTitle: (key) => key ?? 'No region',
+    setKey: (card, key) => ({ data: { ...card.data, region: key } }),
+    keys: ['EMEA', 'APAC', 'AMER'],
+  },
+]
+```
+
+## Limits
+
+`limit` sets a minimum and a maximum for a column or a swimlane.
+
+- `mode: 'warn'` (default) highlights violations. `mode: 'strict'` rejects changes that would
+  create or worsen a violation.
+- `scope: 'cell'` counts every swimlane of a column separately.
+- `measure` replaces the number of cards, for example with the sum of story points.
+
+Local search and filters do not affect limits. With server-side filtering, enforce limits
+against the complete dataset on the server.
+
+<Demo data={KanbanDemos.limits} />
+
+## Aggregations
+
+`aggregations` compute values for the headers. `type` is `sum`, `average`, `min`, `max`, `count` or
+a function, and `scope` decides whether columns, swimlanes or both show the value. In contrast to
+limits, they follow search and filters.
+
+When columns are [loaded page by page](/kanban/backend), aggregations only know the cards that were
+loaded.

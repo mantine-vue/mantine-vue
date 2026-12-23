@@ -1,0 +1,114 @@
+import { KanbanDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.KanbanCustomization)
+
+## Theme and Styles API
+
+The board uses your Mantine theme for colors, typography and spacing. Set `color` for the
+accent, `radius` for corner rounding and `density` for card padding and gaps. Use the Styles
+API to target individual elements.
+
+<Demo data={KanbanDemos.styling} />
+
+Set defaults for all boards in the theme:
+
+```ts
+import { Kanban } from '@mantine-vue/kanban'
+
+const theme = {
+  components: {
+    Kanban: Kanban.extend({
+      defaultProps: { density: 'compact', radius: 'sm' },
+      classNames: { card: 'card' },
+    }),
+  },
+}
+```
+
+Cards have data attributes for their state, such as `data-overdue`, `data-blocked` or `data-type`:
+
+```css
+.card {
+  &[data-type='bug'] {
+    border-inline-start: 3px solid var(--mantine-color-red-6);
+  }
+}
+```
+
+## Slots
+
+<DataTable
+  head={['Slot', 'Purpose']}
+  data={[
+    ['card', 'Replaces the content of a card'],
+    ['cardHeader, cardContent, cardFooter', 'Add content to a card'],
+    ['dragPreview', 'Replaces what follows the pointer'],
+    ['columnHeader, swimlaneHeader', 'Replace the content of a header'],
+    ['columnActions', 'Adds buttons to a column'],
+    ['toolbarStart, toolbarEnd', 'Add controls to the toolbar'],
+    ['filters', 'Adds your own filters'],
+    ['editor, editorExtra', 'Replace or extend the fields of the form'],
+    ['loading, error, noResults, emptyColumn', 'Replace the states'],
+    ['default', 'Replaces the arrangement of the parts'],
+  ]}
+/>
+
+The default slot receives `{ controller, compact }`. Card slots receive
+`{ card, selected, dragging, blocked, overdue, controller }`. Editor slots receive
+`{ card, isNew, setValue, save, controller }`.
+
+## Actions, menus and shortcuts
+
+Menus are lists of action ids, inline actions and `divider`. The props are `card-menu`,
+`column-menu`, `swimlane-menu`, `board-menu` and `selection-actions`, and the defaults are exported
+as `DEFAULT_CARD_MENU` and so on. An action with the id of a built-in one replaces it.
+
+<Demo data={KanbanDemos.actions} />
+
+Use `resolve-menu` to adjust menu items for the current action context.
+
+`shortcuts` maps action ids to keys and is merged with the defaults. `:shortcuts="false"` turns all
+of them off. Moving, opening and dragging cards with the keyboard does not depend on it.
+
+<DataTable
+  head={['Action', 'Default shortcut']}
+  data={[
+    ['undo', 'mod + Z'],
+    ['redo', 'mod + Shift + Z, mod + Y'],
+    ['rename', 'F2'],
+    ['duplicate', 'mod + D'],
+    ['delete', 'Delete'],
+    ['selectColumn', 'mod + A'],
+    ['moveUp, moveDown', 'mod + Shift + ArrowUp, mod + Shift + ArrowDown'],
+  ]}
+/>
+
+## Icons
+
+`icons` replaces single icons with any component:
+
+```vue
+<template>
+  <Kanban :icons="{ plus: IconPlus, trash: IconTrash }" />
+</template>
+```
+
+## Your own parts
+
+`useKanbanContext` gives components inside of the board access to the controller, the configuration
+and the actions of the interface:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@mantine-vue/core'
+import { useKanbanContext } from '@mantine-vue/kanban'
+
+const { controller } = useKanbanContext()
+</script>
+
+<template>
+  <Button :disabled="!controller.canUndo.value" @click="controller.undo">Undo</Button>
+</template>
+```
