@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { getDayPosition } from './get-day-position'
 

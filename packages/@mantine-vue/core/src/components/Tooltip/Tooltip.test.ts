@@ -7,7 +7,7 @@ import {
   tests,
 } from '@mantine-vue-tests/core'
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { MantineProvider } from '../../core'
 import { Tooltip } from './Tooltip'
@@ -265,6 +265,11 @@ describe('@mantine-vue/core/Tooltip', () => {
     })
 
     describe('events', () => {
+      beforeEach(() => {
+        // jsdom retains pointer modality across mounts, which affects :focus-visible.
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }))
+      })
+
       it('is not opened by hover when events.hover is false', async () => {
         renderTooltip({ events: { hover: false, focus: true, touch: false } })
 

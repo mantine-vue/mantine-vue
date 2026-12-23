@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { ALL_COUNTRIES, type PhoneInputCountryData } from '../phone-data'
 import { buildRawValue } from './build-raw-value'

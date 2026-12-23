@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import dayjs from 'dayjs'
 import { testUtils } from '../../test-utils'
 import { toDateString } from '../to-date-string/to-date-string'

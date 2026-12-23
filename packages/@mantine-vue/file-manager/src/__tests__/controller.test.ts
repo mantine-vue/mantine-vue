@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { effectScope, shallowRef } from 'vue'
 import { useFileManager, type UseFileManagerOptions } from '../composables/use-file-manager'
 import { FileManagerError } from '../core/errors'
@@ -66,18 +66,23 @@ describe('navigation', () => {
   })
 
   it('ignores a slower response of an older location', async () => {
+    let releasePhotos!: () => void
+    const photos = new Promise<void>((resolve) => {
+      releasePhotos = resolve
+    })
     const adapter = createAdapter({
       onRequest: async (_, request: any) => {
         if (request.folderId === 'photos') {
-          await new Promise((resolve) => setTimeout(resolve, 30))
+          await photos
         }
       },
     })
     const { manager } = await setup({ adapter })
 
-    void manager.openFolder('photos')
-    void manager.openFolder('docs')
-    await new Promise((resolve) => setTimeout(resolve, 60))
+    const stale = manager.openFolder('photos')
+    await manager.openFolder('docs')
+    releasePhotos()
+    await stale
     await flush()
 
     expect(manager.folder.value?.name).toBe('Documents')
@@ -662,12 +667,22 @@ describe('downloads', () => {
 })
 
 describe('uploads', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   const file = (name = 'new.txt', size = 4) =>
     new File([new Uint8Array(size)], name, { type: 'text/plain' })
 
   const settled = async (manager: ReturnType<typeof useFileManager>) => {
-    await vi.waitFor(() => expect(manager.uploads.uploading.value).toBe(false))
-    await new Promise((resolve) => setTimeout(resolve, 200))
+    // Run adapter delays and the batched folder refresh after the uploads finish.
+    await flush()
+    await vi.runAllTimersAsync()
+    expect(manager.uploads.uploading.value).toBe(false)
     await flush()
   }
 
@@ -748,11 +763,13 @@ describe('uploads', () => {
   })
 
   it('cancels running uploads and retries them', async () => {
-    const { manager } = await setup({ adapter: createAdapter({ latency: 5 }) })
+    const pending = setup({ adapter: createAdapter({ latency: 5 }) })
+    await vi.runAllTimersAsync()
+    const { manager } = await pending
 
     const [item] = manager.upload([file()])
 
-    await new Promise((resolve) => setTimeout(resolve, 2))
+    await vi.advanceTimersByTimeAsync(2)
     manager.uploads.cancel(item.id)
     await settled(manager)
 

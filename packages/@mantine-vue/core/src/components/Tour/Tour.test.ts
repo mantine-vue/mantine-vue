@@ -982,10 +982,10 @@ describe('@mantine-vue/core/Tour', () => {
       expect(contains(dialog(), document.activeElement)).toBe(true)
 
       await action()
-      await wait(400)
-
-      expect(queryAllByRole('dialog')).toHaveLength(0)
-      expect(document.activeElement).toBe(trigger)
+      await vi.waitFor(() => {
+        expect(queryAllByRole('dialog')).toHaveLength(0)
+        expect(document.activeElement).toBe(trigger)
+      })
     })
 
     it('returns focus to the opener when closed with ArrowRight on the last step', async () => {
@@ -995,9 +995,7 @@ describe('@mantine-vue/core/Tour', () => {
       await wait(50)
 
       await press('ArrowRight')
-      await wait(400)
-
-      expect(document.activeElement).toBe(trigger)
+      await vi.waitFor(() => expect(document.activeElement).toBe(trigger))
     })
 
     it('keeps focus inside the tooltip when the focused Back button unmounts', async () => {

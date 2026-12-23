@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import type { TreeNodeData } from '../Tree/Tree.types'
 import { flattenTreeSelectData } from './flatten-tree-select-data'

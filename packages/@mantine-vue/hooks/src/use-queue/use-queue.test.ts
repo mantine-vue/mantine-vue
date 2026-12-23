@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { ref } from 'vue'
 import { useQueue } from './use-queue'

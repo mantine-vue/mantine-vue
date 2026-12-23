@@ -1,46 +1,13 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { h, ref } from 'vue'
 import { getByRole, render, userEvent } from '@mantine-vue-tests/core'
 import { PhoneInput } from './PhoneInput'
-
-/** Lets Vue render and the caret updates scheduled with `requestAnimationFrame` run. */
-async function flush() {
-  await nextTick()
-  await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
-  await new Promise((resolve) => setTimeout(resolve, 0))
-  await nextTick()
-}
-
-async function flushCursor() {
-  await new Promise((resolve) => setTimeout(resolve, 30))
-  await nextTick()
-}
-
-/** Renders `PhoneInput` with reactive props that the test can update. */
-async function renderPhone(initial: Record<string, any>) {
-  const props = ref(initial)
-  const result = render(() => h(PhoneInput, props.value))
-  await flush()
-  return {
-    ...result,
-    async setProps(next: Record<string, any>) {
-      props.value = next
-      await flush()
-    },
-  }
-}
-
-const textbox = () => getByRole('textbox') as HTMLInputElement
-
-/** Sets the value (and caret) and fires `input`. */
-async function change(input: HTMLInputElement, value: string, caret?: number) {
-  input.value = value
-  if (caret !== undefined) {
-    input.setSelectionRange(caret, caret)
-  }
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-  await flush()
-}
+import {
+  flush,
+  renderReactive as renderPhone,
+  textbox,
+  change,
+} from './__tests__/phone-input-helpers'
 
 /** Presses a key, editing the value unless `keydown` is prevented. */
 async function pressKey(key: string, element: HTMLInputElement) {
@@ -124,13 +91,6 @@ async function pickCountry(button: RegExp, option: RegExp) {
   await userEvent.click(getByRole('option', { name: option }))
   await flush()
 }
-
-/**
- * Every PhoneInput mount renders all ~235 country options (the combobox keeps its dropdown
- * mounted), so a test with several mounts takes up to ~1.5s alone and over 5s
- * when the full suite loads the machine.
- */
-vi.setConfig({ testTimeout: 15_000 })
 
 describe('@mantine-vue/core/PhoneInput extensions', () => {
   it('requests a text keyboard for extensions and allows overriding inputMode', async () => {
@@ -295,7 +255,7 @@ describe('@mantine-vue/core/PhoneInput extensions', () => {
       const nextDisplay = `${international ? '+1 ' : ''}(202) 555-1234 x12934`
       const cursor = nextDisplay.indexOf('x') + 4
       await change(input, nextDisplay, cursor)
-      await flushCursor()
+      await flush()
       expect(input.value).toBe(nextDisplay)
       expect(input.selectionStart).toBe(cursor)
     },
@@ -308,7 +268,7 @@ describe('@mantine-vue/core/PhoneInput extensions', () => {
       const input = textbox()
       const prefix = international ? '+1 ' : ''
       await change(input, `${prefix}(2092) 555-1234 x1234`, prefix.length + 4)
-      await flushCursor()
+      await flush()
       expect(input.value).toBe(`${prefix}(209) 255-5123 x1234`)
       expect(input.selectionStart).toBe(prefix.length + 4)
     },
@@ -318,7 +278,7 @@ describe('@mantine-vue/core/PhoneInput extensions', () => {
     await renderPhone({ withExtension: true, defaultValue: '+1202x1234' })
     const input = textbox()
     await change(input, '+1 (2025 x1234', 8)
-    await flushCursor()
+    await flush()
     expect(input.value).toBe('+1 (202) 5 x1234')
     expect(input.selectionStart).toBe(10)
   })
@@ -346,7 +306,7 @@ describe('@mantine-vue/core/PhoneInput extensions', () => {
     await renderPhone({ withExtension: true, defaultValue: '+12025551234x1234', onChange })
     const input = textbox()
     await change(input, '+1 (202) 555-1234 1234', 17)
-    await flushCursor()
+    await flush()
     expect(input.value).toBe('+1 (202) 555-1234')
     expect(onChange).toHaveBeenLastCalledWith(
       '+12025551234',

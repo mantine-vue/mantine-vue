@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import dayjs from 'dayjs'
 import { isInTimeRange } from './is-in-time-range'
 

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { defaultSpotlightFilter } from '../default-spotlight-filter'
 import { limitActions } from '../limit-actions'

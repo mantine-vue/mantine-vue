@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_THEME } from '../../core'
 import { getMarkColor } from './get-mark-color'

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { applyChangeToValue, MentionsSelection } from './apply-change-to-value'
 import { findMentionOccurrences } from './find-mention-occurrences'

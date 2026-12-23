@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getTransitionStyles } from './get-transition-styles'
 import { transitions } from './transitions'

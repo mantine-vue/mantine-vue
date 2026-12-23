@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { testUtils } from '../../../test-utils'
 import { calculateEventDays } from './calculate-event-days'
 import { getEventEndDate } from './get-event-end-date'

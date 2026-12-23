@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getResizeDelta, RESIZE_SECTION_NAMES, RESIZE_SECTIONS } from './resize-section-config'
 

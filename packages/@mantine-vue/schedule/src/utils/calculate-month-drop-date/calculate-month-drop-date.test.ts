@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import type { ScheduleEventData } from '../../types'
 import { calculateMonthDropDate } from './calculate-month-drop-date'
 

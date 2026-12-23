@@ -12,33 +12,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test_pull_request:
+  unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - run: yarn test:perf --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  checks:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [test:static, typecheck, lint]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup
+      - run: yarn ${{ matrix.script }}
+
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: '.nvmrc'
-      - name: Enable Corepack (so Yarn resolves to the pinned packageManager version)
-        run: corepack enable
-      - name: Resolve Yarn cache directory
-        id: yarn-cache-dir
-        run: echo "dir=$(yarn config get cacheFolder)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ${{ steps.yarn-cache-dir.outputs.dir }}
-          key: yarn-${{ runner.os }}-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            yarn-${{ runner.os }}-
-      - name: Install dependencies
-        run: yarn install --immutable
+      - uses: ./.github/actions/setup
       - name: Build all packages (esm/cjs/types)
         run: yarn build
-      - name: Run full test suite
-        run: yarn test:all
+      - name: Generate and validate documentation
+        run: yarn test:docs
       - name: Validate build outputs match package.json exports
         run: yarn test:exports
       - name: Validate npm pack would include the declared build output
         run: yarn test:pack
       - name: Build docs site
         run: yarn docs:build
+
+  # Keep the existing required check and fail it if any dependency was skipped.
+  test_pull_request:
+    needs: [unit, checks, build]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all jobs passed
+        run: |
+          test "${{ needs.unit.result }}" = success
+          test "${{ needs.checks.result }}" = success
+          test "${{ needs.build.result }}" = success

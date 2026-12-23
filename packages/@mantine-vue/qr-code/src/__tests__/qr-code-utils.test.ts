@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { dotPath } from '../utils/dot-shapes'
 import { finderPatternPaths } from '../utils/finder-shapes'

@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { describe, expect, it } from 'vitest'
 import { getLastRadialStep, stepRadialValue } from './step-radial-value'
 

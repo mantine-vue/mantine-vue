@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { getYearsList } from './get-years-list'
 
 describe('@mantine/schedule/get-years-list', () => {
