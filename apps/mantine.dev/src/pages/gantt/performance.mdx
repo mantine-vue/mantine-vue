@@ -1,0 +1,53 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttPerformance)
+
+## Large plans
+
+The chart only renders the rows, bars, dependencies and header cells on the screen. This example has
+10,000 tasks and 8,000 dependencies.
+
+<Demo data={GanttDemos.large} />
+
+To measure scheduling, editing and search on your hardware, run the benchmark from the repository root.
+
+```bash
+yarn test:bench scripts/benchmarks/gantt.bench.ts
+```
+
+Virtualization limits the number of DOM nodes. Scheduling, validation and history still operate
+on the loaded data. For large plans, consider [loading children on demand](/gantt/backend).
+
+## Recommendations
+
+- Use a `shallowRef` for large arrays. Replace changed tasks and reuse the others.
+- Declare columns, rules and other arrays in setup so the chart can reuse them.
+- Keep `getValue` of columns and `validate` of rules fast, since they run for many tasks.
+- Lower `history-limit` when memory is tight.
+
+## Architecture
+
+The package has four layers that only depend on the ones before them:
+
+1. `core` is plain TypeScript without components or the DOM: calendars, engine, leveling, operations,
+   patches, queries and file formats.
+2. `useGantt` adds reactive state, history, permissions, scenarios and the backend.
+3. `useGanttViewport` and `useGanttDrag` translate between dates and pixels.
+4. `Gantt` renders all of it with Mantine components.
+
+Every change is an operation. It is checked, applied and scheduled, and the difference to
+the plan before becomes a patch. The same patch drives undo, rollback, audit records and the change
+set for the backend.
+
+## Bundle size
+
+The package provides an ES module build for tree shaking. Excel, Microsoft Project XML and PDF
+use dynamic imports. The final bundle size depends on your bundler and the features you use.
+
+## Server-side rendering
+
+The chart renders on the server with the task list and the timeline of the plan. The line for the
+current time, saved views and automatic loading follow after mount. Dates have no time zone, so
+server and browser render the same.

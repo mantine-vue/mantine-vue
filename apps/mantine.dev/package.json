@@ -24,6 +24,7 @@
     "@mantine-vue/emoji": "workspace:*",
     "@mantine-vue/file-manager": "workspace:*",
     "@mantine-vue/form": "workspace:*",
+    "@mantine-vue/gantt": "workspace:*",
     "@mantine-vue/hooks": "workspace:*",
     "@mantine-vue/kanban": "workspace:*",
     "@mantine-vue/lightbox": "workspace:*",

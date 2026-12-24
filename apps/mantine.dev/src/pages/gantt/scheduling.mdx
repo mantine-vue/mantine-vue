@@ -1,0 +1,104 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttScheduling)
+
+The engine calculates all dates after every change: as early as possible by default, within
+working time, after all predecessors and within constraints. While you drag a bar, the chart
+already shows where its successors will go.
+
+<Demo data={GanttDemos.scheduling} />
+
+## Dependencies
+
+<DataTable
+  head={['Type', 'Meaning']}
+  data={[
+    ['FS', 'The successor starts after the predecessor finishes. This is the default'],
+    ['SS', 'The successor starts after the predecessor starts'],
+    ['FF', 'The successor finishes after the predecessor finishes'],
+    ['SF', 'The successor finishes after the predecessor starts'],
+  ]}
+/>
+
+`lag` adds time between the tasks in `lagUnit`, a negative value is a lead. The time counts in the
+calendar of the successor. With `lagElapsed` it passes on free days too.
+
+The `predecessors` column accepts text such as `3`, `3FS+2d` or `1.2SS-4h`, with row numbers or WBS
+codes. The chart rejects new dependencies that create cycles. If imported data contains a cycle,
+the engine reports a conflict and ignores one of the dependencies.
+
+## Constraints and manual tasks
+
+<DataTable
+  head={['Constraint', 'Meaning']}
+  data={[
+    ['asap, alap', 'As soon or as late as possible'],
+    ['snet, snlt', 'Start no earlier or no later than'],
+    ['fnet, fnlt', 'Finish no earlier or no later than'],
+    ['mso, mfo', 'Must start or must finish on'],
+  ]}
+/>
+
+When a task with predecessors is moved, it gets a `snet` constraint for its new date. Set
+`:constrain-moved-tasks="false"` to let it return to the date its predecessors allow.
+
+`scheduling: 'manual'` keeps a task where it is. A dependency it does not respect is reported.
+`actualStart` pins the start of a task in progress.
+
+## Forward and backward
+
+`project.start` is the first possible day. With `direction: 'backward'`, tasks are placed as late as
+possible before `project.end`. When planning forward, `project.end` is only a limit, and tasks
+after it are reported.
+
+## Calendars
+
+A calendar has working hours by weekday and exceptions such as holidays. It can inherit from
+another one through `parentId`. Without calendars, work is done from Monday to
+Friday between 9:00 and 17:00.
+
+<Demo data={GanttDemos.calendars} />
+
+A task uses its own `calendarId`, or the calendar of its project. When its resources have calendars,
+only time in which at least one of them works counts. Set `ignoreResourceCalendars` to leave them
+out.
+
+"Hide non-working time" in the view menu removes free days from the timeline.
+
+## Critical path
+
+A task is critical when a delay would move the end of its project. Its slack is the working time
+it can move without doing so. `project.criticalSlack` also marks tasks that are close to it.
+
+<Demo data={GanttDemos.criticalPath} />
+
+## Conflicts
+
+The button in the toolbar lists cycles, missed constraints and deadlines, tasks outside of the
+project and overallocated resources. Some conflicts have suggested solutions, such as removing the constraint or
+moving the task. `controller.conflicts`, `getResolutions` and `resolveConflict` do the same in code.
+
+## Without a chart
+
+The engine does not need a component or a browser. Use it on a server to check or calculate a plan:
+
+```ts
+import { calculateSchedule, completeDataset, formatGanttDate } from '@mantine-vue/gantt'
+
+const data = completeDataset({
+  tasks: [
+    { id: 'build', name: 'Build', duration: 3 },
+    { id: 'release', name: 'Release', type: 'milestone' },
+  ],
+  dependencies: [{ id: 'link', from: 'build', to: 'release' }],
+})
+
+const schedule = calculateSchedule(data, {
+  project: { start: '2030-04-01' },
+})
+
+const release = schedule.tasks.get('release')
+const end = release?.scheduled ? formatGanttDate(release.end) : null
+```

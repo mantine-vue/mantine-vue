@@ -276,6 +276,27 @@ const KANBAN_PAGES: MdxNavItem[] = [
   { label: 'Features and limitations', link: '/kanban/features' },
 ]
 
+const GANTT_PAGES: MdxNavItem[] = [
+  { label: 'Getting started', link: '/gantt/getting-started' },
+  { label: 'Gantt component', link: '/gantt/gantt' },
+  { label: 'Tasks', link: '/gantt/tasks' },
+  { label: 'Scheduling', link: '/gantt/scheduling' },
+  { label: 'Resources and costs', link: '/gantt/resources' },
+  { label: 'Timeline', link: '/gantt/timeline' },
+  { label: 'Task list', link: '/gantt/task-list' },
+  { label: 'Editing', link: '/gantt/editing' },
+  { label: 'Baselines and scenarios', link: '/gantt/baselines-and-scenarios' },
+  { label: 'Rules and permissions', link: '/gantt/rules' },
+  { label: 'Backend integration', link: '/gantt/backend' },
+  { label: 'Import and export', link: '/gantt/import-export' },
+  { label: 'use-gantt', link: '/gantt/use-gantt' },
+  { label: 'Customization', link: '/gantt/customization' },
+  { label: 'Accessibility and mobile', link: '/gantt/accessibility' },
+  { label: 'Architecture and performance', link: '/gantt/performance' },
+  { label: 'Examples', link: '/gantt/examples' },
+  { label: 'Features and limitations', link: '/gantt/features' },
+]
+
 const WHATSAPP_INBOX_PAGES: MdxNavItem[] = [
   { label: 'Getting started', link: '/whatsapp-inbox/getting-started' },
   { label: 'WhatsAppInbox', link: '/whatsapp-inbox/inbox' },
@@ -536,6 +557,10 @@ export const MDX_NAV_DATA: MdxNavCategory[] = [
   {
     category: 'Kanban',
     groups: [{ title: 'Kanban', pages: KANBAN_PAGES }],
+  },
+  {
+    category: 'Gantt',
+    groups: [{ title: 'Gantt', pages: GANTT_PAGES }],
   },
   {
     category: 'Diagram',

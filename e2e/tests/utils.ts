@@ -43,3 +43,24 @@ export async function drag(...args: Parameters<typeof dragTo>) {
   await dragTo(...args)
   await args[0].mouse.up()
 }
+
+export async function openChart(
+  page: Page,
+  scenario = 'gantt',
+  params: Record<string, string> = {},
+) {
+  await page.goto(`/?${new URLSearchParams({ scenario, ...params })}`)
+
+  const viewport = page.locator('.mantine-Gantt-viewport:not([aria-busy])')
+
+  await expect(viewport).toBeVisible()
+  // Scrolls to the first date once its size is known.
+  await expect
+    .poll(() => viewport.evaluate((element) => Math.abs(element.scrollLeft)))
+    .toBeGreaterThan(0)
+}
+
+export const getBar = (page: Page, id: string) => page.locator(`[data-bar="${id}"]`)
+
+export const getGanttCell = (page: Page, id: string, column: string) =>
+  page.locator(`[data-cell="${id}/${column}"]`)

@@ -1,0 +1,31 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttBaselines)
+
+## Baselines
+
+A baseline keeps the dates, costs and progress of a plan to compare with later. Save one in the
+plan menu, with `controller.saveBaseline('Contract')`, or create it from any schedule with
+`createBaseline`. A plan can have any number of them.
+
+<Demo data={GanttDemos.baselines} />
+
+`default-view.baselineId` selects the baseline that is drawn below the bars. The columns
+`startVariance`, `endVariance` and `costVariance` show the difference.
+
+The progress line connects the progress of all tasks at the status date. It points to the left at
+tasks that are behind and to the right at tasks that are ahead.
+
+## Scenarios
+
+A scenario is a copy of the plan to try something out. Everything works as usual, but nothing is
+saved until you apply it. The original dates are drawn below the bars as a baseline, and the bar
+above the chart shows what changed.
+
+<Demo data={GanttDemos.scenarios} />
+
+`controller.getMetrics(id)` returns the end, costs, critical tasks and conflicts of a scenario, or of
+the plan for `null`. Applying a scenario is one step that can be undone. Scenarios live in memory.
+Read `controller.scenarios.value` to save a copy outside the chart.

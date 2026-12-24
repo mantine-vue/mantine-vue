@@ -1,33 +1,6 @@
-import { readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+import { getViolations } from './axe'
 import { getCard, openBoard } from './utils'
-
-const axeSource = readFileSync(
-  createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
-  'utf8',
-)
-
-async function getViolations(page: Page) {
-  // Colors are wrong halfway through a transition.
-  await page.evaluate(() =>
-    Promise.all(document.getAnimations().map((animation) => animation.finished.catch(() => {}))),
-  )
-  await page.evaluate(axeSource)
-
-  return page.evaluate(async () => {
-    const { violations } = await (window as any).axe.run(document, {
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'],
-    })
-
-    return violations.map(({ id, nodes }: any) => ({
-      id,
-      nodes: nodes
-        .slice(0, 4)
-        .map((node: any) => `${node.html.slice(0, 200)} ${node.failureSummary}`),
-    }))
-  })
-}
 
 for (const scheme of ['light', 'dark']) {
   for (const scenario of ['manage', 'lanes', 'nested', 'readonly', 'large']) {

@@ -1,0 +1,68 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttTaskList)
+
+## Columns
+
+`columns` lists the ids of built-in columns or your own definitions, in display order. A definition
+with the id of a built-in column changes it.
+
+<Demo data={GanttDemos.columns} />
+
+- `field` reads and writes a path of the task. `getValue` calculates a value instead.
+- `type` selects input, format, filters and alignment: `text`, `number`, `percent`, `currency`,
+  `duration`, `date`, `boolean`, `select` or `multiselect`.
+- `aggregate` combines values for summary tasks and groups.
+- `validate` returns a message for a value that is not allowed.
+- `update` returns the changes for a value, or any operation.
+- `editor` replaces the input with a component.
+- `group` puts neighboring columns under a common heading.
+
+When columns extend beyond the task list, use the arrows or scrollbar below the rows to see
+more columns. Pinned columns stay in place.
+
+Users can resize, reorder, pin and hide columns. Turn this off with `resizable-columns`,
+`reorderable-columns` and `sections.columnMenus`. To hide the toolbar column picker as well, set
+`sections.columns` to `false`.
+
+### Built-in columns
+
+Without `columns`, the list shows `wbs`, `name`, `start`, `end`, `duration`, `progress`,
+`predecessors` and `resources`, and the columns menu offers all others. With `columns`, exactly the
+listed ones are available. Use `{ id: 'cost', visible: false }` to offer a column without showing it.
+
+<DataTable
+  head={['Area', 'Columns']}
+  data={[
+    ['Structure', 'sequence, wbs, name, type, project, level, inactive, note'],
+    ['Dates', 'start, end, duration, deadline, actualStart, actualEnd'],
+    ['Scheduling', 'predecessors, successors, scheduling, constraint, constraintDate, calendar'],
+    [
+      'Analysis',
+      'critical, totalSlack, freeSlack, earlyStart, earlyEnd, lateStart, lateEnd, progress',
+    ],
+    ['Resources and costs', 'resources, effort, priority, cost, fixedCost, actualCost, budget'],
+    ['Baseline', 'baselineStart, baselineEnd, startVariance, endVariance, costVariance'],
+  ]}
+/>
+
+## Search, filters, sort and groups
+
+All of them can be bound with `v-model`. Tasks that match are shown together with their summary
+tasks.
+
+<Demo data={GanttDemos.views} />
+
+Click a heading to sort and hold `Shift` to sort by more than one column. A sorted list keeps
+its hierarchy. Grouping lists the tasks by value instead, a task with two resources
+appears in both groups. `group-options` limits the columns to group by.
+
+`get-search-text` adds text that the search looks at. `task-filter` hides tasks with your own
+condition, and the `filters` slot adds controls for it to the filter menu.
+
+## Saved views
+
+`controller.getView()` returns search, filters, columns, zoom and overlays as a plain object, and
+`controller.setView(view)` restores them. `persist-key` does this between visits.

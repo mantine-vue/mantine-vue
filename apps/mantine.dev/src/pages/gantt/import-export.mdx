@@ -1,0 +1,77 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttImportExport)
+
+The browser reads and writes files locally. If your adapter implements `persist`, importing
+a file also saves the resulting changes to your backend.
+
+<Demo data={GanttDemos.export} />
+
+## Export
+
+<DataTable
+  head={['Format', 'Content']}
+  data={[
+    ['pdf', 'The chart as vector graphics with text that can be searched, on one or more pages'],
+    ['png, svg', 'The chart as an image'],
+    ['xlsx, csv', 'The columns as a table, with dates and numbers as values in Excel'],
+    ['xml', 'Microsoft Project, with calendars, resources, assignments and baselines'],
+    ['ics', 'Active, scheduled leaf tasks as calendar events, one per segment or occurrence'],
+    ['json', 'All seven dataset collections, including projects and baselines'],
+  ]}
+/>
+
+`export-formats` limits the menu and `export-options` sets the name, columns, paper and more. In
+code, `exportGantt(controller, format, options)` returns a file, `downloadGanttFile` saves it and
+`printGantt` opens the print dialog.
+
+Set `visibleOnly: true` to exclude filtered and collapsed rows from CSV, Excel, PDF, PNG and SVG
+exports. JSON, XML and iCalendar always use the full loaded dataset. JSON excludes the separate
+`project` prop, view settings, history and other scenarios.
+
+CSV exports escape values that spreadsheets could interpret as formulas.
+
+## Import
+
+Choose **Import** in the toolbar menu to replace the plan in one undoable operation. The chart
+accepts JSON, delimited text (`.csv`, `.tsv`, `.txt`), the first sheet of an Excel workbook
+(`.xlsx`) and Microsoft Project XML. Table imports retain the existing calendars and projects.
+
+```ts
+import {
+  importGantt,
+  parseGanttFile,
+  type GanttController,
+  type GanttImportOptions,
+} from '@mantine-vue/gantt'
+
+async function appendTasks(controller: GanttController, file: File) {
+  const options = { fields: ['name', 'start', 'end', null] } satisfies GanttImportOptions
+  const { problems } = await parseGanttFile(file, options)
+
+  if (problems.length) {
+    return { problems }
+  }
+
+  return importGantt(controller, file, { ...options, mode: 'append' })
+}
+```
+
+The first row contains headings. Omit `fields` to detect columns automatically, or use `null` to
+skip a column. A parent, level or WBS column defines the hierarchy. `parseGanttFile` returns
+the parsed data and cell problems without changing the plan. Invalid files can throw.
+
+In append mode, existing records win when IDs match within a collection. Check `result.ok`
+on the response from `importGantt` to confirm that the operation succeeded.
+
+## Microsoft Project
+
+Save a plan as XML in Microsoft Project ("Save as", "XML Format") to import it, and open an exported
+XML file there. Tasks, dependencies, constraints, calendars, resources, assignments, progress, costs
+and baselines are transferred. Recurring tasks export as individual occurrences. XML project
+settings are returned as `project` and must be applied separately to the chart.
+
+Convert binary Microsoft Project files (`.mpp`) and Primavera P6 files (`.xer`) to Microsoft
+Project XML before importing them.

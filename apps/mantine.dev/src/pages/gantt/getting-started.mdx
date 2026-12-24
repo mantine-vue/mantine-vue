@@ -1,0 +1,96 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttGettingStarted)
+
+`@mantine-vue/gantt` provides a Vue 3 Gantt chart with its own scheduling engine: dependencies,
+constraints, working calendars, critical path, resources, baselines and undo history. The chart uses
+your Mantine theme and the date picker from `@mantine-vue/dates`.
+
+## Installation
+
+<InstallScript packages="@mantine-vue/gantt @mantine-vue/dates dayjs" />
+
+Use Vue `^3.5.0` and matching versions of all Mantine Vue packages. If you have not set up
+Mantine Vue yet, follow [Getting started](/getting-started) to install `@mantine-vue/core` and
+`@mantine-vue/hooks` and wrap your application in `MantineProvider`. Import the styles in this order.
+
+```ts
+import '@mantine-vue/core/styles.css'
+import '@mantine-vue/dates/styles.css'
+import '@mantine-vue/gantt/styles.css'
+```
+
+## Create your first plan
+
+Give each task a unique string `id` and a `name`. By default, `duration` counts working days.
+Set a project start or give the first task a start date. Dependencies determine when subsequent
+tasks can begin. Set `parentId` to nest a task under a summary task.
+
+`Gantt` fills its container, so give it or its container a height.
+
+<Demo data={GanttDemos.usage} />
+
+Drag a bar to move it, drag its ends to change the duration, and drag from the circle at an end to
+another bar to link them. Double-click a bar to open its form, or a cell to edit it in place.
+
+Changes replace the array and the affected tasks. Use a `ref` or `shallowRef` with `v-model:tasks`.
+Use `default-data` when the chart can keep the state itself.
+
+## Try the options
+
+<Demo data={GanttDemos.playground} />
+
+## Dates
+
+Dates are strings without a time zone, such as `2030-04-12` or `2030-04-12T09:30`. They are never
+shifted by the time zone of the browser or by daylight saving time. An `end` without a time
+includes the whole day. Convert a `Date` with `toGanttDate` and back with `fromGanttDate`.
+See [editing dates](/gantt/editing#dates) for localized input and time fields.
+
+## Your own data
+
+Put fields of your domain into `task.data`. Its type reaches columns, slots, events, rules and the
+controller:
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Gantt, type GanttTask } from '@mantine-vue/gantt'
+
+interface Order {
+  customer: string
+}
+
+const tasks = ref<GanttTask<Order>[]>([
+  { id: '1', name: 'Assembly', start: '2030-04-01', duration: 4, data: { customer: 'Acme' } },
+])
+</script>
+
+<template>
+  <Gantt v-model:tasks="tasks" style="height: 400px">
+    <template #barLabel="{ task }">{{ task.data?.customer }}</template>
+  </Gantt>
+</template>
+```
+
+## Next steps
+
+- [Gantt component](/gantt/gantt) for state, events, parts and methods
+- [Tasks](/gantt/tasks) for summary tasks, milestones, recurring and split tasks
+- [Scheduling](/gantt/scheduling) for dependencies, constraints, calendars and the critical path
+- [Resources and costs](/gantt/resources) for assignments, workload, leveling and earned value
+- [Timeline](/gantt/timeline) for zoom, markers, overlays and drawings
+- [Task list](/gantt/task-list) for columns, filters, grouping and saved views
+- [Editing](/gantt/editing) for the form, the clipboard, menus and undo
+- [Baselines and scenarios](/gantt/baselines-and-scenarios) for comparisons and what-if plans
+- [Rules and permissions](/gantt/rules) for validation, roles and audit records
+- [Backend integration](/gantt/backend) for adapters, lazy loading and real-time events
+- [Import and export](/gantt/import-export) for Excel, PDF, Microsoft Project and more
+- [use-gantt](/gantt/use-gantt) for external controls and headless interfaces
+- [Customization](/gantt/customization) for styles, slots and actions
+- [Accessibility and mobile](/gantt/accessibility) for keyboard input, RTL and localization
+- [Performance](/gantt/performance) for large plans and server rendering
+- [Examples](/gantt/examples) for construction, manufacturing, software and resource planning
+- [Features and limitations](/gantt/features) for what is included

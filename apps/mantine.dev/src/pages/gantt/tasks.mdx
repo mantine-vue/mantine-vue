@@ -1,0 +1,77 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttTasks)
+
+## Types of tasks
+
+<Demo data={GanttDemos.taskTypes} />
+
+- A task with children is a **summary task**. Its dates, progress and costs come from what is
+  inside. Constraints and dependencies of a summary task apply to its children.
+- A **milestone** has the type `milestone` and no duration.
+- A **recurring task** has a `recurrence`. Its bar shows every occurrence. `duration` is the length
+  of one of them, and successors wait for the last one.
+- A **split task** has `segments`. Split a task with its menu or `controller.splitTask`, and drag
+  the parts one by one. "Join parts" undoes the split.
+- An **inactive task** stays in the plan, but has no influence on dates and costs.
+- An **unscheduled task** has no calculated dates. For example, a task with only an `id` and
+  `name` stays unscheduled. Draw on its row to give it dates. A duration and a project start
+  are enough to schedule a task without predecessors.
+
+`task-types` adds your own types with a label and color. With `base: 'milestone'` they have no
+duration.
+
+## Hierarchy
+
+The order of the `tasks` array determines the order of siblings. Drag rows to move them, onto a
+row to put them inside, or use indent and outdent. The `wbs` column numbers the levels.
+
+If your data is nested, `flattenTasks` converts it:
+
+```ts
+import { flattenTasks, type GanttTask } from '@mantine-vue/gantt'
+
+interface NestedTask extends GanttTask {
+  children?: NestedTask[]
+}
+
+const tasks = flattenTasks<NestedTask>([
+  { id: 'a', name: 'Phase', children: [{ id: 'b', name: 'Task', duration: 2 }] },
+])
+```
+
+"Merge" combines the selected tasks into the first of them, which then covers their dates and takes
+over their dependencies and resources.
+
+## Duration
+
+`duration` counts working time in `durationUnit`, which is `day` by default. How long a day, week
+or month is depends on the [calendar](/gantt/scheduling). Fields that accept a duration understand
+`3`, `3d`, `4h`, `30m`, `2w` or `1mo`.
+
+You can give `start` and `end` instead. When both `duration` and `end` are set, `duration` wins.
+
+## Several projects
+
+A portfolio lists its `projects` and sets `projectId` on tasks. Each project has its own start,
+direction, calendar, budget and status date. Dependencies connect tasks of different projects.
+
+<Demo data={GanttDemos.portfolio} />
+
+## Details of a task
+
+<DataTable
+  head={['Field', 'Effect']}
+  data={[
+    ['deadline', 'Flag on the timeline and a conflict when it is missed'],
+    ['indicators', 'Marks with a label on the row, for example inspections'],
+    ['rollup', 'Shows the task on the bar of its summary tasks'],
+    ['color', 'Color of the bar, a key of theme.colors or a CSS color'],
+    ['note', 'Text in the form, the tooltip and exported files'],
+    ['priority', 'Decides which task keeps its dates during leveling, 1000 never moves'],
+    ['readOnly', 'Locks the task'],
+    ['data', 'Your own fields'],
+  ]}
+/>

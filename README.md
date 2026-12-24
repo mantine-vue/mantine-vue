@@ -26,6 +26,7 @@ Mantine Vue uses a monorepo architecture, allowing you to install only the featu
 | `@mantine-vue/dropzone`       | High-performance file drag-and-drop zone                  | [View Docs](https://mantine-vue.dev/x/dropzone)                   |
 | `@mantine-vue/file-manager`   | Backend-agnostic file manager with previews and uploads   | [View Docs](https://mantine-vue.dev/file-manager/getting-started) |
 | `@mantine-vue/kanban`         | Kanban board with drag and drop, swimlanes and workflows  | [View Docs](https://mantine-vue.dev/kanban/getting-started)       |
+| `@mantine-vue/gantt`          | Gantt chart with scheduling, resources and baselines      | [View Docs](https://mantine-vue.dev/gantt/getting-started)        |
 | `@mantine-vue/diagram`        | Diagram editor                                            | [View Docs](https://mantine-vue.dev/diagram/getting-started)      |
 | `@mantine-vue/carousel`       | Responsive, touch-friendly Carousel component             | [View Docs](https://mantine-vue.dev/x/carousel)                   |
 | `@mantine-vue/nprogress`      | Slim, customizable navigation progress bars               | [View Docs](https://mantine-vue.dev/x/nprogress)                  |

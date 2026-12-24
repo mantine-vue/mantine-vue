@@ -946,6 +946,33 @@ export const routes: RouteRecordRaw[] = [
     name: `kanban-${page}`,
     component: mdxRoute(() => import(`./pages/kanban/${page}.mdx`)),
   })),
+  { path: '/gantt', redirect: '/gantt/getting-started' },
+  ...(
+    [
+      'getting-started',
+      'gantt',
+      'tasks',
+      'scheduling',
+      'resources',
+      'timeline',
+      'task-list',
+      'editing',
+      'baselines-and-scenarios',
+      'rules',
+      'backend',
+      'import-export',
+      'use-gantt',
+      'customization',
+      'accessibility',
+      'performance',
+      'examples',
+      'features',
+    ] as const
+  ).map((page) => ({
+    path: `/gantt/${page}`,
+    name: `gantt-${page}`,
+    component: mdxRoute(() => import(`./pages/gantt/${page}.mdx`)),
+  })),
   { path: '/whatsapp-inbox', redirect: '/whatsapp-inbox/getting-started' },
   {
     path: '/whatsapp-inbox/getting-started',

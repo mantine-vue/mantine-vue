@@ -200,6 +200,12 @@ const packageLinks = [
     description: 'Vue Kanban board with drag and drop, swimlanes, workflow rules and adapters.',
   },
   {
+    name: 'Gantt',
+    to: '/gantt/getting-started',
+    description:
+      'Vue Gantt chart with scheduling, critical path, resources, baselines and exports.',
+  },
+  {
     name: 'WhatsApp inbox',
     to: '/whatsapp-inbox/getting-started',
     description: 'WhatsApp-style inbox UI: conversation list, messages, composer and templates.',

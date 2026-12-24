@@ -1,0 +1,98 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttCustomization)
+
+## Theme and Styles API
+
+The chart uses your Mantine theme for colors, typography and spacing. Set `color` for the accent,
+`radius` for the corners of bars and `density` or `row-height` for the rows. Use the Styles API to
+target individual elements.
+
+<Demo data={GanttDemos.styling} />
+
+Set defaults for all charts in the theme:
+
+```ts
+import { Gantt } from '@mantine-vue/gantt'
+
+const theme = {
+  components: {
+    Gantt: Gantt.extend({
+      defaultProps: { density: 'compact', color: 'teal' },
+      classNames: { bar: 'bar' },
+    }),
+  },
+}
+```
+
+Bars have data attributes for their state: `data-kind` (`task`, `summary` or `milestone`),
+`data-critical`, `data-complete`, `data-manual`, `data-inactive` and `data-selected`.
+
+```css
+.bar {
+  &[data-manual] {
+    outline: 1px dashed var(--mantine-color-dimmed);
+  }
+}
+```
+
+## Slots
+
+<DataTable
+  head={['Slot', 'Purpose']}
+  data={[
+    ['bar, barLabel, tooltip', 'Replace the content of bars and tooltips'],
+    ['cell-{id}, header-{id}', 'Replace cells and the heading of a column'],
+    ['tick', 'Replaces the text in the header of the timeline'],
+    ['timeline', 'Draws above the bars'],
+    ['toolbarStart, toolbarEnd', 'Add controls to the toolbar'],
+    ['filters', 'Adds your own filters'],
+    ['editor, editorExtra', 'Replace or extend the fields of the form'],
+    ['empty', 'Replaces the message of a plan without tasks'],
+    ['default', 'Replaces the arrangement of the parts'],
+  ]}
+/>
+
+See [timeline](/gantt/timeline) for bars and drawings, [task list](/gantt/task-list) for columns and
+[editing](/gantt/editing) for menus, actions and shortcuts.
+
+## Icons
+
+Pass icon components to `icons` to override individual controls. The chart passes
+`width`, `height` and `aria-hidden` to the replacement component.
+
+```vue
+<script setup lang="ts">
+import { h } from 'vue'
+import { Gantt } from '@mantine-vue/gantt'
+
+const IconPlus = () =>
+  h('svg', { viewBox: '0 0 24 24', fill: 'currentColor' }, [
+    h('path', { d: 'M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z' }),
+  ])
+</script>
+
+<template>
+  <Gantt :icons="{ plus: IconPlus }" style="height: 400px" />
+</template>
+```
+
+## Your own parts
+
+`useGanttContext` gives components inside of the chart access to the controller, the viewport and the
+actions of the interface:
+
+```vue
+<script setup lang="ts">
+import { Button } from '@mantine-vue/core'
+import { useGanttContext } from '@mantine-vue/gantt'
+
+const { controller, viewport } = useGanttContext()
+</script>
+
+<template>
+  <Button @click="viewport.fit()">Show {{ controller.data.value.tasks.length }} tasks</Button>
+</template>
+```

@@ -13,6 +13,8 @@ export default defineConfig({
       '@mantine-vue/utils': source('utils'),
       '@mantine-vue/hooks': source('hooks'),
       '@mantine-vue/core': source('core'),
+      '@mantine-vue/dates': source('dates'),
+      '@mantine-vue/gantt': source('gantt'),
       '@mantine-vue/kanban': source('kanban'),
     },
   },

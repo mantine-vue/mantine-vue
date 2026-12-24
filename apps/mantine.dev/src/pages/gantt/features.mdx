@@ -1,0 +1,88 @@
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttFeatures)
+
+## Included features
+
+All features are part of the package. There is no paid edition.
+
+<DataTable
+  head={['Area', 'Capabilities']}
+  data={[
+    [
+      'Tasks',
+      'Summary tasks, milestones, recurring, split, inactive, manual and unscheduled tasks, custom types and fields, several projects, WBS codes, indicators, rollups',
+    ],
+    [
+      'Scheduling',
+      'Automatic and manual, forward and backward, four types of dependencies with lag, lead and elapsed lag, eight constraints, deadlines, critical path, slack, cycle detection, conflicts with solutions',
+    ],
+    [
+      'Calendars',
+      'Working hours, holidays, yearly and partial exceptions, inheritance, per project, task and resource',
+    ],
+    [
+      'Resources',
+      'Work, material and cost resources, capacity over time, three effort modes, utilization, histogram, overallocation, leveling',
+    ],
+    ['Costs', 'Rates, fixed and actual costs, budgets, earned value and S-curve'],
+    ['Comparisons', 'Any number of baselines, variance columns, progress line, what-if scenarios'],
+    [
+      'Timeline',
+      'Zoom from years to minutes, full screen, custom scales, endless scrolling, hidden free days, markers, ranges, custom drawings',
+    ],
+    [
+      'Task list',
+      'Built-in and custom columns, resizing, order, pinning, hiding, heading groups, sums, sort by several columns, filters, search, groups',
+    ],
+    [
+      'Editing',
+      'Drag and drop, cells, form, bulk actions, menus, clipboard with spreadsheets, shortcuts, undo and redo',
+    ],
+    [
+      'Enterprise',
+      'Permissions, roles, rules, interceptors, audit records, lazy loading, server-side queries, real-time changes, presence',
+    ],
+    ['Files', 'PDF, PNG, SVG, Excel, CSV, Microsoft Project XML, iCalendar, JSON and printing'],
+    [
+      'Platform',
+      'TypeScript, server-side rendering, virtual rows and timeline, keyboard and screen readers, touch, right-to-left, localization',
+    ],
+  ]}
+/>
+
+## Backend requirements
+
+A local plan needs no adapter. To connect a [backend](/gantt/backend), implement `load` and add the
+methods your application needs.
+
+<DataTable
+  head={['Feature', 'Adapter contract']}
+  data={[
+    ['Saving changes', 'persist receives a change set, including changes from undo and redo'],
+    ['Lazy loading', 'loadChildren returns the tasks below a task'],
+    ['Remote changes', 'subscribe delivers events and returns a cleanup function'],
+    ['Presence', 'updatePresence receives the task the user is working on'],
+  ]}
+/>
+
+Enforce permissions and rules on the server. The application is responsible for authentication and
+durable audit records.
+
+## Limitations
+
+- Binary Microsoft Project files (`.mpp`) and Primavera P6 files cannot be read. Use Microsoft
+  Project XML.
+- Two people who change the same field at the same time overwrite each other. The last change wins.
+- An assignment has the same units for its whole duration. Hours cannot be entered per day.
+- Leveling delays whole tasks by priority. It does not split them, replace resources or search for the
+  best possible plan.
+- All occurrences of a recurring task have the same duration. Individual occurrences cannot be moved.
+- The finish of a summary task cannot depend on another task (`FF` and `SF`). `FS` and `SS`
+  dependencies apply to its children.
+- With lazy loading, critical path, workload and costs only cover tasks that are loaded.
+- Scenarios are kept in memory.
+- Text in scripts that the standard fonts of PDF do not contain, such as Arabic or Chinese, is
+  embedded as an image and cannot be searched.
+- Only English labels are included. Use [labels](/gantt/accessibility) for translations.
