@@ -1,0 +1,93 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttAccessibility)
+
+## Keyboard
+
+The task list is a tree grid with one cell in the tab order. Press `Tab` to reach it, then use the
+arrow keys. `Tab` moves on to the bar of the same task. `Mod` means `Ctrl` on Windows and Linux or
+`Command` on macOS.
+
+<DataTable
+  head={['Key', 'In the task list']}
+  data={[
+    ['Arrow keys', 'Move between cells. Left and right also collapse and expand tasks'],
+    ['Home, End', 'First or last cell of the row, with Mod of the list'],
+    ['PageUp, PageDown', 'Move by a page'],
+    ['Enter, F2, any character', 'Edit the cell. Enter opens the form when it cannot be edited'],
+    ['Space', 'Select the task'],
+    ['Shift + ArrowUp, Shift + ArrowDown', 'Extend the selection'],
+    ['ContextMenu, Shift + F10', 'Open the menu'],
+    ['Escape', 'Clear the selection, or leave the full screen'],
+  ]}
+/>
+
+<DataTable
+  head={['Key', 'On a bar']}
+  data={[
+    ['ArrowLeft, ArrowRight', 'Move the task'],
+    ['Shift + ArrowLeft, Shift + ArrowRight', 'Change its end'],
+    ['ArrowUp, ArrowDown', 'Go to the next bar'],
+    ['Enter', 'Open the form'],
+    ['Space', 'Select the task'],
+  ]}
+/>
+
+Everything that can be dragged can be done without dragging too: dependencies in the
+`predecessors` column or the form, order and hierarchy with the menu or shortcuts, and widths with
+the arrow keys on the handles. See [editing](/gantt/editing) for configurable shortcuts.
+
+## Screen readers
+
+Rows announce their level, position and whether they are expanded. Bars have a label with name,
+dates and progress. A live region announces moved tasks and rejected changes. Give the chart a name
+with `aria-label` when there is more than one on a page.
+
+## Contrast and testing
+
+The end-to-end suite includes automated axe-core checks of the chart, menus, forms, filters and
+panels in both color schemes. Critical tasks, missed deadlines and overallocation are also described in text.
+Check colors of your own tasks and your theme, and test with a keyboard and a screen reader.
+
+## Small screens
+
+With `layout="auto"`, the chart switches to a compact layout when its width falls below
+`compact-breakpoint` (640 px by default). Tap a bar to open the form or hold it to drag.
+
+Use the layout buttons in the compact toolbar to switch between **Grid**, **Grid and timeline**
+and **Timeline**. The split view shows the name column, or the first visible column if names
+are hidden. Choose **Grid** to see all visible columns. In either timeline view, tap **Zoom to fit**
+beside the calendar to see the schedule.
+
+<Demo data={GanttDemos.compact} />
+
+## Right-to-left
+
+The chart follows `DirectionProvider`. Timeline, arrow keys, resizing and dragging are mirrored.
+
+<Demo data={GanttDemos.rtl} />
+
+## Languages
+
+`labels` overrides built-in messages. Omitted labels retain their English defaults. Messages with
+dynamic values are functions. `locale` formats dates and numbers, `first-weekday` sets the start of
+the week and `date-format` the format of dates.
+
+```ts
+import type { GanttLabelsOverride } from '@mantine-vue/gantt'
+
+const labels: GanttLabelsOverride = {
+  addTask: 'Vorgang hinzufügen',
+  columns: { name: 'Vorgang', start: 'Anfang', end: 'Ende' },
+  deleteTitle: (count) => (count === 1 ? 'Vorgang löschen' : `${count} Vorgänge löschen`),
+}
+```
+
+Date pickers use `Intl.DateTimeFormat` for month names, weekdays and spoken date labels.
+You do not need to import Day.js locale files. The calendar uses Gregorian dates and starts
+the week on Monday by default. Set `:first-weekday="0"` to start on Sunday.
+
+The package includes English labels only. The calendar navigation buttons retain their English
+screen reader labels. See [editing dates](/gantt/editing#dates) for keyboard controls.

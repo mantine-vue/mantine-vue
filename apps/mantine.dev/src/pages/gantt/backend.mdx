@@ -1,0 +1,157 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttBackend)
+
+Pass an adapter to `<Gantt :adapter="adapter" />` or `useGantt({ adapter })`. Only `load` is
+required. Without `persist`, changes stay local.
+
+```ts
+import type { GanttAdapter } from '@mantine-vue/gantt'
+
+const adapter: GanttAdapter = {
+  async load({ signal }) {
+    const response = await fetch('/api/plan', { signal })
+
+    if (!response.ok) {
+      throw new Error('The plan could not be loaded')
+    }
+
+    return response.json()
+  },
+
+  async persist(changes, { operation, source }) {
+    const response = await fetch('/api/plan/changes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation, source, changes }),
+    })
+
+    if (!response.ok) {
+      throw new Error('The change could not be saved')
+    }
+  },
+}
+```
+
+## Saving changes
+
+Changes show immediately and are rolled back if `persist` rejects. Requests run one after another.
+Set `:optimistic="false"` to wait for the server first. Phases of this example are loaded when they
+are expanded.
+
+<Demo data={GanttDemos.remote} />
+
+`persist` receives a change set. Undo, imports and bulk changes arrive in the same shape, so there
+is one endpoint to write. Dates that were moved by the engine are included.
+
+```json
+{
+  "tasks": {
+    "created": [],
+    "updated": [{ "id": "design", "changes": { "duration": 5, "end": "2030-04-12T17:00" } }],
+    "deleted": [],
+    "moved": [{ "id": "design", "afterId": "brief" }]
+  },
+  "dependencies": {
+    "created": [{ "id": "k3x9", "from": "brief", "to": "design", "type": "FS" }],
+    "updated": [],
+    "deleted": [],
+    "moved": []
+  }
+}
+```
+
+A removed value is `null`. When one of your own fields changes, the complete `data` object is
+sent. `applyChangeSet(plan, changes)` applies a change set to a plan that is stored as one document.
+
+`persist` may return another change set, for example with a version number of the server. New
+records keep the id they got in the browser. Use `generate-id` for ids in the format of your
+database, such as `crypto.randomUUID()`.
+
+## REST adapter
+
+`createGanttRestAdapter` implements all of this for a small JSON API:
+
+```ts
+import { createGanttRestAdapter } from '@mantine-vue/gantt'
+
+const adapter = createGanttRestAdapter({
+  baseUrl: '/api/plans/7',
+  credentials: 'include',
+  events: true,
+})
+```
+
+<DataTable
+  head={['Request', 'Purpose']}
+  data={[
+    ['GET {baseUrl}', 'Returns a partial GanttDataset'],
+    ['GET {baseUrl}/tasks/:id/children', 'Returns a partial GanttDataset with child tasks'],
+    ['POST {baseUrl}/changes', 'Receives { operation, source, changes }'],
+    ['GET {baseUrl}/events', 'Streams events of others, with events: true'],
+    ['POST {baseUrl}/presence', 'Receives { taskId }, with presence: true'],
+  ]}
+/>
+
+Return a JSON object such as `{ "tasks": [] }` from both GET endpoints for plan data.
+A successful save may return a change set or an empty response. The `operation` field is the
+operation type, for example `task:update`.
+
+The `headers` option applies to fetch requests. The event stream uses `EventSource`, which
+cannot send custom headers. For cross-origin cookie authentication, set `credentials: 'include'`
+and configure the server to accept credentialed requests from your application's origin.
+
+## Lazy loading
+
+For a task whose children are loaded on demand, return `hasChildren: true` together with its
+`start` and `end`. `loadChildren` is called when it is expanded. Until then, the task keeps these dates
+and cannot be moved, and critical path and workload only cover loaded tasks.
+
+Send dependencies of a loaded task even if the other task is not loaded, and always include `start`
+of the task itself: it stays where it is until all of its predecessors are known.
+
+## Search on the server
+
+With `server-side`, `load` receives `search`, `filters` and `sort` and runs again when they change.
+The REST adapter sends nonempty values as query parameters, encoding filters and sort as JSON.
+Without `server-side`, the chart applies these operations locally. A successful reload clears undo
+and redo history. Set `:auto-load="false"` and call `controller.load()` to control the initial load.
+
+## Real time
+
+`subscribe` receives a function to report changes of others. Return a function that ends the
+subscription. This example extends the adapter defined at the top of this page.
+
+<Demo data={GanttDemos.realtime} />
+
+```ts
+const liveAdapter: GanttAdapter = {
+  ...adapter,
+  subscribe(emit) {
+    const socket = new WebSocket('wss://example.com/plan')
+
+    socket.addEventListener('message', ({ data }) => emit(JSON.parse(data)))
+
+    return () => socket.close()
+  },
+}
+```
+
+<DataTable
+  head={['Event', 'Effect']}
+  data={[
+    ["{ type: 'changes', changes }", 'Applies a change set'],
+    ["{ type: 'replace', data }", 'Replaces some or all of the plan'],
+    ["{ type: 'reload' }", 'Loads the plan again'],
+    ["{ type: 'presence', presence }", 'Shows who is working on which task'],
+  ]}
+/>
+
+Events that arrive while a change is being saved are applied afterwards. Fields that two people
+change at the same time have the value of the last event. `updatePresence` receives the task the user
+is working on.
+
+Avoid echoing a user’s changes back to the same client. On reconnection, the REST adapter
+reloads the plan to recover missed events.

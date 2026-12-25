@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { DirectionProvider, MantineProvider } from '@mantine-vue/core'
+import { GANTT_SCENARIOS } from './gantt-scenarios'
 import { SCENARIOS } from './scenarios'
 
 /** `?scenario=basic&dir=rtl&scheme=dark&height=640` */
 const params = new URLSearchParams(window.location.search)
-const scenario = computed(() => SCENARIOS[params.get('scenario') ?? 'basic'])
+const scenario = computed(
+  () => ({ ...SCENARIOS, ...GANTT_SCENARIOS })[params.get('scenario') ?? 'basic'],
+)
 const dir = params.get('dir') === 'rtl' ? 'rtl' : 'ltr'
 const scheme = params.get('scheme') === 'dark' ? 'dark' : 'light'
 

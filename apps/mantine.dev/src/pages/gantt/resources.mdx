@@ -1,0 +1,69 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttResources)
+
+## Resources and assignments
+
+A resource is of the type `work` (people and machines), `material` or `cost`. An assignment connects
+it to a task with `units` in percent, a `quantity` of material or a `cost`.
+
+```ts
+import type { GanttAssignment, GanttResource } from '@mantine-vue/gantt'
+
+const resources: GanttResource[] = [
+  { id: 'ada', name: 'Ada Novak', capacity: 100, rate: 90, calendarId: 'part-time' },
+  { id: 'concrete', name: 'Concrete', type: 'material', unit: 'm³', rate: 145 },
+  { id: 'permits', name: 'Permits', type: 'cost' },
+]
+
+const assignments: GanttAssignment[] = [
+  { id: '1', taskId: 'foundation', resourceId: 'ada', units: 50 },
+  { id: '2', taskId: 'foundation', resourceId: 'concrete', quantity: 380 },
+  { id: '3', taskId: 'foundation', resourceId: 'permits', cost: 1200 },
+]
+```
+
+`capacity` above 100 stands for a team. `availability` changes the capacity for a range of days.
+Assign resources in the `resources` column or in the form of a task, and group by `resources` to see
+the work of each person.
+
+## Workload and leveling
+
+The panel below the chart shows the utilization of all resources or a histogram of one of them.
+Days on which a resource has more work than time are red. Open **Conflicts** to see one entry
+per overallocated resource, the dates of its peak load and the capacity available then.
+Use the task buttons to locate each affected task or **Level resource** to resolve the overload
+by delaying eligible tasks. The controller still reports conflicts per task and resource.
+
+<Demo data={GanttDemos.resources} />
+
+Leveling delays tasks until their resources have time for them. Tasks with a higher `priority` keep
+their dates. Pass `{ resourceIds }` to level only some resources or `{ withinSlack: true }` to keep
+the end of the project. The delay is kept in `task.levelingDelay`, so it can be removed at any time.
+
+## Effort
+
+`task.effort` is the work of all resources in hours. `effortMode` decides what stays the same when
+one of the values changes:
+
+<DataTable
+  head={['Mode', 'Another resource is added', 'Duration changes', 'Effort changes']}
+  data={[
+    ['fixed-duration', 'Effort increases', 'Effort changes', 'Units change'],
+    ['fixed-units', 'Effort increases', 'Effort changes', 'Duration changes'],
+    ['fixed-effort', 'Duration decreases', 'Units change', 'Duration changes'],
+  ]}
+/>
+
+## Costs and earned value
+
+The cost of a task is its `fixedCost` and the cost of its assignments: the rate per hour, the
+`costPerUse` and materials. `actualCost` defaults to the share given by the progress. The
+panel with the S-curve compares planned and completed work at the status date of the project.
+
+<Demo data={GanttDemos.costs} />
+
+`currency` formats all amounts. `getEarnedValue`, `getSCurve` and `getResourceUsage` calculate the
+figures for your own reports.

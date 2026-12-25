@@ -1,0 +1,84 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttUseGantt)
+
+`useGantt` contains the data, the engine and all operations without any interface. Create it
+yourself to control a chart from outside, or to build your own interface.
+
+## Control a chart
+
+<Demo data={GanttDemos.controller} />
+
+`useGantt` takes the same data options as the component. Pass refs to keep them in sync:
+
+```ts
+import { ref } from 'vue'
+import { useGantt, type GanttTask } from '@mantine-vue/gantt'
+
+const tasks = ref<GanttTask[]>([{ id: 'design', name: 'Design', duration: 3 }])
+const gantt = useGantt({ tasks, project: { start: '2030-04-01' }, persistKey: 'plan' })
+```
+
+When you pass a `controller`, configure data, columns, the adapter, permissions, `readOnly`, rules
+and formatting on `useGantt`. Use `initialView` for the component’s `default-view`,
+`initialSelection` for the initial selection and `onBeforeChange` for `before-change`.
+
+## Results
+
+Methods such as `updateTask` and `execute` return a promise with a `GanttResult`. Check
+`ok` for success, `rejection` for a failed check and `error` for a failed save. Some methods,
+including `indent` and `shift`, can return `null` when there is nothing to change. `undo` and
+`redo` resolve to a boolean.
+
+```ts
+const { ok, rejection, error } = await gantt.updateTask('design', { duration: 5 })
+
+if (!ok) {
+  console.log(rejection?.code ?? error)
+}
+```
+
+`check(operation)` checks permissions and operation validity. It does not run business rules or
+interceptors. `preview(operation)` calculates the result without changing the plan.
+A `batch` operation applies several changes as one. Use `createDraft` to collect changes in a custom
+form and save them together.
+
+## Most used members
+
+<DataTable
+  head={['Area', 'Members']}
+  data={[
+    ['Plan', 'data, schedule, getTask, getScheduled, conflicts, statusDate, now'],
+    [
+      'Tasks',
+      'addTask, updateTask, updateTasks, deleteTasks, moveTasks, indent, outdent, shift, duplicateTasks, splitTask',
+    ],
+    ['Dependencies', 'addDependency, linkTasks, unlinkTasks, getDependency'],
+    ['Resources', 'levelResources, clearLeveling, resourceUsage'],
+    [
+      'Comparisons',
+      'saveBaseline, deleteBaseline, createScenario, openScenario, applyScenario, getMetrics',
+    ],
+    [
+      'View',
+      'rows, view, getView, setView, toggleSort, toggleTask, expandAll, collapseAll, reveal',
+    ],
+    ['Selection', 'selectedIds, setSelection, select, selectAll, copyTasks, cutTasks, pasteTasks'],
+    ['History', 'undo, redo, canUndo, canRedo, clearHistory, activity'],
+    ['Checks', 'execute, check, preview, can, intercept, on'],
+    ['Backend', 'status, error, pendingCount, load, applyRemote, presence, setPresence'],
+  ]}
+/>
+
+Refs and computed values need `.value` in scripts and in templates, since they are members of an
+object. `view` is reactive itself: `gantt.view.search = 'design'`.
+
+## Headless
+
+<Demo data={GanttDemos.headless} />
+
+`GanttTimeAxis` converts between dates and positions, including calendars with hidden free days and
+the ticks of a header. `useGanttViewport` and `useGanttDrag` are what the component uses for scrolling
+and dragging.

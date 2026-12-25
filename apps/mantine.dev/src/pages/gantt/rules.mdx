@@ -1,0 +1,56 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttRules)
+
+## Business rules
+
+A rule sees the plan before and after an operation, with all calculated dates, and returns `false`
+or a message to reject it. Bars that would break a rule turn red while they are dragged.
+
+<Demo data={GanttDemos.rules} />
+
+`on` limits a rule to types of operations. Rules run synchronously and often, so keep them fast.
+
+## Permissions
+
+`permissions` is an object with a value per action, or a function. `createGanttRolePermissions` builds
+one from roles.
+
+<Demo data={GanttDemos.permissions} />
+
+<DataTable
+  head={['Action', 'Covers']}
+  data={[
+    ['task:create, task:delete', 'Adding and deleting tasks'],
+    ['task:move', 'Order and hierarchy'],
+    ['task:schedule', 'Dates, duration, constraints, calendar and effort'],
+    ['task:update', 'All other fields, such as name, progress and your own data'],
+    ['dependency:edit', 'Dependencies'],
+    ['assignment:edit, resource:edit', 'Assignments and resources'],
+    ['calendar:edit, project:edit, baseline:edit', 'Settings of the plan'],
+    ['import, export', 'Files'],
+  ]}
+/>
+
+A permissions object allows actions you omit. `createGanttRolePermissions` only allows actions
+granted by at least one of the current user’s roles. The chart hides or disables unavailable
+controls. Enforce the same permissions on the server.
+
+## Ask before a change
+
+`before-change` runs before every operation and may be asynchronous. Return `false` or a message to
+reject the operation, or another operation to replace it. `controller.intercept` adds more of them.
+
+<Demo data={GanttDemos.intercept} />
+
+## Audit records
+
+`@activity` and `controller.activity` provide one record per changed entity with the user, the time,
+the source and the values before and after. That includes tasks that were moved by the engine.
+
+<Demo data={GanttDemos.audit} />
+
+`controller.activity` keeps the latest 200 records in memory. Write the log for real audits on the
+server.

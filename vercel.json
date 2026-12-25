@@ -21,6 +21,11 @@
       "destination": "/kanban/getting-started",
       "permanent": true
     },
+    {
+      "source": "/gantt",
+      "destination": "/gantt/getting-started",
+      "permanent": true
+    },
     { "source": "/form", "destination": "/form/use-form", "permanent": true },
     {
       "source": "/schedule",

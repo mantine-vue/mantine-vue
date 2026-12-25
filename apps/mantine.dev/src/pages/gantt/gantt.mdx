@@ -1,0 +1,156 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.Gantt)
+
+## Usage
+
+<Demo data={GanttDemos.usage} />
+
+## State
+
+Use `v-model` to control any of the following values. Omit the binding to let the chart manage that
+value internally.
+
+<DataTable
+  head={['State', 'Controlled', 'Initial value']}
+  data={[
+    ['Tasks', 'v-model:tasks', 'default-data.tasks'],
+    ['Dependencies', 'v-model:dependencies', 'default-data.dependencies'],
+    ['Resources', 'v-model:resources', 'default-data.resources'],
+    ['Assignments', 'v-model:assignments', 'default-data.assignments'],
+    ['Calendars', 'v-model:calendars', 'default-data.calendars'],
+    ['Projects', 'v-model:projects', 'default-data.projects'],
+    ['Baselines', 'v-model:baselines', 'default-data.baselines'],
+    ['Search', 'v-model:search', 'default-view.search'],
+    ['Filters', 'v-model:filters', 'default-view.filters'],
+    ['Sort', 'v-model:sort', 'default-view.sort'],
+    ['Grouping', 'v-model:group-by', 'default-view.groupBy'],
+    ['Zoom', 'v-model:day-width', 'default-view.dayWidth'],
+    ['Selection', 'v-model:selected-ids', '–'],
+    ['Full screen', 'v-model:fullscreen', '–'],
+  ]}
+/>
+
+`project` holds the settings of a plan with a single project: its start, end, calendar, direction,
+status date and budget.
+
+`default-view` also sets the overlays, the layout, collapsed tasks, the columns on the screen and
+the panel below the chart. Set `persist-key` to keep the view in `localStorage`, or provide
+`view-storage` with `load` and `save` for another place.
+
+## Events
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { Gantt, type GanttActivity } from '@mantine-vue/gantt'
+
+const plan = { tasks: [{ id: 'design', name: 'Design', start: '2030-04-01', duration: 3 }] }
+const message = ref('')
+const activity = ref<GanttActivity[]>([])
+</script>
+
+<template>
+  <p aria-live="polite">{{ message }}</p>
+  <Gantt
+    :default-data="plan"
+    editor="none"
+    @change="({ operation, source }) => (message = operation?.type ?? source)"
+    @reject="({ rejection }) => (message = rejection.code)"
+    @activity="(record) => activity.push(record)"
+    @task-open="(task) => (message = task.name)"
+    style="height: 400px"
+  />
+</template>
+```
+
+- `change` fires after a change is applied. `operation` can be `null` for undo, redo, rollback
+  and remote updates. `patch` contains every changed field,
+  including the dates of successors that were moved. `source` is `user`, `undo`, `redo`, `rollback`
+  or `remote`. `scenarioId` is set for changes in a [scenario](/gantt/baselines-and-scenarios).
+- `reject` includes the operation and a rejection code when a check fails.
+- `load` provides `{ data }` after the adapter delivered the plan. `error` provides
+  `{ error, operation? }` when loading or saving failed.
+- `task-click` receives the task and the mouse event. Call `event.preventDefault()` to handle the
+  click yourself. `task-open` receives the opened task even when `editor="none"`.
+- `drag-end` provides `{ mode, taskIds, dropped }`.
+- `exported` receives the format of a created file. `notice` receives feedback messages, even with
+  `:with-notices="false"`.
+
+To cancel or replace a change before it happens, see [rules and permissions](/gantt/rules).
+
+## Parts
+
+Compose the toolbar, the chart and the controls in the default slot to customize their layout.
+
+<Demo data={GanttDemos.composition} />
+
+Available parts: `Gantt.Toolbar`, `Gantt.ScenarioBar`, `Gantt.Chart`, `Gantt.SelectionBar`,
+`Gantt.Search`, `Gantt.Filters`, `Gantt.GroupMenu`, `Gantt.ColumnsMenu`, `Gantt.ViewMenu`,
+`Gantt.ZoomControls`, `Gantt.HistoryControls`, `Gantt.Conflicts`, `Gantt.PlanMenu`,
+`Gantt.FullscreenButton` and `Gantt.MoreMenu`.
+
+`sections` shows or hides individual controls in the default layout.
+
+```vue
+<script setup lang="ts">
+import { Gantt } from '@mantine-vue/gantt'
+</script>
+
+<template>
+  <Gantt :sections="{ search: false, plan: false, addRow: false }" style="height: 400px" />
+</template>
+```
+
+## Full screen
+
+A button in the toolbar shows the chart on the whole screen. Press it again or `Escape` to go back.
+Bind `v-model:fullscreen` to use your own button, or give the `fullscreen` action a shortcut. Set
+`sections.fullscreen` to `false` to remove the button.
+
+<Demo data={GanttDemos.fullscreen} />
+
+Menus, forms and the notifications of your application stay visible, because the whole page goes to
+the full screen with the chart in front of it. Browsers only allow that right after a click or a
+key. Otherwise, and on iPhones, the chart fills the browser window instead.
+
+The chart covers everything with a `z-index` below the one of dialogs (200). Raise
+`--mantine-z-index-modal` when a header of your application has a higher one.
+
+## Loading, read-only and disabled states
+
+When an [adapter](/gantt/backend) loads the plan, the chart shows a loading state, or a retry
+button on failure. Use `loading` when you load the tasks yourself. `disabled` makes the chart inert,
+and `read-only` keeps scrolling, search, export and views available without allowing changes. The
+`empty` slot replaces the message of a plan without tasks. Set `readOnly` on a task to lock only
+that one.
+
+## Methods
+
+```vue
+<script setup lang="ts">
+import { useTemplateRef } from 'vue'
+import { Gantt, type GanttExposed } from '@mantine-vue/gantt'
+
+const plan = { tasks: [{ id: '42', name: 'Release', start: '2030-04-01', duration: 3 }] }
+const gantt = useTemplateRef<GanttExposed>('gantt')
+
+const reveal = () => gantt.value?.scrollToTask('42')
+const fit = () => gantt.value?.zoomToFit()
+const download = () => gantt.value?.exportFile('pdf')
+</script>
+
+<template>
+  <button @click="reveal">Show the release</button>
+  <button @click="fit">Show everything</button>
+  <button @click="download">Download</button>
+  <Gantt ref="gantt" :default-data="plan" style="height: 400px" />
+</template>
+```
+
+The component also exposes `scrollToDate(date)`, `openTask(id)`, `openNewTask(task?, place?)` and
+`toggleFullscreen()`.
+Pass `'print'` to `exportFile` to open the print dialog. For operations on the plan, use the
+exposed [controller](/gantt/use-gantt).

@@ -85,6 +85,10 @@ const SECTION_SEO: Record<string, SectionSeo> = {
     prefix: /^Kanban\b/,
     details: 'Part of {package}, a Vue 3 Kanban board component.',
   },
+  gantt: {
+    label: 'Vue Gantt chart',
+    details: 'Part of {package}, a Vue 3 Gantt chart component.',
+  },
   guides: {
     details: 'Mantine Vue provides 100+ Vue 3 components and composables with TypeScript support.',
   },

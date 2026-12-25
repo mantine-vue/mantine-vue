@@ -1,0 +1,78 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttTimeline)
+
+## Overlays
+
+Turn overlays on and off in the view menu, or set them with `default-view.features`.
+
+<DataTable
+  head={['Overlay', 'Shows', 'Default']}
+  data={[
+    ['dependencies', 'Lines between linked tasks', 'on'],
+    ['critical', 'Critical tasks and dependencies', 'off'],
+    ['slack', 'How far a task can move', 'off'],
+    ['baseline', 'Dates of the selected baseline', 'on'],
+    ['progressLine', 'Which tasks are ahead or behind at the status date', 'off'],
+    ['rollups', 'Tasks with rollup on their summary tasks', 'on'],
+    ['deadlines', 'Flags at the deadlines', 'on'],
+    ['indicators', 'Marks of the tasks', 'on'],
+    ['labels', 'Names on or next to the bars', 'on'],
+    ['nonWorkingTime', 'Free days and nights', 'on'],
+  ]}
+/>
+
+## Markers and ranges
+
+`markers` draws lines at important dates, `time-ranges` highlights parts of the timeline. The
+current time and the status date of the project have lines of their own. `time-zone` decides
+where today is when the plan belongs to another place than the browser.
+
+<Demo data={GanttDemos.timeline} />
+
+## Zoom and scales
+
+`day-width` is the zoom: the width of a day in pixels. The scales of the header follow from
+`zoom-levels`. Every level starts at its own width and has any number of scales. Without your own
+levels, the timeline goes from years to minutes.
+
+<Demo data={GanttDemos.zoom} />
+
+Hold `Ctrl` or `Command` and use the wheel to zoom around the pointer. "Zoom to fit" shows the whole
+plan within the zoom limits. Labels move to the other side of a bar when space runs out.
+Nearby date markers use up to three rows of labels. Additional markers keep their lines.
+Drag the empty timeline to scroll.
+
+Hover over a task to highlight its dependencies and the tasks they connect. Hover over a
+dependency line to highlight both ends.
+
+The timeline goes on when you reach its end. Set `:infinite-scroll="false"` to stop at the plan, or
+`start-date` and `end-date` for fixed ends. `initial-date` is shown first.
+
+## Layout
+
+`default-view.layout` is `split`, `grid` or `timeline`. Drag the line between task list and timeline
+to change their widths, or focus it and use the arrow keys.
+
+## Bars and tooltips
+
+`bar` replaces the content of a bar, `barLabel` its text and `tooltip` the content of the tooltip.
+Dragging and the keyboard keep working. `bar-props` adds attributes such as `class` and `style`.
+
+<Demo data={GanttDemos.bars} />
+
+## Your own drawings
+
+The `timeline` slot is rendered above the bars. `axis.toX` converts a time to a position, and
+`rowIndexes` contains the row of every visible task.
+
+<Demo data={GanttDemos.drawing} />
+
+## Dragging
+
+`snap` rounds dragged dates to a number of minutes. By default whole days are moved until hours are
+visible. `activation` controls when a press turns into a drag: `distance` in pixels for the mouse
+and `touchDelay` in milliseconds for a finger. Press `Escape` to cancel. `draggable` and `linkable` turn
+dragging and linking off.

@@ -1,0 +1,99 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttEditing)
+
+## In place
+
+Double-click a cell, or press `Enter` or `F2` or start to type while it is focused. `Enter` saves,
+`Escape` cancels and `Tab` goes on to the next cell. `:inline-editing="false"` turns this off.
+
+## Dates
+
+Click a date field to open the calendar, or type a date. You can enter `2030-04-12`, a month
+name such as `Apr 12, 2030`, or numbers in the order used by `locale`. For example, April 12
+is `4/12/2030` in `en-US` and `12/4/2030` in `en-GB`. If you omit the year, the editor uses
+the field’s existing year or the current year for an empty field. Two-digit years map to 2000–2099.
+
+Set `withTime: true` on a date column to edit hours and minutes. Double-click the **Site visit**
+cell for Survey and enter `17/04/2030 14:30`. Changing just the date preserves the time.
+New values default to midnight. The stored value is `2030-04-17T14:30`.
+
+<Demo data={GanttDemos.dates} />
+
+Cells and task forms highlight non-working days from the task’s calendar. Filters use the
+project calendar and compare whole days, even for columns with times. You can select a
+non-working day. The scheduling engine applies working hours when it calculates task dates.
+
+Press `ArrowDown` to focus the calendar, use the arrow keys to move between days and press
+`Enter` to select a day. From the calendar, `Escape` returns focus to the input. From a cell
+input, `Escape` cancels the edit. On touch devices, the field requests that the browser hide
+the on-screen keyboard.
+
+If you enter an invalid date in a cell and press `Enter`, the calendar shows an error.
+Correct the date or press `Escape` to cancel. A filter reverts to its previous value. When `date-format`
+omits the year or produces an ambiguous date, the editor falls back to a full date.
+
+## The form
+
+The form opens in a drawer, or in a dialog with `editor="modal"`. It covers dates, dependencies,
+resources, constraints, costs and notes. Changes are calculated right away, so the form shows
+the resulting dates, but the plan only changes when you save. Everything is one step to undo.
+
+`editor-fields` adds columns to the form, such as your own fields. Label, input and validation come
+from the column. `editor-tabs` selects the tabs.
+
+<Demo data={GanttDemos.editor} />
+
+The `editor` slot replaces the fields and `editorExtra` adds to them. Both receive the `task` with
+its unsaved changes, `update` to change it and `draft` for changes to anything else. Set
+`editor="none"` and handle `@task-open` to use a form of your own.
+
+`new-task` sets values of tasks that users add. Deleting asks first, unless `confirm-delete` is off.
+
+## Several tasks
+
+Select tasks with the check boxes, with `Ctrl` or `Command` and a click, or a range with `Shift`.
+The bar at the bottom changes, links, merges or deletes them together. Selected bars are
+dragged together.
+
+## Clipboard
+
+`Ctrl + C`, `Ctrl + X` and `Ctrl + V`, or `Command` on macOS, copy tasks with their subtasks,
+dependencies and assignments. Other applications receive a table. Cells copied from a spreadsheet
+fill the task list from the focused cell on, as one step to undo.
+
+## Undo and redo
+
+Undo restores local edits, including dates recalculated for other tasks. The default history holds
+100 steps. Set `:history-limit="0"` to disable it. Reloading the plan clears history. Undo preserves
+remote changes to unrelated fields.
+
+## Menus and shortcuts
+
+Menus are lists of action ids, inline actions and `divider`. The props are `task-menu`,
+`column-menu`, `dependency-menu`, `timeline-menu`, `more-menu` and `selection-actions`, and the
+defaults are exported as `DEFAULT_TASK_MENU` and so on. An action with the id of a built-in one
+replaces it.
+
+<Demo data={GanttDemos.actions} />
+
+`resolve-menu` can change any menu right before it opens. `shortcuts` maps action ids to keys and is
+merged with the defaults. `:shortcuts="false"` turns all of them off. `fullscreen` and the other
+actions without a default can be given a shortcut as well.
+
+<DataTable
+  head={['Action', 'Default shortcut']}
+  data={[
+    ['undo', 'mod + Z'],
+    ['redo', 'mod + Shift + Z, mod + Y'],
+    ['open', 'mod + Enter'],
+    ['addBelow', 'Insert'],
+    ['duplicate', 'mod + D'],
+    ['delete', 'Delete'],
+    ['selectAll', 'mod + A'],
+    ['indent, outdent', 'Alt + Shift + ArrowRight, Alt + Shift + ArrowLeft'],
+    ['moveUp, moveDown', 'Alt + Shift + ArrowUp, Alt + Shift + ArrowDown'],
+  ]}
+/>

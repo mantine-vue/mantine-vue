@@ -1,0 +1,33 @@
+import { GanttDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.GanttExamples)
+
+## Construction
+
+Working hours of the site with public holidays, concrete that dries on weekends, a deadline, costs of
+crews and materials, a rule for the season and a filterable column with the trade.
+
+<Demo data={GanttDemos.construction} />
+
+## ERP: production planning
+
+Three orders share three machines with two shifts. Open "Conflicts" to level a machine, zoom in to
+see hours, and switch the role to an operator who may report progress, but not change dates.
+
+<Demo data={GanttDemos.erp} />
+
+## Software release
+
+Work items with their own types, story points that add up, a weekly meeting, and a comparison with
+the commitment of the team. A memory adapter simulates the backend.
+
+<Demo data={GanttDemos.software} />
+
+## Resource planning
+
+Bookings of people on several projects, grouped by person, with the utilization below. Jon works half
+the time from the middle of April.
+
+<Demo data={GanttDemos.planning} />
