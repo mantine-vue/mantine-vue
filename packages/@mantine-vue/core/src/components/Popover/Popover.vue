@@ -241,6 +241,30 @@ const isPositioned = computed(
     !floatingState.middlewareData.value.dropdownDisplay?.isDisplayNone,
 )
 
+/**
+ * A kept-mounted dropdown is `display: none` while its target is out of view, so its position
+ * has to be computed again when the target scrolls into view and the dropdown is displayed.
+ */
+const needsRemeasure = computed(() => {
+  const { dropdownDisplay, hide: hideData } = floatingState.middlewareData.value
+  return (
+    floatingState.isPositioned.value &&
+    !!dropdownDisplay?.isDisplayNone &&
+    !hideData?.referenceHidden
+  )
+})
+
+watch(
+  [needsRemeasure, floating],
+  () => {
+    const node = asElement(floating.value) as HTMLElement | null
+    if (needsRemeasure.value && node && node.style.display !== 'none') {
+      floatingState.update()
+    }
+  },
+  { flush: 'post' },
+)
+
 function resetLockedPlacement() {
   cancelAnimationFrame(lockPlacementFrame)
   lockPlacementFrame = 0
