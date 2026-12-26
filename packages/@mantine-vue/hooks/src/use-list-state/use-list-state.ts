@@ -7,10 +7,10 @@ export interface UseListStateHandlers<T> {
   insert: (index: number, ...items: T[]) => void
   pop: () => void
   shift: () => void
-  apply: (fn: (item: T, index?: number) => T) => void
+  apply: (fn: (item: T, index: number) => T) => void
   applyWhere: (
     condition: (item: T, index: number) => boolean,
-    fn: (item: T, index?: number) => T,
+    fn: (item: T, index: number) => T,
   ) => void
   remove: (...indices: number[]) => void
   reorder: (payload: { from: number; to: number }) => void
@@ -39,7 +39,7 @@ export function useListState<T>(initialValue: T[] | (() => T[]) = []): UseListSt
   const insert = (index: number, ...items: T[]) =>
     setState((current) => [...current.slice(0, index), ...items, ...current.slice(index)])
 
-  const apply = (fn: (item: T, index?: number) => T) =>
+  const apply = (fn: (item: T, index: number) => T) =>
     setState((current) => current.map((item, index) => fn(item, index)))
 
   const remove = (...indices: number[]) =>
@@ -98,7 +98,7 @@ export function useListState<T>(initialValue: T[] | (() => T[]) = []): UseListSt
 
   const applyWhere = (
     condition: (item: T, index: number) => boolean,
-    fn: (item: T, index?: number) => T,
+    fn: (item: T, index: number) => T,
   ) =>
     setState((current) =>
       current.map((item, index) => (condition(item, index) ? fn(item, index) : item)),
