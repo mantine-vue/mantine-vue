@@ -4,6 +4,7 @@ export interface PaginationContextValue {
   total: number
   range: Array<number | 'dots'>
   active: number
+  startValue: number
   disabled?: boolean
   getItemProps?: (page: number) => Record<string, any>
   getStyles: (

@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
-import { getByText, render, tests } from '@mantine-vue-tests/core'
-import { Pagination, PaginationControl, PaginationRoot } from './index'
+import { h, nextTick, ref } from 'vue'
+import { getByText, render, tests, userEvent } from '@mantine-vue-tests/core'
+import {
+  Pagination,
+  PaginationControl,
+  PaginationItems,
+  PaginationLabel,
+  PaginationNext,
+  PaginationRoot,
+} from './index'
 
 const defaultProps = {
   total: 10,
@@ -121,5 +128,91 @@ describe('@mantine-vue/core/Pagination', () => {
 
     expect(wrapper.find('button').text()).toBe('Custom')
     expect(wrapper.find('button').attributes('data-active')).toBe('true')
+  })
+
+  it.each([undefined, 5])(
+    'disables first and previous controls on the first page (startValue: %s)',
+    async (startValue) => {
+      const { container } = render(() =>
+        h(Pagination, { total: 15, startValue, defaultValue: startValue ?? 1, withEdges: true }),
+      )
+      const control = (label: string) =>
+        container.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!
+
+      expect(control('First page').disabled).toBe(true)
+      expect(control('Previous page').disabled).toBe(true)
+      expect(control('Next page').disabled).toBe(false)
+      expect(control('Last page').disabled).toBe(false)
+
+      await userEvent.click(control('Next page'))
+      expect(control('First page').disabled).toBe(false)
+      await userEvent.click(control('First page'))
+      expect(control('Previous page').disabled).toBe(true)
+      expect(container.querySelector('[data-active]')!.textContent).toBe(`${startValue ?? 1}`)
+    },
+  )
+
+  describe('Vue-specific behavior', () => {
+    it('updates controls, items and label when root props change after mount', async () => {
+      const disabled = ref(false)
+      const total = ref(3)
+      const itemLabel = ref('page')
+      const { container } = render(() =>
+        h(
+          PaginationRoot,
+          {
+            total: total.value,
+            disabled: disabled.value,
+            defaultValue: 3,
+            getItemProps: (page: number) => ({ 'aria-label': `${itemLabel.value} ${page}` }),
+          },
+          () => [h(PaginationItems), h(PaginationNext), h(PaginationLabel)],
+        ),
+      )
+      const buttons = () => Array.from(container.querySelectorAll('button'))
+      const next = () => buttons().at(-1)!
+      const items = () => buttons().slice(0, -1)
+
+      expect(next().disabled).toBe(true)
+      expect(items()).toHaveLength(3)
+      expect(container.textContent).toContain('Page 3 of 3')
+
+      total.value = 5
+      itemLabel.value = 'item'
+      await nextTick()
+      expect(next().disabled).toBe(false)
+      expect(items()).toHaveLength(5)
+      expect(items()[0].getAttribute('aria-label')).toBe('item 1')
+      expect(container.textContent).toContain('Page 3 of 5')
+
+      disabled.value = true
+      await nextTick()
+      expect(next().disabled).toBe(true)
+      expect(items().every((item) => item.disabled)).toBe(true)
+    })
+
+    it('updates the range when siblings and boundaries change after mount', async () => {
+      const siblings = ref(1)
+      const boundaries = ref(1)
+      const { container } = render(() =>
+        h(Pagination, {
+          total: 20,
+          modelValue: 10,
+          withControls: false,
+          siblings: siblings.value,
+          boundaries: boundaries.value,
+        }),
+      )
+      const pages = () =>
+        Array.from(container.querySelectorAll('button')).map((node) => node.textContent)
+
+      expect(pages()).toEqual(['1', '9', '10', '11', '20'])
+      siblings.value = 2
+      await nextTick()
+      expect(pages()).toEqual(['1', '8', '9', '10', '11', '12', '20'])
+      boundaries.value = 2
+      await nextTick()
+      expect(pages()).toEqual(['1', '2', '8', '9', '10', '11', '12', '19', '20'])
+    })
   })
 })

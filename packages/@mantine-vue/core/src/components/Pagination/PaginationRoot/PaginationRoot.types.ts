@@ -36,6 +36,13 @@ export interface PaginationRootOwnProps extends StylesApiProps<PaginationRootPro
   defaultValue?: number
 
   /**
+   * Number of the first page, `total` is the number of the last page.
+   *
+   * @default 1
+   */
+  startValue?: number
+
+  /**
    * Number of page controls shown on each side of the active page.
    *
    * @default 1

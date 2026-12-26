@@ -66,8 +66,9 @@ const pagination = usePagination({
   total: () => props.total,
   page: () => props.modelValue,
   initialPage: props.defaultValue,
-  siblings: props.siblings,
-  boundaries: props.boundaries,
+  startValue: () => props.startValue,
+  siblings: () => props.siblings,
+  boundaries: () => props.boundaries,
   onChange: (page) => {
     emit('update:modelValue', page)
     emit('change', page)
@@ -88,15 +89,24 @@ const getStyles = useStyles({
 
 /** Getters keep the provided object reactive without changing the shape consumers read. */
 providePaginationContext({
-  total: props.total,
-  disabled: props.disabled,
-  getItemProps: props.getItemProps,
+  get total() {
+    return props.total
+  },
+  get disabled() {
+    return props.disabled
+  },
+  get getItemProps() {
+    return props.getItemProps
+  },
   getStyles,
   get range() {
     return pagination.range.value
   },
   get active() {
     return pagination.active.value
+  },
+  get startValue() {
+    return Math.max(Math.trunc(props.startValue ?? 1), 1)
   },
   onChange: pagination.setPage,
   onNext: pagination.next,

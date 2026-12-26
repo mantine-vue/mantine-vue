@@ -58,6 +58,7 @@ const rootProps = computed(() => ({
   total: props.total,
   modelValue: props.modelValue,
   defaultValue: props.defaultValue,
+  startValue: props.startValue,
   'onUpdate:modelValue': (page: number) => {
     emit('update:modelValue', page)
     emit('change', page)

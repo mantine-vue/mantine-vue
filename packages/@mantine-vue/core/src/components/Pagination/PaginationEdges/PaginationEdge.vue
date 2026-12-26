@@ -29,13 +29,13 @@ const EDGES: Record<
   previous: {
     icon: PaginationPreviousIcon,
     label: 'Previous page',
-    isAtEdge: (ctx) => ctx.active <= 1,
+    isAtEdge: (ctx) => ctx.active <= ctx.startValue,
     action: (ctx) => ctx.onPrevious,
   },
   first: {
     icon: PaginationFirstIcon,
     label: 'First page',
-    isAtEdge: (ctx) => ctx.active <= 1,
+    isAtEdge: (ctx) => ctx.active <= ctx.startValue,
     action: (ctx) => ctx.onFirst,
   },
   last: {
