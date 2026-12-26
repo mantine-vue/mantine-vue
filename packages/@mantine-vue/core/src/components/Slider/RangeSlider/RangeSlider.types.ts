@@ -43,7 +43,12 @@ export interface RangeSliderOwnProps
   /** Uncontrolled initial range. */
   defaultValue?: RangeSliderValue
 
-  /** Range the track spans, when it differs from `[min, max]`. */
+  /**
+   * Range displayed on the track, independent of `min` and `max`. Use it to display a wider
+   * track while the selection is still restricted to `min` and `max`.
+   *
+   * @default [min, max]
+   */
   domain?: RangeSliderValue
 
   /**

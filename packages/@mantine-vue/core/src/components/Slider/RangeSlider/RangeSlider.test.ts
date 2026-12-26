@@ -11,6 +11,7 @@ import {
   flush,
 } from '@mantine-vue-tests/core'
 import { render as renderInProvider } from '@mantine-vue-tests/core'
+import { DirectionProvider } from '../../../core'
 import { RangeSlider } from './RangeSlider'
 
 const defaultProps = {
@@ -439,5 +440,139 @@ describe('@mantine-vue/core/RangeSlider', () => {
       await flush()
       expect(thumbs[1].getAttribute('aria-valuenow')).toBe('70')
     })
+  })
+
+  it.each([
+    { thumb: 0, key: 'PageUp', from: 70, to: 90, max: 100, expected: [90, 100] },
+    { thumb: 1, key: 'PageDown', from: 10, to: 30, max: 100, expected: [0, 10] },
+    { thumb: 0, key: 'ArrowRight', from: 0, to: 5, max: 5, expected: [0, 5] },
+    { thumb: 1, key: 'ArrowLeft', from: 0, to: 5, max: 5, expected: [0, 5] },
+  ])(
+    'keeps both thumbs within bounds when pushing with $key',
+    async ({ thumb, key, from, to, max, expected }) => {
+      const onChangeEnd = vi.fn()
+      render(() =>
+        h(RangeSlider, { defaultValue: [from, to], max, largeStep: 25, onChangeEnd } as any),
+      )
+      focusThumb(thumb as 0 | 1)
+      await press(key)
+      expect(onChangeEnd).toHaveBeenLastCalledWith(expected)
+    },
+  )
+
+  it.each([
+    { precision: undefined, expected: 99.6 },
+    { precision: 0, expected: 99 },
+  ])(
+    'maintains a fractional minRange at the end with precision=$precision',
+    async ({ precision, expected }) => {
+      const onChange = vi.fn()
+      render(() => h(RangeSlider, { defaultValue: [99, 100], minRange: 0.4, precision, onChange }))
+      focusThumb(0)
+      await press('ArrowRight')
+      expect(onChange).toHaveBeenLastCalledWith([expected, 100])
+    },
+  )
+
+  it.each([
+    [0.04, 0.1, 0.14],
+    [1e-7, 1e-5, 0.0000101],
+  ])(
+    'preserves precision when moving both thumbs to domain boundaries starting at %s',
+    async (min, step, first) => {
+      const onChange = vi.fn()
+      render(() =>
+        h(RangeSlider, {
+          domain: [min, 1.05],
+          step,
+          minRange: 0,
+          defaultValue: [first, 1.05 - step],
+          onChange,
+        }),
+      )
+      focusThumb(0)
+      await press('ArrowLeft')
+      focusThumb(1)
+      await press('ArrowRight')
+      expect(onChange).toHaveBeenLastCalledWith([min, 1.05])
+    },
+  )
+
+  it('allows a step exactly to maxRange with a fractional upper bound', async () => {
+    const onChange = vi.fn()
+    render(() =>
+      h(RangeSlider, {
+        max: 4 / 3,
+        defaultValue: [0, 1.1],
+        step: 0.1,
+        minRange: 0,
+        maxRange: 1.2,
+        pushOnOverlap: false,
+        onChange,
+      }),
+    )
+    focusThumb(1)
+    await press('ArrowRight')
+    expect(onChange).toHaveBeenLastCalledWith([0, 1.2])
+  })
+
+  it.each<['horizontal' | 'vertical', 'ltr' | 'rtl', Record<string, any>, number, number[]]>([
+    ['horizontal', 'ltr', { defaultValue: [20, 40], min: 10, max: 90 }, 28, [28, 40]],
+    ['vertical', 'rtl', { defaultValue: [20, 40], min: 10, max: 90 }, 72, [28, 40]],
+    ['horizontal', 'rtl', { defaultValue: [20, 60], min: 10, max: 70 }, 45, [20, 55]],
+    ['horizontal', 'rtl', { defaultValue: [0, 0], minRange: 0, pushOnOverlap: false }, 60, [0, 40]],
+  ])(
+    'moves the nearest thumb on a %s track in %s with %j',
+    async (orientation, dir, props, position, expected) => {
+      const onChange = vi.fn()
+      const { container } = render(() =>
+        h(DirectionProvider, { initialDirection: dir, detectDirection: false }, () =>
+          h(RangeSlider, { ...props, domain: [0, 100], orientation, onChange }),
+        ),
+      )
+      const track = container.querySelector('.mantine-RangeSlider-trackContainer')!
+      vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 100))
+
+      await fireEvent.mouseDown(track, { clientX: position, clientY: position })
+      await waitFor(() => expect(onChange).toHaveBeenCalled())
+      document.dispatchEvent(new MouseEvent('mouseup'))
+      expect(onChange).toHaveBeenLastCalledWith(expected)
+    },
+  )
+
+  it('selects the upper thumb before snapping an RTL drag to the step', async () => {
+    const onChange = vi.fn()
+    const { container } = render(() =>
+      h(DirectionProvider, { initialDirection: 'rtl', detectDirection: false }, () =>
+        h(RangeSlider, {
+          defaultValue: [0, 0],
+          minRange: 0,
+          pushOnOverlap: false,
+          step: 10,
+          onChange,
+        }),
+      ),
+    )
+    const track = container.querySelector('.mantine-RangeSlider-trackContainer')!
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 0, 500, 10))
+
+    await fireEvent.mouseDown(track, { clientX: 490, clientY: 5 })
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 310, clientY: 5 }))
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith([0, 40]))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+  })
+
+  it('mirrors horizontal arrow keys in RTL', async () => {
+    const onChange = vi.fn()
+    render(() =>
+      h(DirectionProvider, { initialDirection: 'rtl', detectDirection: false }, () =>
+        h(RangeSlider, { defaultValue: [20, 60], onChange }),
+      ),
+    )
+    focusThumb(0)
+    await press('ArrowLeft')
+    expect(onChange).toHaveBeenLastCalledWith([21, 60])
+    await press('ArrowRight')
+    expect(onChange).toHaveBeenLastCalledWith([20, 60])
   })
 })

@@ -109,12 +109,21 @@ watch(current, (value) => {
 })
 
 const largeStepValue = computed(() => props.largeStep ?? props.step * 10)
-const precision = computed(
-  () => props.precision ?? Math.max(getPrecision(props.step), getPrecision(largeStepValue.value)),
-)
 const domain = computed(() => props.domain ?? ([props.min, props.max] as [number, number]))
 const minValue = computed(() => Math.max(props.min, domain.value[0]))
 const maxValue = computed(() => Math.min(props.max, domain.value[1]))
+const precision = computed(
+  () =>
+    props.precision ??
+    getPrecision(
+      props.step,
+      props.largeStep ?? 0,
+      minValue.value,
+      maxValue.value,
+      domain.value[0],
+      domain.value[1],
+    ),
+)
 
 const getStyles = useStyles({
   name: 'Slider',

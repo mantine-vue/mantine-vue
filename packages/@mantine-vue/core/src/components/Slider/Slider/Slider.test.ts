@@ -447,4 +447,30 @@ describe('@mantine-vue/core/Slider', () => {
       expect(slider.getAttribute('aria-valuenow')).toBe('50')
     })
   })
+
+  it.each([
+    [0, 1.05, 0.1, 1, 'ArrowRight', 1.05],
+    [0.04, 1, 0.1, 0.14, 'ArrowLeft', 0.04],
+    [0.25, 10.25, 0.5, 0.25, 'ArrowRight', 0.75],
+    [1.5, 5.5, 1, 1.5, 'ArrowRight', 2.5],
+    [1e-7, 1, 1e-5, 0.0000101, 'ArrowLeft', 1e-7],
+  ] as const)(
+    'preserves precision for bounds %s to %s and step %s',
+    async (min, max, step, value, key, expected) => {
+      const spy = vi.fn()
+      render(() => h(Slider, { min, max, step, defaultValue: value, onChange: spy }))
+      await press(key)
+      expect(spy).toHaveBeenLastCalledWith(expected)
+    },
+  )
+
+  it('keeps pointer steps inside a fractional domain', async () => {
+    const onChange = vi.fn()
+    const { container } = render(() => h(Slider, { domain: [0.04, 1], step: 0.1, onChange }))
+    const track = container.querySelector('.mantine-Slider-trackContainer')!
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, 10))
+    await fireEvent.mouseDown(track, { clientX: 100, clientY: 5 })
+    await vi.waitFor(() => expect(onChange).toHaveBeenLastCalledWith(1))
+    document.dispatchEvent(new MouseEvent('mouseup'))
+  })
 })
