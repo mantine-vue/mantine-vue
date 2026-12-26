@@ -154,6 +154,25 @@ describe('@mantine-vue/core/TagsInput', () => {
     expect(getByText('Vue')).toBeTruthy()
   })
 
+  it('removes an option from the dropdown after selecting it when its value differs from its label', async () => {
+    const data = [
+      { value: '1', label: 'Apple' },
+      { group: 'Other', items: [{ value: '2', label: 'Banana' }, 'Cherry'] },
+    ]
+    const onChange = vi.fn()
+    render(() => h(TagsInput, { 'aria-label': 'test-label', data, dropdownOpened: true, onChange }))
+    const options = () =>
+      Array.from(document.querySelectorAll('[role="option"]')).map((node) => node.textContent)
+
+    await userEvent.click(getByRole('option', { name: 'Apple' }))
+    expect(onChange).toHaveBeenLastCalledWith(['1'])
+    expect(options()).toEqual(['Banana', 'Cherry'])
+
+    await userEvent.click(getByRole('option', { name: 'Banana' }))
+    expect(onChange).toHaveBeenLastCalledWith(['1', '2'])
+    expect(options()).toEqual(['Cherry'])
+  })
+
   it('removes last tag with Backspace', async () => {
     render(() => h(TagsInput, { defaultValue: ['React', 'Angular', 'Vue'] }))
 
