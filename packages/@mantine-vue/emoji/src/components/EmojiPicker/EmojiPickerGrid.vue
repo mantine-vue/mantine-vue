@@ -103,6 +103,7 @@ const viewportProps = computed(() => ({
         tabindex: 0,
         'aria-label': ctx.labels.emojis,
         'aria-colcount': props.columns,
+        'aria-rowcount': props.items.length,
         'aria-activedescendant': activeDescendant.value,
         onKeydown: (event: KeyboardEvent) => emit('keydown', event),
         onMousemove: handleMousemove,
@@ -147,6 +148,7 @@ defineExpose({
         <div
           v-if="props.items[virtualItem.index]?.type === 'header'"
           role="row"
+          :aria-rowindex="virtualItem.index + 1"
           v-bind="
             ctx.getStyles('categoryLabel', {
               style: positionStyle(virtualItem.size, virtualItem.start),
@@ -161,6 +163,7 @@ defineExpose({
         <div
           v-else-if="props.items[virtualItem.index]"
           role="row"
+          :aria-rowindex="virtualItem.index + 1"
           v-bind="
             ctx.getStyles('grid', { style: positionStyle(virtualItem.size, virtualItem.start) })
           "
