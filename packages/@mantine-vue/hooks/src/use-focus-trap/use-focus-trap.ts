@@ -17,8 +17,12 @@ interface FocusTrapEntry {
 
 const mountedTraps = new Set<FocusTrapEntry>()
 
+function getActiveElement(node: HTMLElement) {
+  return (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement
+}
+
 function hasNestedActiveTrap(entry: FocusTrapEntry, node: HTMLElement) {
-  const activeElement = (node.getRootNode() as unknown as DocumentOrShadowRoot).activeElement
+  const activeElement = getActiveElement(node)
 
   if (!activeElement) {
     return false
@@ -47,7 +51,10 @@ function getElement(node: any): HTMLElement | null {
 }
 
 function focusNode(node: HTMLElement) {
-  let focusElement: HTMLElement | null = node.querySelector('[data-autofocus]')
+  let focusElement: HTMLElement | null =
+    node.hasAttribute('data-autofocus') && focusable(node)
+      ? node
+      : node.querySelector('[data-autofocus]')
 
   if (!focusElement) {
     const children = Array.from<HTMLElement>(node.querySelectorAll(FOCUS_SELECTOR))
@@ -66,23 +73,33 @@ export function useFocusTrap(active: MaybeRefOrGetter<boolean> = true) {
   const isActive = () => toValue(active)
   const entry: FocusTrapEntry = { target: refTarget, isActive }
 
-  const timeouts = new Set<ReturnType<typeof setTimeout>>()
+  let focusTimeout: ReturnType<typeof setTimeout> | undefined
 
-  /** Focus is applied a tick later, and only if the node is still the connected trap target. */
+  const cancelPendingFocus = () => {
+    clearTimeout(focusTimeout)
+    focusTimeout = undefined
+  }
+
+  /**
+   * Focus is applied a tick later, and only if the node is still the connected trap target
+   * and focus was not moved inside of it in the meantime.
+   */
   const scheduleFocus = (node: HTMLElement) => {
-    const timeout = setTimeout(() => {
-      timeouts.delete(timeout)
-      if (refTarget.value === node && node.isConnected) {
+    cancelPendingFocus()
+    // Function refs are called before the node is inserted, a detached root has no active element
+    const focusAtActivation = node.isConnected ? getActiveElement(node) : document.activeElement
+
+    focusTimeout = setTimeout(() => {
+      focusTimeout = undefined
+      if (refTarget.value !== node || !node.isConnected) {
+        return
+      }
+
+      const activeElement = getActiveElement(node)
+      if (activeElement === focusAtActivation || !node.contains(activeElement)) {
         focusNode(node)
       }
     })
-
-    timeouts.add(timeout)
-  }
-
-  const cancelPendingFocus = () => {
-    timeouts.forEach((timeout) => clearTimeout(timeout))
-    timeouts.clear()
   }
 
   const setRef = (node: any) => {
@@ -122,7 +139,7 @@ export function useFocusTrap(active: MaybeRefOrGetter<boolean> = true) {
     mountedTraps.add(entry)
     document.addEventListener('keydown', handleKeyDown)
 
-    if (isActive() && refTarget.value) {
+    if (isActive() && refTarget.value && focusTimeout === undefined) {
       scheduleFocus(refTarget.value)
     }
   })
