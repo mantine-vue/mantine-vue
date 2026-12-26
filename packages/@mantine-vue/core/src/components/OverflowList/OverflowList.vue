@@ -33,7 +33,16 @@ function getEl(value: any): HTMLElement | null {
   return (value.$el ?? value) as HTMLElement | null
 }
 
-export { defaultProps, varsResolver, getDataSignature, getEl }
+function getContainerSize(element: HTMLElement) {
+  const { width, height } = element.getBoundingClientRect()
+  const style = getComputedStyle(element)
+  const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+  const bordersAndScrollbar = element.offsetWidth - element.clientWidth
+
+  return { width: width - bordersAndScrollbar - padding, height, gap: style.columnGap }
+}
+
+export { defaultProps, varsResolver, getDataSignature, getEl, getContainerSize }
 </script>
 
 <script setup lang="ts">
@@ -42,7 +51,9 @@ import {
   cloneVNode,
   computed,
   nextTick,
+  onBeforeUnmount,
   onMounted,
+  onUpdated,
   ref,
   useAttrs,
   useSlots,
@@ -50,10 +61,9 @@ import {
   type VNode,
   type VNodeChild,
 } from 'vue'
-import { assignRef } from '@mantine-vue/hooks'
+import { assignRef, useWindowEvent } from '@mantine-vue/hooks'
 import { Box, useProps, useStyles } from '../../core'
 import { getRowPositionsData } from './get-row-position-data'
-import { useDimensions } from './use-dimensions'
 import type { OverflowListOwnProps, OverflowListSlots } from './OverflowList.types'
 import classes from './OverflowList.module.css'
 
@@ -84,9 +94,7 @@ const subtractCount = ref(0)
  * Measuring needs every item rendered, so the list goes through two extra render passes
  * before settling back on `normal`.
  */
-const phase = ref<'normal' | 'measuring' | 'measuring-overflow-indicator'>('normal')
-
-const dimensions = useDimensions(rootRef)
+const phase = ref<'normal' | 'measuring' | 'measuring-overflow-indicator'>('measuring')
 
 const maxRows = computed(() => props.maxRows ?? defaultProps.maxRows)
 const maxVisibleItems = computed(() => props.maxVisibleItems ?? defaultProps.maxVisibleItems)
@@ -223,12 +231,73 @@ function updateOverflowIndicator() {
 // Cancellation token: each new measure() call increments this; stale async runs bail out
 // when they detect a newer token, preventing races from rapid resizes or data changes.
 let measureToken = 0
+let observer: ResizeObserver | undefined
+let observeFrame = 0
+let settledGap: string | null = null
 
-async function measure() {
+function stopObserving() {
+  cancelAnimationFrame(observeFrame)
+  observer?.disconnect()
+  observer = undefined
+}
+
+/**
+ * Measures the list again when the container or one of the settled items is resized. All
+ * passes run in microtasks, so a resize is fully handled before the browser paints.
+ */
+function startObserving(resizing: boolean) {
+  const root = getEl(rootRef.value)
+
+  if (!root || typeof ResizeObserver === 'undefined') {
+    return
+  }
+
+  const settled = getContainerSize(root)
+  const itemWidths = new Map(
+    Array.from(root.children, (item) => [item, item.getBoundingClientRect().width] as const),
+  )
+  const currentObserver = new ResizeObserver((entries) => {
+    const current = getContainerSize(root)
+    const itemsChanged = entries.some(
+      ({ target }) =>
+        target !== root && target.getBoundingClientRect().width !== itemWidths.get(target),
+    )
+
+    if (
+      itemsChanged ||
+      current.width !== settled.width ||
+      current.height !== settled.height ||
+      current.gap !== settled.gap
+    ) {
+      measure({ resizing: true })
+    }
+  })
+  observer = currentObserver
+
+  const observe = () => {
+    currentObserver.observe(root)
+    itemWidths.forEach((_, item) => currentObserver.observe(item, { box: 'border-box' }))
+  }
+
+  // Observing elements while a resize notification is being delivered makes browsers report
+  // "ResizeObserver loop completed with undelivered notifications".
+  if (resizing) {
+    observeFrame = requestAnimationFrame(observe)
+  } else {
+    observe()
+  }
+}
+
+async function measure({ reset = false, resizing = false } = {}) {
   const token = ++measureToken
+  stopObserving()
   phase.value = 'measuring'
-  visibleCount.value = props.data.length
   subtractCount.value = 0
+
+  if (reset) {
+    visibleCount.value = props.data.length
+  }
+
   await nextTick()
 
   if (token !== measureToken) {
@@ -251,22 +320,52 @@ async function measure() {
     }
   }
 
+  const root = getEl(rootRef.value)
+  settledGap = root ? getContainerSize(root).gap : null
   phase.value = 'normal'
+  await nextTick()
+
+  if (token === measureToken) {
+    startObserving(resizing)
+  }
 }
 
-// Re-measure when data content/order, maxRows, or collapseFrom changes.
+/** A gap change does not resize the container, so observers do not report it. */
+function checkGap() {
+  const root = getEl(rootRef.value)
+
+  if (
+    phase.value === 'normal' &&
+    root &&
+    settledGap !== null &&
+    getComputedStyle(root).columnGap !== settledGap
+  ) {
+    measure()
+  }
+}
+
+// Re-measure when data content/order, maxRows, maxVisibleItems, or collapseFrom changes.
 watch(
-  () => [getDataSignature(props.data, props.getItemKey), props.maxRows, props.collapseFrom],
-  measure,
+  [
+    () => getDataSignature(props.data, props.getItemKey),
+    () => props.maxRows,
+    () => props.maxVisibleItems,
+    () => props.collapseFrom,
+  ],
+  () => measure({ reset: true }),
   { flush: 'post' },
 )
 
-watch(dimensions, () => measure(), { flush: 'post' })
+onUpdated(checkGap)
+useWindowEvent('resize', checkGap)
 
-// Trigger the first measurement on mount. The data watch only fires on changes (not on
-// initial render), and in test/SSR environments the ResizeObserver may never fire at all,
-// so onMounted is the reliable initial trigger.
-onMounted(() => measure())
+// The data watch only fires on changes, so the first measurement is triggered on mount.
+onMounted(() => measure({ reset: true }))
+
+onBeforeUnmount(() => {
+  measureToken += 1
+  stopObserving()
+})
 
 const rootStyles = computed(() =>
   getStyles('root', { className: attrs.class, style: attrs.style as any }),
@@ -285,8 +384,7 @@ const renderChildren = (): VNodeChild => {
     ? props.data.slice(0, props.data.length - finalVisibleCount.value)
     : props.data.slice(finalVisibleCount.value)
 
-  // During the first pass everything is rendered, so the indicator must stay hidden.
-  const showOverflow = overflowItems.length > 0 && phase.value !== 'measuring'
+  const showOverflow = props.data.length > finalVisibleCount.value
   const overflowNode = showOverflow
     ? (slots.overflow?.({ items: overflowItems }) ?? props.renderOverflow?.(overflowItems))
     : null
@@ -326,7 +424,12 @@ defineExpose({ root: rootElement, rootElement })
 </script>
 
 <template>
-  <Box :rootRef="setRootRef" ref="rootRef" v-bind="{ ...attrs, ...rootStyles }">
+  <Box
+    :rootRef="setRootRef"
+    ref="rootRef"
+    :data-single-row="(props.maxRows === 1 && phase === 'normal') || undefined"
+    v-bind="{ ...attrs, ...rootStyles }"
+  >
     <component :is="renderChildren" />
   </Box>
 </template>
