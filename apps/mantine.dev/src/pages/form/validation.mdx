@@ -25,7 +25,7 @@ const form = useForm({
 })
 ```
 
-Rules receive `value`, `values` and `path` arguments.
+Rules receive `value`, `values`, `path` and `signal` arguments. `signal` is used in [async validation](#async-validation).
 
 ```ts
 const form = useForm({
@@ -67,6 +67,20 @@ useForm({
 })
 ```
 
+To validate fields of list items, use `FORM_INDEX` in place of the item index:
+
+```ts
+import { FORM_INDEX, useForm } from '@mantine-vue/form'
+
+useForm({
+  initialValues: { jobs: [{ title: '' }] },
+  validateInputOnChange: [`jobs.${FORM_INDEX}.title`],
+  validate: {
+    jobs: { title: (value) => (value ? null : 'Title is required') },
+  },
+})
+```
+
 ## Validate on blur
 
 Use `validateInputOnBlur` to validate all fields or only selected fields when inputs lose focus.
@@ -89,3 +103,47 @@ form.validateField('email')
 form.isValid()
 form.isValid('email')
 ```
+
+`form.isValid` runs validation without changing `form.errors`.
+
+## Async validation
+
+Validation rules can be async – return a `Promise` that resolves to an error message or `null`.
+When all rules are synchronous, `form.validate()`, `form.validateField()` and `form.isValid()` return
+their results directly (not wrapped in a `Promise`). When any rule is async, these methods return promises instead.
+TypeScript infers the correct return type based on your validation rules.
+
+The `form.validating` ref is `true` while any async validation is in progress, and `form.isValidating(path)` can be
+used to check individual fields. The `validating` state is never set for forms with only synchronous rules.
+
+Each rule receives an `AbortSignal` as the fourth argument. The signal is aborted when a newer validation
+supersedes the current one, which you can use to cancel in-flight HTTP requests and avoid race conditions.
+
+`form.onSubmit` waits for async validation. The form is not submitted if its values were changed or the form was reset
+before validation finished.
+
+<Demo data={FormDemos.asyncValidation} />
+
+If an async rule rejects, the message of the error is used as the field error. Use `resolveValidationError` to change it:
+
+```ts
+const form = useForm({
+  initialValues: { username: '' },
+  validate: {
+    username: async (value, _values, _path, signal) => {
+      const response = await fetch(`/api/usernames/${encodeURIComponent(value)}`, { signal })
+      return response.ok ? null : 'Username is already taken'
+    },
+  },
+  resolveValidationError: () => 'Could not check the username, try again',
+})
+```
+
+## Async validation with debounce
+
+When using async validation with `validateInputOnChange`, you can set `validateDebounce` to avoid
+firing an API call on every keystroke. The debounce applies only to field-level validation triggered
+by `validateInputOnChange` and `validateInputOnBlur` – it does not affect explicit `form.validate()` calls
+or `form.onSubmit()`.
+
+<Demo data={FormDemos.asyncValidationDebounce} />

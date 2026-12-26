@@ -1,4 +1,4 @@
-import { FormDemos } from '@/demos'
+import { FieldDemos, FormDemos } from '@/demos'
 import { Layout } from '@/layout'
 import { MDX_DATA } from '@/mdx'
 
@@ -6,11 +6,181 @@ export default Layout(MDX_DATA.useField)
 
 ## Usage
 
-`useField` creates a field-level API from a form instance and a path.
+The `useField` composable is a simpler alternative to [useForm](/form/use-form). It can be used to
+manage the state of a single input without the need to create a form:
+
+<Demo data={FieldDemos.usage} />
+
+It can also [bind a field to an existing form](#field-of-a-form).
+
+## API
+
+`useField` accepts the following options object as a single argument:
+
+```ts
+interface UseFieldOptions<T> {
+  /** Field mode, controlled by default */
+  mode?: 'controlled' | 'uncontrolled'
+
+  /** Initial field value */
+  initialValue: T
+
+  /** Initial touched value */
+  initialTouched?: boolean
+
+  /** Initial field error message */
+  initialError?: any
+
+  /** Called with updated value when the field value changes */
+  onValueChange?: (value: T) => void
+
+  /** Determines whether the field should be validated when value changes, false by default */
+  validateOnChange?: boolean
+
+  /** Determines whether the field should be validated when it loses focus, false by default */
+  validateOnBlur?: boolean
+
+  /** Determines whether the field should clear error message when value changes, true by default */
+  clearErrorOnChange?: boolean
+
+  /** A function to validate field value, can be sync or async */
+  validate?: (value: T) => any
+
+  /** Field type, input by default */
+  type?: 'input' | 'checkbox' | 'radio'
+
+  /** Converts a rejected validation to the error message */
+  resolveValidationError?: (error: unknown) => any
+}
+```
+
+And returns the following object:
+
+```ts
+interface UseFieldReturnType<T> {
+  /** Current field value, can be used with `v-model` */
+  value: WritableComputedRef<T>
+
+  /** Returns props to pass to the input element */
+  getInputProps: (options?: GetInputPropsOptions) => Record<string, any>
+
+  /** Returns current input value */
+  getValue: () => T
+
+  /** Sets input value to the given value */
+  setValue: (value: T) => void
+
+  /** Resets field value to initial state, sets touched state to false, sets error to null */
+  reset: () => void
+
+  /** Validates current input value when called */
+  validate: () => Promise<any>
+
+  /** Set to true when async validate function is called, stays true until the returned promise resolves */
+  isValidating: Ref<boolean>
+
+  /** Current error message */
+  error: Ref<any>
+
+  /** Sets error message */
+  setError: (error: any) => void
+
+  /** Returns true if the input has been focused at least once */
+  isTouched: () => boolean
+
+  /** Returns true if input value is different from the initial value */
+  isDirty: () => boolean
+
+  /** Resets touched state to false */
+  resetTouched: () => void
+
+  /** Key that should be added to the input when mode is uncontrolled */
+  key: Ref<number>
+}
+```
+
+Options are read at the time of use. Define an option as a getter to keep it reactive:
+
+```ts
+const props = defineProps<{ validateOnChange: boolean }>()
+
+const field = useField({
+  initialValue: '',
+  get validateOnChange() {
+    return props.validateOnChange
+  },
+})
+```
+
+## Validate on blur
+
+To validate the field on blur, set the `validateOnBlur` option to `true`:
+
+<Demo data={FieldDemos.validateOnBlur} />
+
+## Validate on change
+
+To validate the field on change, set the `validateOnChange` option to `true`:
+
+<Demo data={FieldDemos.validateOnChange} />
+
+## Async validation
+
+The `validate` option accepts both async and sync functions. In both cases, the function
+must return an error message that will be displayed to the user or `null` if the value
+is valid. To keep track of async validation state, use the `isValidating` ref:
+
+<Demo data={FieldDemos.asyncValidation} />
+
+Async validation can be used with the `validateOnBlur` option, but it's not recommended with
+`validateOnChange` because it will trigger validation on every key press. Results of outdated
+validations are ignored:
+
+<Demo data={FieldDemos.asyncValidationOnBlur} />
+
+## Touched and dirty
+
+To get information about whether the field has been focused at least once, use the `isTouched` method.
+To check if the value has been changed from the initial value, use the `isDirty` method:
+
+<Demo data={FieldDemos.status} />
+
+## Clear error on change
+
+By default, the error message is cleared when the value changes. To disable this behavior,
+set the `clearErrorOnChange` option to `false`:
+
+<Demo data={FieldDemos.clearErrorOnChange} />
+
+## Uncontrolled mode
+
+The uncontrolled mode of `useField` works similarly to the `uncontrolled` mode of [useForm](/form/use-form):
+the input value is managed by the input itself. Set `key` on the input to update it when the value
+is changed with `setValue` or `reset`:
+
+<Demo data={FieldDemos.uncontrolled} />
+
+## v-model
+
+You can use `field.value` with native inputs or custom components that support `v-model`:
+
+```vue
+<script setup lang="ts">
+import { useField } from '@mantine-vue/form'
+
+const { value: name } = useField({ initialValue: '' })
+</script>
+
+<template>
+  <input v-model="name" />
+</template>
+```
+
+## Field of a form
+
+Pass `form` and `path` to create a field-level API from a [form](/form/use-form) instance:
 
 <Demo data={FormDemos.useField} />
-
-## Return value
 
 ```ts
 const field = useField({ form, path: 'name' })
@@ -19,27 +189,8 @@ field.value
 field.error
 field.touched
 field.dirty
+field.validating
 field.getInputProps()
 ```
 
-`value`, `error`, `touched` and `dirty` are computed refs.
-
-## v-model
-
-You can use `field.value` with native inputs or custom components that support `v-model`.
-
-```vue
-<script setup lang="ts">
-import { useField, useForm } from '@mantine-vue/form'
-
-const form = useForm({
-  initialValues: { name: '' },
-})
-
-const { value: name } = useField({ form, path: 'name' })
-</script>
-
-<template>
-  <input v-model="name" />
-</template>
-```
+`value`, `error`, `touched`, `dirty` and `validating` are computed refs, `value` can be used with `v-model`.

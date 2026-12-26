@@ -5,7 +5,8 @@ export default Layout(MDX_DATA.FormSchemaValidation)
 
 ## schemaResolver
 
-Use `schemaResolver` with libraries that expose a `safeParse` method, for example Zod.
+Use `schemaResolver` with libraries that expose a `safeParse` method, for example Zod, or implement
+the [Standard Schema](https://standardschema.dev) specification, for example Valibot or ArkType.
 
 <InstallScript packages="zod" />
 
@@ -37,4 +38,31 @@ const schema = z.object({
 })
 
 // validation error path: "user.email"
+```
+
+## Async schemas
+
+Set `sync: false` if the schema has async checks. `form.validate()`, `form.validateField()` and `form.isValid()`
+then return promises, see [async validation](/form/validation#async-validation):
+
+```ts
+const schema = z.object({
+  username: z.string().refine(async (value) => isUsernameAvailable(value), 'Username is taken'),
+})
+
+const form = useForm({
+  initialValues: { username: '' },
+  validate: schemaResolver(schema, { sync: false }),
+})
+```
+
+`sync: true` narrows the types of a Standard Schema that has only synchronous checks:
+
+```ts
+const form = useForm({
+  initialValues: { username: '' },
+  validate: schemaResolver(schema, { sync: true }),
+})
+
+form.validate().hasErrors
 ```

@@ -1,4 +1,7 @@
-import { computed, ref, toRaw, type Ref } from 'vue'
+import { computed, ref, type Ref } from 'vue'
+import { areFormValuesEqual } from './are-form-values-equal'
+import { clone } from './clone'
+import { getInputValue } from './get-input-value'
 import {
   getDataPath,
   getPath,
@@ -8,23 +11,31 @@ import {
   replacePath,
   setPath,
 } from './paths'
-import { validateFieldValue, validateValues } from './validators'
-import type { FormErrors, FormStatus, UseFormInput, UseFormReturnType } from './types'
+import { shouldValidate } from './should-validate'
+import { useFormValidating, type ReindexListState } from './use-form-validating'
+import { defaultResolveValidationError, validateFieldValue, validateValues } from './validators'
+import type {
+  FormErrors,
+  FormFieldValidationResult,
+  FormRulesRecord,
+  FormStatus,
+  FormValidationResult,
+  HasAsyncRules,
+  UseFormInput,
+  UseFormReturnType,
+} from './types'
 
-function clone<T>(value: T): T {
-  return JSON.parse(JSON.stringify(toRaw(value ?? {}))) as T
+type ValidationResult = FormValidationResult | Promise<FormValidationResult>
+
+interface FormValidation {
+  result?: ValidationResult
+  /** Resolves a pending validation with the result of the validation that replaced it */
+  supersede?: (result: ValidationResult) => void
 }
 
-function isEqual(a: unknown, b: unknown) {
-  return JSON.stringify(toRaw(a)) === JSON.stringify(toRaw(b))
-}
-
-function shouldValidate(path: PropertyKey, rule: boolean | string[] | undefined) {
-  if (Array.isArray(rule)) {
-    return rule.includes(String(path))
-  }
-
-  return Boolean(rule)
+function getSpliceIndex(index: number, length: number) {
+  const start = Math.trunc(index) || 0
+  return start < 0 ? Math.max(length + start, 0) : Math.min(start, length)
 }
 
 function getStatus(status: FormStatus, path?: unknown) {
@@ -51,7 +62,7 @@ function getUpdatedDirty(
 ): FormStatus {
   const key = String(path)
   const isDirty = (field: string) =>
-    !isEqual(getPath(field, values as any), getPath(field, snapshot as any))
+    !areFormValuesEqual(getPath(field, values as any), getPath(field, snapshot as any))
   const result = { ...current }
 
   for (const field of Object.keys(current)) {
@@ -71,19 +82,19 @@ function getUpdatedDirty(
   return result
 }
 
-function changeErrorIndices(
+function changeErrorIndices<T extends Record<string, any>>(
   path: PropertyKey,
   index: number | undefined,
-  errors: FormErrors,
+  errors: T,
   change: 1 | -1,
-) {
+): T {
   if (typeof path !== 'string' || index === undefined) {
     return errors
   }
 
   const pathRegex = new RegExp(`^${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.(\\d+)(.*)$`)
 
-  return Object.keys(errors).reduce<FormErrors>((acc, key) => {
+  return Object.keys(errors).reduce<Record<string, any>>((acc, key) => {
     const match = key.match(pathRegex)
     if (!match) {
       acc[key] = errors[key]
@@ -98,21 +109,21 @@ function changeErrorIndices(
     const nextIndex = itemIndex >= index ? itemIndex + change : itemIndex
     acc[`${path}.${nextIndex}${match[2]}`] = errors[key]
     return acc
-  }, {})
+  }, {}) as T
 }
 
-function reorderErrors(
+function reorderErrors<T extends Record<string, any>>(
   path: PropertyKey,
   payload: { from: number; to: number },
-  errors: FormErrors,
-) {
+  errors: T,
+): T {
   if (typeof path !== 'string') {
     return errors
   }
 
   const pathRegex = new RegExp(`^${path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\.(\\d+)(.*)$`)
 
-  return Object.keys(errors).reduce<FormErrors>((acc, key) => {
+  return Object.keys(errors).reduce<Record<string, any>>((acc, key) => {
     const match = key.match(pathRegex)
     if (!match) {
       acc[key] = errors[key]
@@ -132,28 +143,10 @@ function reorderErrors(
 
     acc[`${path}.${nextIndex}${match[2]}`] = errors[key]
     return acc
-  }, {})
+  }, {}) as T
 }
 
-function getInputValue(input: any, type: 'input' | 'checkbox' | 'radio') {
-  if (typeof input === 'function') {
-    return input
-  }
-
-  const target = input?.currentTarget ?? input?.target
-
-  if (target) {
-    if (type === 'checkbox' || target.type === 'checkbox') {
-      return target.checked
-    }
-
-    return target.value
-  }
-
-  return input
-}
-
-export function useForm<
+function createForm<
   Values extends Record<string, any> = Record<string, any>,
   TransformedValues = Values,
 >({
@@ -173,8 +166,10 @@ export function useForm<
   onSubmitPreventDefault = 'always',
   touchTrigger = 'change',
   cascadeUpdates = false,
+  validateDebounce = 0,
+  resolveValidationError = defaultResolveValidationError,
 }: UseFormInput<Values, TransformedValues> = {}): UseFormReturnType<Values, TransformedValues> {
-  const initialSnapshot = ref(clone(initialValues ?? ({} as Values))) as Ref<Values>
+  const initialSnapshot = ref(clone(initialValues ?? {})) as Ref<Values>
   const values = ref(clone(initialSnapshot.value)) as Ref<Values>
   const errors = ref({ ...initialErrors }) as Ref<FormErrors>
   const touched = ref({ ...initialTouched }) as Ref<FormStatus>
@@ -183,6 +178,11 @@ export function useForm<
   const submitting = ref(false)
   const formKey = ref(0)
   const fieldKeys = ref<Record<string, number>>({})
+  /** Dirty fields that were set explicitly, they are not recalculated with the snapshot */
+  const dirtyOverrides = new Set(Object.keys(initialDirty))
+  const submissions = new Set<symbol>()
+  const validating = useFormValidating()
+  let activeValidation: FormValidation | null = null
   const watchers = new Map<string, Set<(input: any) => void>>()
 
   const notifyWatchers = (previous: Values, updated = values.value, changedPath?: PropertyKey) => {
@@ -217,6 +217,58 @@ export function useForm<
     })
   }
 
+  const updateFieldDirty = (path: PropertyKey, updated: Values, clear = false) => {
+    const key = String(path)
+    dirtyOverrides.forEach((field) => {
+      if (key === field || key.startsWith(`${field}.`) || field.startsWith(`${key}.`)) {
+        dirtyOverrides.delete(field)
+      }
+    })
+    dirty.value = getUpdatedDirty(dirty.value, path, updated, initialSnapshot.value, clear)
+  }
+
+  const setDirty = (nextDirty: FormStatus | ((current: FormStatus) => FormStatus)) => {
+    const current = { ...dirty.value }
+    const next = typeof nextDirty === 'function' ? nextDirty(dirty.value) : nextDirty
+
+    Object.keys(next).forEach((key) => {
+      if (typeof nextDirty !== 'function' || next[key] !== current[key]) {
+        dirtyOverrides.add(key)
+      }
+    })
+    dirtyOverrides.forEach((key) => {
+      if (!(key in next)) {
+        dirtyOverrides.delete(key)
+      }
+    })
+    dirty.value = next
+  }
+
+  /** Recalculates dirty fields after the snapshot was changed */
+  const refreshDirty = () => {
+    const next = { ...dirty.value }
+    const current = values.value
+    const snapshot = initialSnapshot.value
+
+    Object.keys(next).forEach((key) => {
+      if (!dirtyOverrides.has(key)) {
+        next[key] = !areFormValuesEqual(getPath(key, current), getPath(key, snapshot))
+      }
+    })
+
+    new Set([...Object.keys(current), ...Object.keys(snapshot)]).forEach((key) => {
+      if (
+        !(key in next) &&
+        !areFormValuesEqual(current[key], snapshot[key]) &&
+        ![...dirtyOverrides].some((field) => field.startsWith(`${key}.`))
+      ) {
+        next[key] = true
+      }
+    })
+
+    dirty.value = next
+  }
+
   const handleValuesChange = (previous: Values, changedPath?: PropertyKey) => {
     onValuesChange?.(values.value, previous)
     notifyWatchers(previous, values.value, changedPath)
@@ -228,7 +280,7 @@ export function useForm<
     const resolvedValues = { ...values.value, ...(patch as any) }
 
     Object.keys(patch).forEach((key) => {
-      dirty.value = getUpdatedDirty(dirty.value, key, resolvedValues, initialSnapshot.value)
+      updateFieldDirty(key, resolvedValues)
     })
 
     values.value = resolvedValues
@@ -258,21 +310,16 @@ export function useForm<
 
     const previous = clone(values.value)
     values.value = setPath(path, resolvedValue, values.value) as Values
-    dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
+    updateFieldDirty(path, values.value)
 
     if (touchTrigger === 'change') {
       touched.value[String(path)] = true
     }
 
-    if (clearInputErrorOnChange) {
-      delete errors.value[String(path)]
-    }
+    const validateOnChange = shouldValidate(path, validateInputOnChange)
 
-    if (shouldValidate(path, validateInputOnChange)) {
-      const result = validateFieldValue(path, rules, values.value)
-      if (result.hasError) {
-        errors.value[String(path)] = result.error
-      }
+    if (!validateOnChange && clearInputErrorOnChange) {
+      delete errors.value[String(path)]
     }
 
     if (mode === 'uncontrolled' && options.forceUpdate !== false) {
@@ -280,14 +327,26 @@ export function useForm<
     }
 
     handleValuesChange(previous, path)
+
+    if (validateOnChange) {
+      debouncedValidateField(path)
+    }
   }
 
   const reset = () => {
+    activeValidation = null
+
+    if (submissions.size > 0) {
+      submissions.clear()
+      submitting.value = false
+    }
+
     const previous = clone(values.value)
     values.value = clone(initialSnapshot.value)
     errors.value = {}
     touched.value = {}
-    dirty.value = {}
+    validating.clearValidating()
+    setDirty({})
     formKey.value += 1
     handleValuesChange(previous)
   }
@@ -300,26 +359,105 @@ export function useForm<
 
     setFieldValue(path, initialValue)
     delete touched.value[String(path)]
-    dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value, true)
+    updateFieldDirty(path, values.value, true)
   }
 
-  const validate = () => {
-    const result = validateValues(rules, values.value)
-    errors.value = result.errors
-    return result
-  }
+  const validate = (): ValidationResult => {
+    const previous = activeValidation
+    const validation: FormValidation = {}
+    activeValidation = validation
+    const { signal } = validating.startValidation('__form__')
+    const isActive = () => activeValidation === validation
 
-  const validateField = (path: keyof Values | string) => {
-    const result = validateFieldValue(path, rules, values.value)
-
-    if (result.hasError) {
-      errors.value[String(path)] = result.error
-    } else {
-      delete errors.value[String(path)]
+    const handleResult = (result: FormValidationResult) => {
+      if (!isActive()) {
+        return activeValidation?.result ?? result
+      }
+      errors.value = result.errors
+      return result
     }
 
-    return result
+    const cleanup = () => {
+      if (isActive()) {
+        validating.setFormValidating(false)
+      }
+    }
+
+    let result: ValidationResult
+    try {
+      result = validateValues(rules, values.value, resolveValidationError, signal)
+    } catch (error) {
+      cleanup()
+      throw error
+    }
+
+    if (result instanceof Promise) {
+      const asyncResult = result
+
+      if (isActive()) {
+        validating.setFormValidating(true)
+      }
+
+      const pending = new Promise<FormValidationResult>((resolve, reject) => {
+        validation.supersede = resolve
+        asyncResult.then(resolve, reject)
+      })
+      validation.result = pending.then(handleResult).finally(cleanup)
+
+      // A rule can start another validation before this one returns
+      if (!isActive() && activeValidation?.result) {
+        validation.supersede?.(activeValidation.result)
+      }
+    } else {
+      validation.result = handleResult(result)
+      cleanup()
+    }
+
+    previous?.supersede?.(validation.result)
+    return validation.result
   }
+
+  const validateField = (
+    path: PropertyKey,
+  ): FormFieldValidationResult | Promise<FormFieldValidationResult> => {
+    // `field.path` is used after validation, list items can move while it is pending
+    const { field, signal } = validating.startValidation(String(path))
+    const result = validateFieldValue(path, rules, values.value, resolveValidationError, signal)
+
+    const applyResult = (fieldResult: FormFieldValidationResult) => {
+      if (signal.aborted) {
+        return { hasError: false, error: null }
+      }
+
+      if (fieldResult.hasError) {
+        errors.value[field.path] = fieldResult.error
+      } else {
+        delete errors.value[field.path]
+      }
+
+      return fieldResult
+    }
+
+    const cleanup = () => {
+      if (!signal.aborted) {
+        validating.setFieldValidating(field.path, false)
+      }
+    }
+
+    if (result instanceof Promise) {
+      validating.setFieldValidating(field.path, true)
+      return result.then(applyResult).finally(cleanup)
+    }
+
+    if (validating.isValidating(field.path)) {
+      cleanup()
+    }
+
+    return applyResult(result)
+  }
+
+  const debouncedValidateField = (path: PropertyKey) =>
+    validating.scheduleValidation(String(path), validateDebounce, validateField)
 
   const getInputProps = (
     path: keyof Values | string,
@@ -355,7 +493,7 @@ export function useForm<
       }
       payload.onBlur = () => {
         if (shouldValidate(path, validateInputOnBlur)) {
-          validateField(path)
+          debouncedValidateField(path)
         }
       }
     }
@@ -369,6 +507,20 @@ export function useForm<
         form: api,
       }),
     )
+  }
+
+  /** Errors, touched fields and pending validations stay with their list items */
+  const reindexListState = (update: ReindexListState) => {
+    errors.value = update(errors.value)
+    touched.value = update(touched.value)
+    validating.reindex(update)
+  }
+
+  const setListValues = (path: PropertyKey, updated: Record<PropertyKey, any>) => {
+    const previous = clone(values.value)
+    values.value = updated as Values
+    updateFieldDirty(path, values.value)
+    handleValuesChange(previous, path)
   }
 
   const api: UseFormReturnType<Values, TransformedValues> = {
@@ -393,10 +545,13 @@ export function useForm<
     touched,
     dirty,
     submitting,
+    validating: validating.validating,
+    isValidating: validating.isValidating,
     getValues: () => values.value,
     getInitialValues: () => initialSnapshot.value,
     setInitialValues: (nextValues) => {
       initialSnapshot.value = clone(nextValues)
+      refreshDirty()
     },
     setValues,
     setFieldValue,
@@ -415,6 +570,7 @@ export function useForm<
       initialSnapshot.value = clone(nextValues)
       values.value = clone(nextValues)
       initialized.value = true
+      refreshDirty()
       if (mode === 'uncontrolled') {
         formKey.value += 1
       }
@@ -439,17 +595,13 @@ export function useForm<
     setTouched: (nextTouched) => {
       touched.value = typeof nextTouched === 'function' ? nextTouched(touched.value) : nextTouched
     },
-    setDirty: (nextDirty) => {
-      dirty.value = typeof nextDirty === 'function' ? nextDirty(dirty.value) : nextDirty
-    },
+    setDirty,
     resetTouched: () => {
       touched.value = {}
     },
     resetDirty: (nextValues) => {
-      initialSnapshot.value = nextValues
-        ? ({ ...values.value, ...clone(nextValues) } as Values)
-        : clone(values.value)
-      dirty.value = {}
+      initialSnapshot.value = clone({ ...values.value, ...nextValues })
+      setDirty({})
     },
     getTouched: () => touched.value,
     getDirty: () => dirty.value,
@@ -457,75 +609,130 @@ export function useForm<
       path ? getStatus(touched.value, String(path)) : Object.values(touched.value).some(Boolean),
     isDirty: (path) => {
       if (path) {
-        const overriddenValue = getPath(path, dirty.value)
+        const overriddenValue = dirty.value[String(path)]
 
         if (typeof overriddenValue === 'boolean') {
           return overriddenValue
         }
 
-        return !isEqual(getPath(path, values.value), getPath(path, initialSnapshot.value))
+        return !areFormValuesEqual(
+          getPath(path, values.value),
+          getPath(path, initialSnapshot.value),
+        )
       }
 
       return Object.keys(dirty.value).length > 0
         ? getStatus(dirty.value)
-        : !isEqual(values.value, initialSnapshot.value)
+        : !areFormValuesEqual(values.value, initialSnapshot.value)
     },
-    reorderListItem: (path, payload) => {
-      const previous = clone(values.value)
-      errors.value = reorderErrors(path, payload, errors.value)
-      values.value = reorderPath(path, payload, values.value) as Values
-      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
-      handleValuesChange(previous, path)
+    reorderListItem: (path, { from, to }) => {
+      const list = getPath(path, values.value)
+      if (!Array.isArray(list) || !Number.isInteger(from) || from < 0 || from >= list.length) {
+        return
+      }
+
+      const payload = { from, to: getSpliceIndex(to, list.length - 1) }
+      reindexListState((state) => reorderErrors(path, payload, state))
+      setListValues(path, reorderPath(path, payload, values.value))
     },
     insertListItem: (path, item, index) => {
-      const previous = clone(values.value)
-      errors.value = changeErrorIndices(path, index, errors.value, 1)
-      values.value = insertPath(path, item, index, values.value) as Values
-      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
-      handleValuesChange(previous, path)
+      const list = getPath(path, values.value)
+      if (!Array.isArray(list)) {
+        return
+      }
+
+      const position = typeof index === 'number' ? getSpliceIndex(index, list.length) : undefined
+      reindexListState((state) => changeErrorIndices(path, position, state, 1))
+      setListValues(path, insertPath(path, item, position, values.value))
     },
     removeListItem: (path, index) => {
-      const previous = clone(values.value)
-      errors.value = changeErrorIndices(path, index, errors.value, -1)
-      values.value = removePath(path, index, values.value) as Values
-      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
-      handleValuesChange(previous, path)
+      const list = getPath(path, values.value)
+      if (!Array.isArray(list) || !Number.isInteger(index) || index < 0 || index >= list.length) {
+        return
+      }
+
+      reindexListState((state) => changeErrorIndices(path, index, state, -1))
+      setListValues(path, removePath(path, index, values.value))
     },
-    replaceListItem: (path, index, item) => {
-      const previous = clone(values.value)
-      values.value = replacePath(path, item, index, values.value) as Values
-      dirty.value = getUpdatedDirty(dirty.value, path, values.value, initialSnapshot.value)
-      handleValuesChange(previous, path)
-    },
+    replaceListItem: (path, index, item) =>
+      setListValues(path, replacePath(path, item, index, values.value)),
     validate,
     validateField,
-    isValid: (path) =>
-      path
-        ? !validateFieldValue(path, rules, values.value).hasError
-        : !validateValues(rules, values.value).hasErrors,
+    isValid: (path) => {
+      if (path) {
+        const result = validateFieldValue(path, rules, values.value, resolveValidationError)
+        return result instanceof Promise
+          ? result.then(({ hasError }) => !hasError)
+          : !result.hasError
+      }
+
+      const result = validateValues(rules, values.value, resolveValidationError)
+      return result instanceof Promise
+        ? result.then(({ hasErrors }) => !hasErrors)
+        : !result.hasErrors
+    },
     getInputProps,
     onSubmit: (submit, validationFailure) => (event?: Event) => {
       if (onSubmitPreventDefault === 'always') {
         event?.preventDefault()
       }
 
-      const result = validate()
-      if (result.hasErrors) {
-        if (onSubmitPreventDefault === 'validation-failed') {
-          event?.preventDefault()
-        }
+      submitting.value = true
+      const submission = Symbol('submission')
+      submissions.add(submission)
 
-        validationFailure?.(result.errors, values.value, event)
-        return
+      // `submitting` is active until all submissions are finished
+      const finish = () => {
+        if (submissions.delete(submission) && submissions.size === 0) {
+          submitting.value = false
+        }
       }
 
-      const submitResult = submit(transformValues(values.value), event)
-      if (submitResult instanceof Promise) {
-        submitResult.finally(() => {
-          submitting.value = false
-        })
-      } else {
-        submitting.value = false
+      const handleValidation = (result: FormValidationResult) => {
+        if (result.hasErrors) {
+          if (onSubmitPreventDefault === 'validation-failed') {
+            event?.preventDefault()
+          }
+
+          validationFailure?.(result.errors, values.value, event)
+          finish()
+          return
+        }
+
+        const submitResult = submit(transformValues(values.value), event)
+        if (submitResult instanceof Promise) {
+          submitResult.finally(finish)
+        } else {
+          finish()
+        }
+      }
+
+      try {
+        const submittedValues = values.value
+        const result = validate()
+        if (result instanceof Promise) {
+          const snapshot = clone(submittedValues)
+
+          result
+            .then((asyncResult) => {
+              // The form was reset or its values changed, the result belongs to outdated values
+              if (
+                !submissions.has(submission) ||
+                values.value !== submittedValues ||
+                !areFormValuesEqual(values.value, snapshot)
+              ) {
+                finish()
+                return
+              }
+              handleValidation(asyncResult)
+            })
+            .catch(finish)
+        } else {
+          handleValidation(result)
+        }
+      } catch (error) {
+        finish()
+        throw error
       }
     },
     getTransformedValues: (input) => transformValues(input ?? values.value),
@@ -537,4 +744,28 @@ export function useForm<
   }
 
   return api
+}
+
+export function useForm<
+  Values extends Record<string, any>,
+  TransformedValues = Values,
+  Result extends FormErrors | Promise<FormErrors> = FormErrors,
+>(
+  input: UseFormInput<Values, TransformedValues> & { validate: (values: Values) => Result },
+): UseFormReturnType<Values, TransformedValues, HasAsyncRules<(values: Values) => Result>>
+export function useForm<
+  Values extends Record<string, any>,
+  TransformedValues = Values,
+  Rules extends FormRulesRecord<Values> = FormRulesRecord<Values>,
+>(
+  input: UseFormInput<Values, TransformedValues> & { validate: Rules },
+): UseFormReturnType<Values, TransformedValues, HasAsyncRules<Rules>>
+export function useForm<
+  Values extends Record<string, any> = Record<string, any>,
+  TransformedValues = Values,
+>(
+  input?: UseFormInput<Values, TransformedValues>,
+): UseFormReturnType<Values, TransformedValues, false>
+export function useForm(input?: any): any {
+  return createForm<Record<string, unknown>, unknown>(input)
 }
