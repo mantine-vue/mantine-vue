@@ -8,6 +8,7 @@ import {
   PinInput,
   Stack,
   ThemeIcon,
+  createTheme,
 } from '@mantine-vue/core'
 import type {
   ActionIconProps,
@@ -20,6 +21,7 @@ import type {
   MantineColor,
   MantineRadius,
   MantineSpacing,
+  MantineThemeOverride,
   LoaderProps,
   PaperProps,
   ScrollAreaProps,
@@ -46,6 +48,8 @@ import type {
   DiagramProps,
   RestaurantIssue,
 } from '@mantine-vue/diagram'
+import { schemaResolver, useField, useForm } from '@mantine-vue/form'
+import type { FormErrors, FormValidationResult, UseFormReturnType } from '@mantine-vue/form'
 import { FileManager, createMemoryAdapter, useFileManager } from '@mantine-vue/file-manager'
 import type {
   FileEntry,
@@ -195,6 +199,21 @@ void selectForwardedProps
 void contextMenuOptions
 void contextMenuItems
 void showContextMenu
+
+const themeOverride: MantineThemeOverride = createTheme({
+  primaryColor: 'violet',
+  cursorType: 'default',
+  headings: { textWrap: 'balance' },
+  components: {
+    Button: Button.extend({ defaultProps: { variant: 'light' } }),
+  },
+})
+void themeOverride
+
+// @ts-expect-error cursorType only accepts `default` and `pointer`.
+createTheme({ cursorType: 'text' })
+// @ts-expect-error Unknown theme keys are rejected.
+createTheme({ primaryColour: 'violet' })
 
 // @ts-expect-error Box spacing props do not accept booleans.
 const invalidBoxProps: BoxPublicProps = { my: true }
@@ -371,3 +390,62 @@ const invalidDiagramProps: DiagramProps = { mode: 'draw' }
 void invalidDiagramProps
 
 export const diagramTypes = [Diagram, DiagramToolbar, firstNode, diagramProps, restaurantIssues]
+
+const syncForm = useForm({
+  initialValues: { name: '', items: [{ title: '' }] },
+  validate: {
+    name: (value) => (value ? null : 'Required'),
+    items: { title: (value, values) => (value === values.name ? 'Duplicate' : null) },
+  },
+})
+const syncResult: FormValidationResult = syncForm.validate()
+const syncValid: boolean = syncForm.isValid()
+
+const asyncForm = useForm({
+  initialValues: { name: '', items: [{ title: '' }] },
+  validate: {
+    name: (value) => (value ? null : 'Required'),
+    items: { title: async (value, _values, _path, signal) => (signal?.aborted ? null : value) },
+  },
+})
+const asyncResult: Promise<FormValidationResult> = asyncForm.validate()
+const asyncValid: Promise<boolean> = asyncForm.isValid('name')
+
+// @ts-expect-error Async rules return a promise.
+const invalidAsyncResult: FormValidationResult = asyncForm.validate()
+void invalidAsyncResult
+
+const functionForm = useForm({
+  initialValues: { name: '' },
+  validate: async (values): Promise<FormErrors> => ({ name: values.name }),
+})
+const functionResult: Promise<FormValidationResult> = functionForm.validate()
+
+declare const standardSchema: Parameters<typeof schemaResolver>[0] & {
+  '~standard': { validate: (value: unknown) => Promise<{ issues?: { message: string }[] }> }
+}
+const schemaForm = useForm({
+  initialValues: { name: '' },
+  validate: schemaResolver(standardSchema, { sync: false }),
+})
+const schemaResult: Promise<FormValidationResult> = schemaForm.validate()
+
+const anyForms: UseFormReturnType<{ name: string; items: { title: string }[] }>[] = [
+  syncForm,
+  asyncForm,
+]
+const standaloneField = useField({ initialValue: 0, validate: async (value) => value.toFixed() })
+const standaloneValue: number = standaloneField.value.value
+const formField = useField({ form: asyncForm, path: 'name' })
+
+export const formTypes = [
+  syncResult,
+  syncValid,
+  asyncResult,
+  asyncValid,
+  functionResult,
+  schemaResult,
+  anyForms,
+  standaloneValue,
+  formField.validating,
+]

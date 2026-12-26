@@ -1,68 +1,140 @@
 import { defineComponent, h } from 'vue'
-import { ActionIcon, Group } from '@mantine-vue/core'
+import {
+  ActionIcon,
+  Group,
+  MantineThemeProvider,
+  createTheme,
+  darken,
+  defaultVariantColorsResolver,
+  parseThemeColor,
+  rgba,
+} from '@mantine-vue/core'
+import { PhFingerprint, PhImage } from '@phosphor-icons/vue'
 import type { MantineDemo } from '@/demo'
-
-const heartSvg = () =>
-  h(
-    'svg',
-    {
-      xmlns: 'http://www.w3.org/2000/svg',
-      width: '60%',
-      height: '60%',
-      viewBox: '0 0 24 24',
-      fill: 'currentColor',
-    },
-    [
-      h('path', {
-        d: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
-      }),
-    ],
-  )
+import type { VariantColorsResolver } from '@mantine-vue/core'
 
 const code = `
 <script setup lang="ts">
-import { ActionIcon, Group, createTheme, MantineProvider } from '@mantine-vue/core'
+import {
+  ActionIcon,
+  Group,
+  MantineProvider,
+  createTheme,
+  darken,
+  defaultVariantColorsResolver,
+  parseThemeColor,
+  rgba,
+} from '@mantine-vue/core'
+import type { VariantColorsResolver } from '@mantine-vue/core'
+import { PhFingerprint, PhImage } from '@phosphor-icons/vue'
 
-// Use variantColorResolver in your theme to customize variant colors:
-const theme = createTheme({
-  components: {
-    ActionIcon: ActionIcon.extend({
-      defaultProps: {
-        variant: 'light',
-      },
-    }),
-  },
-})
+const variantColorResolver: VariantColorsResolver = (input) => {
+  const defaultResolvedColors = defaultVariantColorsResolver(input)
+  const parsedColor = parseThemeColor({
+    color: input.color || input.theme.primaryColor,
+    theme: input.theme,
+  })
+
+  // Override some properties for variant
+  if (parsedColor.isThemeColor && parsedColor.color === 'lime' && input.variant === 'filled') {
+    return {
+      ...defaultResolvedColors,
+      color: 'var(--mantine-color-black)',
+      hoverColor: 'var(--mantine-color-black)',
+    }
+  }
+
+  // Completely override variant
+  if (input.variant === 'light') {
+    return {
+      background: rgba(parsedColor.value, 0.1),
+      hover: rgba(parsedColor.value, 0.15),
+      border: \`1px solid \${parsedColor.value}\`,
+      color: darken(parsedColor.value, 0.1),
+    }
+  }
+
+  return defaultResolvedColors
+}
+
+const theme = createTheme({ variantColorResolver })
 </script>
 
 <template>
   <MantineProvider :theme="theme">
     <Group>
-      <ActionIcon color="lime.4" aria-label="Lime action icon"><!-- icon --></ActionIcon>
-      <ActionIcon color="orange" variant="outline" aria-label="Orange action icon"><!-- icon --></ActionIcon>
+      <ActionIcon color="lime.4" variant="filled" size="lg" aria-label="Photo">
+        <PhImage :size="20" />
+      </ActionIcon>
+      <ActionIcon color="orange" variant="light" size="lg" aria-label="Fingerprint">
+        <PhFingerprint :size="20" />
+      </ActionIcon>
     </Group>
   </MantineProvider>
 </template>
 `
 
+const variantColorResolver: VariantColorsResolver = (input) => {
+  const defaultResolvedColors = defaultVariantColorsResolver(input)
+  const parsedColor = parseThemeColor({
+    color: input.color || input.theme.primaryColor,
+    theme: input.theme,
+  })
+
+  // Override some properties for variant
+  if (parsedColor.isThemeColor && parsedColor.color === 'lime' && input.variant === 'filled') {
+    return {
+      ...defaultResolvedColors,
+      color: 'var(--mantine-color-black)',
+      hoverColor: 'var(--mantine-color-black)',
+    }
+  }
+
+  // Completely override variant
+  if (input.variant === 'light') {
+    return {
+      background: rgba(parsedColor.value, 0.1),
+      hover: rgba(parsedColor.value, 0.15),
+      border: `1px solid ${parsedColor.value}`,
+      color: darken(parsedColor.value, 0.1),
+    }
+  }
+
+  return defaultResolvedColors
+}
+
+const theme = createTheme({ variantColorResolver })
+
 const Demo = defineComponent({
   name: 'ActionIconVariantColorsResolverDemo',
   setup: () => () =>
-    h(Group, null, {
-      default: () => [
-        h(ActionIcon, { color: 'lime.4', 'aria-label': 'Lime action icon' }, { default: heartSvg }),
-        h(
-          ActionIcon,
-          { color: 'orange', variant: 'outline', 'aria-label': 'Orange action icon' },
-          { default: heartSvg },
-        ),
-      ],
-    }),
+    h(
+      MantineThemeProvider,
+      { theme },
+      {
+        default: () =>
+          h(Group, null, {
+            default: () => [
+              h(
+                ActionIcon,
+                { color: 'lime.4', variant: 'filled', size: 'lg', 'aria-label': 'Photo' },
+                { default: () => h(PhImage, { size: 20 }) },
+              ),
+              h(
+                ActionIcon,
+                { color: 'orange', variant: 'light', size: 'lg', 'aria-label': 'Fingerprint' },
+                { default: () => h(PhFingerprint, { size: 20 }) },
+              ),
+            ],
+          }),
+      },
+    ),
 })
 
 export const variantColorsResolver: MantineDemo = {
   type: 'code',
   component: Demo,
   centered: true,
+  defaultExpanded: false,
   code,
 }
