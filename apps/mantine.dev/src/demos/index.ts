@@ -231,6 +231,7 @@ export { UseSplitterDemos } from './hooks/use-splitter'
 export { FileManagerDemos } from './file-manager'
 export { KanbanDemos } from './kanban'
 export { GanttDemos } from './gantt'
+export { PdfViewerDemos } from './pdf-viewer'
 export { DiagramDemos } from './diagram'
 
 export {

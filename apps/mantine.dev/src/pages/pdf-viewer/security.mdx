@@ -1,0 +1,97 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfSecurity)
+
+## What the browser can and cannot do
+
+Anyone who can view a PDF in the browser can also access its bytes. Use `permissions` and
+`readOnly` to control the interface. Authorize reads and writes on your server and send only the
+content each user may see.
+
+## Permissions
+
+`permissions` is an object with flags, or a function that also receives the annotation.
+`createPdfRolePermissions` creates one from roles.
+
+<Demo data={PdfViewerDemos.permissions} />
+
+The permissions are `print`, `copy`, `download`, `export`, `open`, `annotate`, `comment`, `annotation:edit`,
+`annotation:delete`, `fillForms`, `designForms`, `organizePages`, `editContent`, `redact`, `sign`, `protect` and
+`metadata`. The controller checks them too, and reports attempts as activity of the type `denied`.
+
+Restrictions that a document contains apply in addition. Turn this off with
+`:enforce-document-permissions="false"`, if your users have the right to do so.
+
+## Redaction
+
+**Marking an area leaves its content in the file.** Review the marks, then call
+`controller.security.applyRedactions()` or use the Apply action. This requires a
+[content engine](/pdf-viewer/editing) and clears undo history. Download the new file to keep the result.
+
+<Demo data={PdfViewerDemos.redaction} />
+
+The viewer checks the output for extractable text fully inside a marked rectangle. This check
+skips right-to-left text and overlay labels. It can miss partial text runs, images and content
+elsewhere in the file. Inspect the exported copy before sharing it.
+
+Use `applyRedactions({ rasterize: 'always' })` to convert every affected page to an image.
+This also removes selectable text on those pages. End collaboration first. Other users may
+still have copies of the original.
+
+`controller.security.findSensitive()` looks for email addresses, phone numbers, card numbers,
+IBANs, US Social Security numbers, IP addresses and URLs. Review each match and check for
+missed values. Pass a custom function as the `detector` prop or call `findSensitive({ detect })`.
+
+## Hidden information
+
+By default, `controller.security.sanitize()` removes metadata, scripts and attachments.
+To remove annotations, links and bookmarks as well, enable those options explicitly.
+
+```ts
+await controller.security.sanitize({ annotations: true, links: true, outline: true })
+```
+
+Sanitizing clears the undo history. Content in hidden layers remains in the document.
+
+## Passwords
+
+```ts
+controller.security.protect({
+  userPassword, // opens the document
+  ownerPassword, // lifts the restrictions
+  permissions: { print: false, copy: false },
+})
+```
+
+Set a separate `ownerPassword` when restricting actions. Without a `userPassword`, anyone can
+open the file. The viewer omits protection passwords from drafts, audit entries and collaboration
+messages. Avoid logging the full `change` payload because it includes document state.
+
+## Untrusted documents
+
+- Scripts, launch actions and form submissions of a document never run.
+- Links open only for `http`, `https`, `ftp`, `mailto` and `tel`, after a question that shows the address.
+- Text of a document is never used as HTML.
+- PDF.js 6 does not use `eval`. Update it regularly, since it reads the untrusted file.
+- Limit the size with `maxFileSize`, and scan uploads on your server.
+
+A Content Security Policy needs `worker-src` for the worker of PDF.js, `'wasm-unsafe-eval'` in
+`script-src` for WebAssembly, `blob:` and `data:` in `img-src`, `font-src` with `data:`, and inline styles.
+
+## Privacy
+
+The viewer processes PDFs locally. Remote document URLs, server adapters, collaboration,
+timestamp services and OCR assets can make network requests. IndexedDB drafts are unencrypted.
+Leave drafts disabled for confidential documents.
+
+## Audit log
+
+`createPdfAuditLog` records opening, changing, printing, downloading, signing and denied attempts. Each entry
+contains the hash of the one before, so that `verifyPdfAuditLog` finds changes in the middle.
+
+<Demo data={PdfViewerDemos.audit} />
+
+Someone who controls the browser can replace the whole log or leave entries out. Send entries to your server
+with `onEntry`, and add the user and time there.

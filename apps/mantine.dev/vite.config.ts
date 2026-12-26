@@ -51,6 +51,10 @@ export default defineConfig({
       '@mantine-vue/dropzone': alias('../../packages/@mantine-vue/dropzone/src/index.ts'),
       '@mantine-vue/file-manager': alias('../../packages/@mantine-vue/file-manager/src/index.ts'),
       '@mantine-vue/gantt': alias('../../packages/@mantine-vue/gantt/src/index.ts'),
+      '@mantine-vue/pdf-viewer': alias('../../packages/@mantine-vue/pdf-viewer/src/index.ts'),
+      // Optional parts of LibPDF, which Vite cannot leave out with Yarn PnP.
+      '@google-cloud/kms': alias('./src/empty-module.ts'),
+      '@google-cloud/secret-manager': alias('./src/empty-module.ts'),
       '@mantine-vue/kanban': alias('../../packages/@mantine-vue/kanban/src/index.ts'),
       '@mantine-vue/diagram': alias('../../packages/@mantine-vue/diagram/src/index.ts'),
       '@mantine-vue/carousel': alias('../../packages/@mantine-vue/carousel/src/index.ts'),

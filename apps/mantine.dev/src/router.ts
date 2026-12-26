@@ -973,6 +973,33 @@ export const routes: RouteRecordRaw[] = [
     name: `gantt-${page}`,
     component: mdxRoute(() => import(`./pages/gantt/${page}.mdx`)),
   })),
+  { path: '/pdf-viewer', redirect: '/pdf-viewer/getting-started' },
+  ...(
+    [
+      'getting-started',
+      'pdf-viewer',
+      'annotations',
+      'forms',
+      'signatures',
+      'pages',
+      'editing',
+      'security',
+      'import-export',
+      'backend',
+      'use-pdf-viewer',
+      'customization',
+      'components',
+      'accessibility',
+      'performance',
+      'examples',
+      'support',
+      'features',
+    ] as const
+  ).map((page) => ({
+    path: `/pdf-viewer/${page}`,
+    name: `pdf-viewer-${page}`,
+    component: mdxRoute(() => import(`./pages/pdf-viewer/${page}.mdx`)),
+  })),
   { path: '/whatsapp-inbox', redirect: '/whatsapp-inbox/getting-started' },
   {
     path: '/whatsapp-inbox/getting-started',

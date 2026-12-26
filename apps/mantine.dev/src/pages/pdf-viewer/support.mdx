@@ -1,0 +1,82 @@
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfSupport)
+
+## Browsers
+
+Target browsers that support PDF.js 6. If you use the legacy build, load the matching worker
+from the same installation. For example, in Vite you can import both files directly.
+
+```ts
+import { configurePdfJs } from '@mantine-vue/pdf-viewer'
+import workerSrc from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+
+configurePdfJs({
+  workerSrc,
+  library: () => import('pdfjs-dist/legacy/build/pdf.mjs'),
+})
+```
+
+The automated tests run in Chrome. Firefox and Safari have not been tested yet.
+
+## Dependencies and licenses
+
+<DataTable
+  head={['Package', 'License', 'Purpose', 'Needed']}
+  data={[
+    ['pdfjs-dist', 'Apache-2.0', 'Draws pages, reads text and annotations', 'Yes'],
+    ['@libpdf/core', 'MIT', 'Writes, encrypts and signs files', 'Yes'],
+    ['pkijs, asn1js', 'BSD-3-Clause', 'Verifies signatures', 'Installed with the package'],
+    [
+      '@embedpdf/pdfium',
+      'MIT wrapper, see PDFium notices',
+      'Changes and redacts content',
+      'Optional',
+    ],
+    ['tesseract.js', 'Apache-2.0', 'Recognizes text', 'Optional'],
+  ]}
+/>
+
+The default processor requires `@libpdf/core` in the `~0.5.4` range. Keep the original PDF when
+editing important files. You can supply your own `PdfProcessor` with the `processor` prop.
+
+## Troubleshooting
+
+### The page freezes while a document opens
+
+Check that the worker loads successfully. See [Set up the worker](/pdf-viewer/getting-started#set-up-the-worker).
+
+### "The API version does not match the Worker version"
+
+`workerSrc` belongs to another version of `pdfjs-dist`. Import it from the installed package instead of a CDN.
+
+### The viewer is not visible
+
+It fills its container. Set a height, and import `@mantine-vue/pdf-viewer/styles.css`.
+
+### A document from another server does not open
+
+The server has to allow your address with CORS, including the headers you send. Browsers do not say why a
+request was blocked, so look at the console.
+
+### Characters are missing or look different
+
+Set `cMapUrl` and `standardFontDataUrl`, see [Set up the worker](/pdf-viewer/getting-started#set-up-the-worker).
+
+### `Failed to resolve import "@google-cloud/kms"`
+
+See [Vite with Yarn Plug'n'Play](/pdf-viewer/getting-started#vite-with-yarn-plugnplay).
+
+### Editing and redaction are not offered
+
+Check `contentEngine` and the relevant permission, `editContent` or `redact`. The PDF itself can also restrict changes.
+
+### A signature becomes invalid after a change
+
+A full rewrite can invalidate signatures. Finish editing before signing. Incremental saves
+retain the signed bytes, but later changes may still appear in the verification report.
+
+### A signature is "unknown"
+
+Inspect `problems` for an untrusted or expired certificate or changes after signing. See [Verification](/pdf-viewer/signatures#verification).

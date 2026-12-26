@@ -1,0 +1,42 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfComponents)
+
+## Comparison
+
+Use `PdfCompare` to review two revisions. Side-by-side mode lists word changes. Overlay mode
+superimposes the pages to reveal changes to drawings and images.
+
+<Demo data={PdfViewerDemos.compare} />
+
+Pages are matched by their content, so that an inserted page does not mark everything after it. Text on
+scanned pages has to be recognized first. `usePdfCompare` provides the changes without an interface.
+
+`before` and `after` also accept a controller. The file is compared without changes that were not saved.
+
+## Several documents
+
+`PdfWorkspace` opens each document the first time you select its tab. Closing a tab with unsaved
+changes prompts for confirmation.
+
+<Demo data={PdfViewerDemos.workspace} />
+
+`options` are those of [usePdfViewer](/pdf-viewer/use-pdf-viewer) for each document, and `viewerProps` concern the
+appearance.
+
+## A single page
+
+Use `PdfPage` for a thumbnail or a document preview. In the default slot, `toStyle` converts a
+rectangle from PDF coordinates to CSS so you can highlight part of the page.
+
+<Demo data={PdfViewerDemos.page} />
+
+For several pages of one document, pass a `controller`, so that the file is only read once.
+
+## Signature pad
+
+<Demo data={PdfViewerDemos.signaturePad} />
+
+Drawing needs a pointer. Offer a typed signature as well for people who cannot draw, as the viewer does.

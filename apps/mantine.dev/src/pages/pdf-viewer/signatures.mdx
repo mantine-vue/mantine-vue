@@ -1,0 +1,89 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfSignatures)
+
+An **electronic signature** places a drawn, typed or uploaded image on a page.
+A **digital signature** uses a private key and a certificate to sign a revision of the PDF.
+An image alone cannot identify the signer or detect later edits.
+
+## Electronic signatures
+
+Click a signature field, or place a signature, initials or the date anywhere on a page. Signatures are kept for the next time with
+`signatureStorage`.
+
+<Demo data={PdfViewerDemos.signatures} />
+
+`createLocalSignatureStorage` keeps them in the browser, where everybody with access to the browser
+profile can use them. On shared devices, store them on your server instead by implementing `load` and `save`.
+
+Use [PdfSignaturePad](/pdf-viewer/components#signature-pad) to draw a signature outside of the viewer.
+
+## Digital signatures
+
+In `sign` mode, select a `.p12` or `.pfx` file and enter its password. The demo uses a public
+test key. Never use it to sign a real document.
+
+<Demo data={PdfViewerDemos.digitalSignature} />
+
+To keep a private key on the server, implement `PdfSigner`. The example assumes you have the
+DER-encoded certificate and its chain. Your signing endpoint must authorize each request.
+
+```ts
+import type { PdfSigner } from '@mantine-vue/pdf-viewer'
+
+const signer: PdfSigner = {
+  certificate, // DER
+  certificateChain,
+  keyType: 'RSA',
+  signatureAlgorithm: 'RSASSA-PKCS1-v1_5',
+  async sign(data, algorithm) {
+    const response = await fetch(`/api/sign?algorithm=${algorithm}`, {
+      method: 'POST',
+      body: data.slice(),
+    })
+    if (!response.ok) throw new Error(`Signing failed (${response.status})`)
+
+    return new Uint8Array(await response.arrayBuffer())
+  },
+}
+
+await controller.signatures.sign({ signer, fieldName: 'providerSignature' })
+```
+
+<DataTable
+  head={['Level', 'Contains']}
+  data={[
+    ['B-B', 'The signature, default'],
+    ['B-T', 'Also a timestamp, needs `timestampAuthority`'],
+    ['B-LT', 'Also certificates and revocation data for a later check'],
+    ['B-LTA', 'Also a timestamp of the whole document'],
+  ]}
+/>
+
+`timestampAuthority` is the address of an RFC 3161 service. Most of them do not allow requests from
+browsers, so forward them through your server. Signing with timestamps is part of the
+library that is used, but was not tested by us with a real service.
+
+Signing writes pending changes and clears undo history. An incremental save appends a new
+revision. A full rewrite can invalidate existing signatures.
+
+## Verification
+
+Call `controller.signatures.verify()` to check the file as opened or last signed. The result
+contains one entry per signature. Inspect `problems` and `coversWholeDocument` alongside `status`.
+
+- `valid` means the signed bytes and signature match and the certificate is trusted.
+- `unknown` can indicate an untrusted or expired certificate, or changes after signing.
+- `invalid` indicates modified signed bytes, a signature mismatch or an unsupported algorithm.
+
+No certificates are trusted by default. Pass trust anchors with `trustedCertificates`.
+**The viewer does not check certificate revocation.** Use a dedicated verification service
+when your workflow requires that check.
+
+## Several signers
+
+Set `signer` on the fields of a form, and find out what is missing with `forms.getOpenFields(signer)`. Your
+application decides who signs next, sends invitations and locks the document. The [contract
+example](/pdf-viewer/examples#contract) shows such a process with an audit log.

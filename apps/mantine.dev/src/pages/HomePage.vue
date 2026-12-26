@@ -206,6 +206,11 @@ const packageLinks = [
       'Vue Gantt chart with scheduling, critical path, resources, baselines and exports.',
   },
   {
+    name: 'PDF viewer',
+    to: '/pdf-viewer/getting-started',
+    description: 'Vue PDF viewer with annotations, forms, signatures, page editing and redaction.',
+  },
+  {
     name: 'WhatsApp inbox',
     to: '/whatsapp-inbox/getting-started',
     description: 'WhatsApp-style inbox UI: conversation list, messages, composer and templates.',

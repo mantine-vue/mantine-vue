@@ -1,0 +1,76 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfImportExport)
+
+## Save and download
+
+Choose a method on `controller.output` based on where the file should go.
+
+- `getBytes()` returns a `Uint8Array` and leaves the dirty flag unchanged.
+- `save()` returns the bytes, marks the snapshot as saved and emits `save` with `{ data, name }`.
+- `download()` starts a browser download and marks the snapshot as saved. It does not emit `save`.
+
+Use `getBytes()` when you need to wait for a server to confirm the upload.
+
+```ts
+const data = await controller.output.getBytes({
+  flattenForms: true,
+  flattenAnnotations: true,
+  sanitize: true,
+  optimize: true,
+})
+```
+
+The viewer requests an incremental save for signed PDFs. Set `incremental: true` to request one
+explicitly. This appends changes and retains the original bytes. Sanitizing always rewrites the file,
+which can invalidate signatures.
+
+## Printing
+
+The dialog has options for the pages and annotations. Set the resolution with `dpi`. Pages are printed as images, which look as on
+the screen.
+
+```ts
+await controller.output.print({ range: '1-3', dpi: 200 })
+```
+
+## Images and text
+
+```ts
+const images = await controller.output.exportImages({
+  range: '1, 4-6',
+  dpi: 150,
+  type: 'image/webp',
+})
+
+const text = await controller.text.extractText()
+```
+
+The snapshot tool copies an area of a page as an image.
+
+## Attachments
+
+```ts
+const { content } = controller
+
+await content.loadAttachments()
+await content.addAttachment(file)
+const data = await content.getAttachment('invoice.xml')
+```
+
+## Drafts
+
+`drafts` keeps unsaved changes in the browser and offers to restore them when the document is opened again.
+
+<Demo data={PdfViewerDemos.drafts} />
+
+Edit the document, wait for the draft delay (1500 ms by default), then reload the page.
+Drafts are unencrypted. The viewer omits protection passwords and skips drafts that would need
+a copy of a password-protected source. With a headless controller, call `drafts.find()` after
+opening a file and `drafts.restore()` to accept the draft.
+
+## Autosave and versions
+
+See [backend integration](/pdf-viewer/backend).

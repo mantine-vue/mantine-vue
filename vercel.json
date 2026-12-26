@@ -22,6 +22,11 @@
       "permanent": true
     },
     {
+      "source": "/pdf-viewer",
+      "destination": "/pdf-viewer/getting-started",
+      "permanent": true
+    },
+    {
       "source": "/gantt",
       "destination": "/gantt/getting-started",
       "permanent": true

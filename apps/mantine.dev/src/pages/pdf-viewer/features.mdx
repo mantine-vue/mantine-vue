@@ -1,0 +1,83 @@
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfFeatures)
+
+## Included features
+
+The viewer handles reading, annotation and form filling in the browser. Some tools need an
+additional engine or a service, as listed below.
+
+<DataTable
+  head={['Area', 'Capabilities']}
+  data={[
+    [
+      'Viewing',
+      'Continuous, horizontal and single pages, two pages, thumbnails, outline, layers, attachments, zoom, rotation, night mode, full screen, presentation, back and forward, reading aloud',
+    ],
+    [
+      'Text',
+      'Selection, search with regular expressions, extraction, recognition with an engine of your choice',
+    ],
+    [
+      'Annotations',
+      'Markup, pen, shapes, clouds, notes, text, stamps, images, links, measurements, comments with replies, mentions and status, XFDF, JSON, flattening',
+    ],
+    [
+      'Forms',
+      'Filling in, designer, validation, calculations, conditions, tab order, JSON, XFDF, FDF, CSV export, flattening',
+    ],
+    [
+      'Signatures',
+      'Drawn, typed, uploaded, initials, saved signatures, digital signatures (PAdES), verification, several signers',
+    ],
+    [
+      'Pages',
+      'Order, rotation, crop, insertion, merging, splitting, extraction, labels, page numbers, Bates numbers, headers, footers, watermarks',
+    ],
+    [
+      'Content',
+      'Changing, moving, replacing and adding text and images, links, outline, metadata, attachments, size reduction',
+    ],
+    [
+      'Security',
+      'Permissions, AES-256, redaction with a check of the result, detection of personal data, sanitizing, audit log',
+    ],
+    [
+      'Integration',
+      'Collaboration, server, versions, autosave, drafts, conversion, plugins, engines, composables',
+    ],
+    [
+      'Interface',
+      'Theme, dark mode, Styles API, slots, compound parts, actions, shortcuts, labels, right to left, small screens, server rendering',
+    ],
+  ]}
+/>
+
+## Optional dependencies and services
+
+<DataTable
+  head={['Feature', 'Requirement']}
+  data={[
+    ['Changing content, redaction', '@embedpdf/pdfium in the browser'],
+    ['Text recognition', 'tesseract.js or a service'],
+    ['Collaboration', 'A server that passes messages on'],
+    ['Versions, conflicts, autosave', 'A server that stores files'],
+    ['Office conversion', 'A conversion service. You can insert images as pages locally'],
+    ['Signatures with certificates of an organization', 'A service that signs'],
+    ['Timestamps and long-term signatures', 'A timestamp authority'],
+    ['Reliable permissions and audit logs', 'Checks and storage on your server'],
+  ]}
+/>
+
+## Limitations
+
+- The viewer does not check certificate revocation. Timestamp integration has not been tested with a live authority.
+- XFA forms and embedded JavaScript are unsupported. Inserting or duplicating a page flattens its fields.
+- Editing text does not reflow lines or pages. You can rotate text boxes, stamps and images, but rectangles and ellipses stay aligned to the page.
+- Cropping hides content. Sanitizing leaves hidden layers in place.
+- The viewer does not create or validate PDF/A or PDF/UA files. Editing metadata removes existing conformance declarations.
+- Text that the built-in fonts cannot display may be saved as an image. Supply `fonts` for additional character coverage.
+- `PdfPage` and `PdfCompare` render source files without pending edits.
+- Printing rasterizes pages. Text in a PDF created through the browser print dialog will not be selectable.
+- The browser test suite runs in Chrome. Test other target browsers before deployment.

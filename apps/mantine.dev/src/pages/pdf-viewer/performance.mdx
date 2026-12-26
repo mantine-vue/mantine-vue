@@ -1,0 +1,69 @@
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfPerformance)
+
+## How it works
+
+- Only pages near the visible area are in the DOM. Thumbnails work in the same way.
+- A page is drawn after scrolling slows down, and stopped if it is not visible anymore.
+- `maxCachePixels` limits the memory for pages that are not visible. The least recently used are removed.
+- Above `maxCanvasPixels`, only the visible part of a page is drawn sharply, so that a large zoom does not need more memory.
+- PDF.js reads the document in a worker.
+- The libraries for reading, writing and content are loaded when they are needed.
+
+## Measurements
+
+These results come from one Windows machine running Chrome. To measure your own setup, run
+`yarn test:e2e pdf-performance` and `yarn test:bench scripts/benchmarks/pdf-viewer.bench.ts`.
+
+<DataTable
+  head={['Case', 'Result']}
+  data={[
+    ['Open 2,000 pages until the first one is visible', '1.5 s, 282 elements in the DOM'],
+    ['Jump to the last of 2,000 pages', '57 ms'],
+    ['Scroll through them', '6.9 ms for a frame (median)'],
+    ['Search 2,000 pages', '277 ms'],
+    ['Browse 40 pages with large images', '4 megapixels in use, about 16 MB'],
+    ['First page of a 28.8 MB file with range requests', '4.4 MB loaded'],
+    ['Write a document with 1,000 annotations', '139 ms'],
+    ['Find the differences between 180,000 words', '13 ms'],
+  ]}
+/>
+
+## Large files
+
+Pass a URL as `source` so PDF.js can request parts of a document. The server must support byte
+ranges and return `Accept-Ranges: bytes` and `Content-Length`. For cross-origin files, expose
+the response headers through CORS. To disable streaming and automatic prefetching, pass this
+engine to the viewer.
+
+```ts
+import { createPdfJsEngine } from '@mantine-vue/pdf-viewer'
+
+const engine = createPdfJsEngine({
+  documentOptions: { disableAutoFetch: true, disableStream: true },
+})
+```
+
+Linearized files ("fast web view") need fewer requests. Saving always needs the whole file.
+
+## Saving large files
+
+Writing happens on the main thread. Use a [worker](/pdf-viewer/backend#processing-on-a-server) for documents with
+hundreds of pages, or save on your server.
+
+## Many viewers
+
+Do not show many viewers at once. Use `PdfPage` for previews, and `PdfWorkspace` for several
+documents. Lower `maxCachePixels` on devices with little memory.
+
+## Load the viewer on demand
+
+```ts
+import { defineAsyncComponent } from 'vue'
+
+const PdfViewer = defineAsyncComponent(() =>
+  import('@mantine-vue/pdf-viewer').then((module) => module.PdfViewer),
+)
+```

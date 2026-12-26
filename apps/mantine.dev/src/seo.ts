@@ -89,6 +89,10 @@ const SECTION_SEO: Record<string, SectionSeo> = {
     label: 'Vue Gantt chart',
     details: 'Part of {package}, a Vue 3 Gantt chart component.',
   },
+  'pdf-viewer': {
+    label: 'Vue PDF viewer',
+    details: 'Part of {package}, a Vue 3 PDF viewer and editor.',
+  },
   guides: {
     details: 'Mantine Vue provides 100+ Vue 3 components and composables with TypeScript support.',
   },

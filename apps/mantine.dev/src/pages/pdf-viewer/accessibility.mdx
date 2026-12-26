@@ -1,0 +1,59 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfAccessibility)
+
+## Keyboard
+
+Shortcuts work while the viewer has focus. `mod` means Ctrl on Windows and Linux or Command on macOS.
+Use `shortcuts` to customize individual bindings or `:shortcuts="false"` to disable them all.
+
+<DataTable
+  head={['Key', 'Action']}
+  data={[
+    ['mod + F', 'Search'],
+    ['mod + S, mod + P', 'Download, print'],
+    ['mod + Z, mod + Shift + Z', 'Undo, redo'],
+    ['mod + Plus, mod + Minus, mod + 0', 'Zoom'],
+    ['Page Down, Page Up, mod + Home, mod + End', 'Pages'],
+    ['Alt + Left, Alt + Right', 'Back and forward in the document'],
+    ['Tab, Enter', 'Select an annotation or field, edit its text'],
+    ['Arrow keys, Shift + arrow keys', 'Move the selection by one or ten points'],
+    ['Delete, Escape', 'Remove or leave the selection'],
+    ['mod + C, mod + V, mod + D', 'Copy, paste and duplicate the selection'],
+  ]}
+/>
+
+## Screen readers
+
+The text layer follows the reading order in the PDF. Form fields use labels from the document,
+and annotation descriptions include the type, author and text. The viewer does not expose the
+PDF structure tree, including headings, tables and image descriptions.
+
+The browser suite runs axe checks in light and dark mode. Test keyboard and screen reader
+workflows with the documents you plan to display.
+
+## Small screens
+
+With `layout="auto"`, the viewer switches to compact mode below 720 pixels. Panels open from
+the bottom and some toolbar actions move into the menu. Change the threshold with
+`compactBreakpoint` or force `layout="compact"` or `layout="desktop"`. Pinch to zoom and
+use one finger to draw with the selected tool.
+
+Swipe the tools row or use its arrow buttons to reach more tools. Search results open
+below the document so you can still see the highlighted text. For fillable PDFs, choose
+**Fill in the form** to use full-size controls. With the built-in panel and tools enabled,
+on-page fields are previews below 100% zoom in compact View mode.
+
+## Languages and right to left
+
+Use `labels` to translate the interface and `locale` to format dates and numbers. Wrap the application in
+`DirectionProvider` for languages that are written from right to left. The
+document itself is not mirrored.
+
+<Demo data={PdfViewerDemos.rtl} />
+
+Start with `DEFAULT_PDF_LABELS`, which is typed, for a complete translation. Text that is added in Arabic, Hebrew or
+Asian languages is saved as an image, unless `fonts` contains a font for it and the script needs no
+shaping.

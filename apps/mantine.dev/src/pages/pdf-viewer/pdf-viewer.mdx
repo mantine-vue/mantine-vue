@@ -1,0 +1,121 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfViewer)
+
+## Controlled and uncontrolled
+
+Use `v-model` for the settings your application controls. The viewer manages the rest.
+Set initial values with `defaultView`.
+
+<Demo data={PdfViewerDemos.view} />
+
+The bindings are `page` (starting at `1`), `zoom`, `rotation`, `spread`, `scrollMode`, `nightMode`,
+`mode`, `sidebar`, `panel` and `fullscreen`.
+
+## Modes
+
+Use `modes` to choose which groups of tools appear and in what order. The viewer filters
+these groups by permission. Some individual tools also need a content engine.
+
+<DataTable
+  head={['Mode', 'Purpose']}
+  data={[
+    ['view', 'Reading, searching and filling in forms'],
+    ['annotate', 'Markup, shapes, comments, stamps and measurements'],
+    ['forms', 'Filling out and designing forms'],
+    ['edit', 'Edit metadata and links, or change existing text and images with a content engine'],
+    ['pages', 'Order, size and content of the document, page numbers and watermarks'],
+    ['sign', 'Drawn, typed, uploaded and digital signatures'],
+    ['protect', 'Redaction, hidden information and passwords, redaction needs a content engine'],
+  ]}
+/>
+
+## Opening documents
+
+Changing `source` replaces the current document, including unsaved edits. Check
+`controller.isDirty.value` before switching files if you need to prompt the user.
+
+Set `:permissions="{ open: false }"` to prevent users from opening a replacement file.
+Use `:with-dropzone="false"` to disable drag and drop alone. Set `maxFileSize` in bytes.
+
+The viewer prompts for a password when needed. If you already have it, pass the `password` prop.
+
+```vue
+<PdfViewer
+  :source="{ url: '/api/documents/42', headers: { Authorization: `Bearer ${token}` } }"
+  file-name="Contract.pdf"
+  :max-file-size="50 * 1024 * 1024"
+/>
+```
+
+## Events
+
+Listen for `open` and `close` to track the document lifecycle. The `change` payload contains
+`type`, `change`, `state` and `origin` (`local`, `remote` or `history`). Use `activity` for audit entries.
+`selectionChange` provides the selected annotations. The `notice` event carries viewer messages,
+and `save` provides the file name and bytes when you call `controller.output.save()`.
+
+The `error` event receives a `PdfError`. Its `code` is one of `password-required`,
+`password-incorrect`, `invalid`, `network`, `not-found`, `permission-denied`, `unsupported`,
+`missing-engine`, `too-large`, `conflict` and `failed`.
+
+```vue
+<PdfViewer
+  :source="source"
+  @open="({ name, pageCount }) => console.log(name, pageCount)"
+  @change="hasChanges = true"
+  @error="report($event.code)"
+  @field-click="({ name }) => name === 'submit' && submit()"
+/>
+```
+
+Scripts in documents never run. `fieldClick` tells you that a button of the form was pressed.
+
+## Controlling the viewer
+
+A template ref exposes `controller`, `ui`, `toggleFullscreen()` and `runAction(id)`.
+The `page` prop starts at 1. `view.goTo()` accepts a zero-based index, so `goTo(3)` opens page 4.
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { PdfViewer } from '@mantine-vue/pdf-viewer'
+
+const viewer = ref<InstanceType<typeof PdfViewer>>()
+const showSummary = () => viewer.value?.controller.view.goTo(3)
+</script>
+
+<template>
+  <button type="button" @click="showSummary">Go to page 4</button>
+  <PdfViewer ref="viewer" source="/report.pdf" style="height: 640px" />
+</template>
+```
+
+To use the controller before the viewer is mounted, or in several components, create it with
+[usePdfViewer](/pdf-viewer/use-pdf-viewer) and pass it to the `controller` prop.
+
+## Viewing
+
+- Thumbnails, an outline that can be edited, attachments, layers and signatures in the sidebar
+- Continuous scrolling, horizontal scrolling and page by page, with one or two pages next to each other
+- Zoom with the toolbar, Ctrl and the mouse wheel, two fingers, or a rectangle around an area
+- Back and forward after links, search results and entries of the outline
+- Presentation with one page on the whole screen, full screen, night mode and reading aloud
+
+## Search
+
+The panel searches the whole document, with options for case, whole words, accents and regular
+expressions. Up to 10,000 results are listed. Letters are compared without accents by default,
+and Arabic and Hebrew are found in the order in which they are typed.
+
+```ts
+const matches = await controller.search.run('payment', { wholeWord: true })
+
+controller.search.next()
+
+const text = await controller.text.extractText()
+```
+
+Scanned pages have no text until it is [recognized](/pdf-viewer/editing#text-recognition).
