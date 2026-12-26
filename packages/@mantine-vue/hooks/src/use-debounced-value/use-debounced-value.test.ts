@@ -96,4 +96,25 @@ describe('@mantine-vue/hooks/use-debounced-value', () => {
     expect(result[0].value).toBe('abc')
     expect(emitted).toStrictEqual(['', 'a', 'abc'])
   })
+
+  it('debounces function values without calling them', async () => {
+    const initial = vi.fn()
+    const next = vi.fn()
+    const flushed = vi.fn()
+    const { source, result } = renderDebouncedValue<() => void>(initial, 200)
+
+    expect(result[0].value).toBe(initial)
+    source.value = next
+    await nextTick()
+    vi.advanceTimersByTime(200)
+    expect(result[0].value).toBe(next)
+
+    source.value = flushed
+    await nextTick()
+    result[2].flush()
+    expect(result[0].value).toBe(flushed)
+    expect(initial).not.toHaveBeenCalled()
+    expect(next).not.toHaveBeenCalled()
+    expect(flushed).not.toHaveBeenCalled()
+  })
 })
