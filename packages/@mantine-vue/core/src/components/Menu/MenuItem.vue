@@ -3,7 +3,7 @@ import { computed, useAttrs, useSlots, type VNodeChild } from 'vue'
 import { hasNode, omitAttrs, resolveNode, useProps } from '../../core'
 import { UnstyledButton } from '../UnstyledButton'
 import { useMenuContext } from './Menu.context'
-import { call } from './menu-utils'
+import { call, isDataDisabled } from './menu-utils'
 import type { MenuItemProps, MenuItemSlots } from './Menu.types'
 
 defineOptions({
@@ -58,10 +58,7 @@ const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSect
 const rightSection = computed(() => resolveNode(props.rightSection, slots.rightSection))
 
 /** `data-disabled` marks an item disabled without setting the attribute on a link. */
-const isDisabled = computed(() => {
-  const dataDisabled = (attrs as any)['data-disabled']
-  return props.disabled || (dataDisabled != null && dataDisabled !== false) || undefined
-})
+const isDisabled = computed(() => props.disabled || isDataDisabled(attrs) || undefined)
 
 const ariaDisabled = computed(() => (attrs as any)['aria-disabled'] ?? isDisabled.value)
 
@@ -79,6 +76,13 @@ function onClick(event: MouseEvent) {
   }
 }
 
+/** `data-disabled` items stay focusable, but they cannot be activated with the keyboard. */
+function onKeydown(event: KeyboardEvent) {
+  if (isDataDisabled(attrs) && (event.key === 'Enter' || event.key === ' ')) {
+    event.preventDefault()
+  }
+}
+
 /** Renderable content cannot be interpolated as text. */
 const renderIndicator = (): VNodeChild => props.indicator
 const renderLeftSection = (): VNodeChild => leftSection.value
@@ -92,7 +96,7 @@ const renderRightSection = (): VNodeChild => rightSection.value
     :type="props.component === 'button' ? 'button' : undefined"
     :role="(attrs as any).role ?? 'menuitem'"
     :tabindex="ctx.menuItemTabIndex"
-    :disabled="props.disabled"
+    :disabled="props.disabled || undefined"
     :aria-disabled="ariaDisabled"
     data-menu-item=""
     :data-disabled="isDisabled"
@@ -100,6 +104,7 @@ const renderRightSection = (): VNodeChild => rightSection.value
     :unstyled="ctx.unstyled"
     @mousedown="onMousedown"
     @click="onClick"
+    @keydown="onKeydown"
   >
     <span v-if="withIndicator" v-bind="partStyles('itemIndicator')">
       <component :is="renderIndicator" />

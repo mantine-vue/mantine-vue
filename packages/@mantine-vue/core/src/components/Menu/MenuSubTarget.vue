@@ -23,6 +23,9 @@ const attrs = useAttrs()
 const ctx = useMenuContext()
 const { dir } = useDirection()
 
+const isItemDisabled = (event: Event) =>
+  (event.currentTarget as HTMLElement).hasAttribute('data-disabled')
+
 /** Clones the child with the submenu trigger handlers merged in. */
 function renderChild(): VNodeChild {
   const child = one({ default: slots.default }, 'Menu.Sub.Target')
@@ -31,11 +34,15 @@ function renderChild(): VNodeChild {
     child,
     {
       // `cloneVNode(..., true)` merges these with the child's own listeners, which run first.
-      onClick: () => ctx.toggleDropdown(),
+      onClick: (event: MouseEvent) => {
+        if (!isItemDisabled(event)) {
+          ctx.toggleDropdown()
+        }
+      },
       onMouseenter: ctx.openDropdown,
       onMouseleave: ctx.closeDropdown,
       onKeydown: (event: KeyboardEvent) => {
-        if (event.defaultPrevented) {
+        if (event.defaultPrevented || isItemDisabled(event)) {
           return
         }
 

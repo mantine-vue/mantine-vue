@@ -263,9 +263,10 @@ describe('@mantine-vue/core/Menu', () => {
     expect(getByRole('menu').style.zIndex).toBe('452')
   })
 
-  it('correctly handles withArrow={true}', () => {
+  it('renders the arrow as a presentational element (issue #8971)', () => {
     render(() => TestContainer({ defaultOpened: true, withArrow: true }))
-    expect(document.querySelectorAll('.mantine-Menu-arrow')).toHaveLength(1)
+    const arrow = getByRole('menu').querySelector('.mantine-Menu-arrow')
+    expect(arrow!.getAttribute('role')).toBe('presentation')
   })
 
   it('correctly handles withArrow={false}', () => {
@@ -273,17 +274,103 @@ describe('@mantine-vue/core/Menu', () => {
     expect(document.querySelectorAll('.mantine-Menu-arrow')).toHaveLength(0)
   })
 
-  it('assigns role="presentation" to non-menuitem children of role="menu" (issue #8971)', () => {
-    render(() => TestContainer({ defaultOpened: true, withArrow: true }))
-    const menu = getByRole('menu')
+  it('focuses the dropdown until the first item is focused with ArrowDown (issue #9623)', async () => {
+    render(() => TestContainer())
+    await userEvent.click(getControl())
+    await waitFor(() => expect(document.activeElement).toBe(getByRole('menu')))
 
-    const autofocusPlaceholder = menu.querySelector('[data-autofocus]')
-    expect(autofocusPlaceholder).not.toBe(null)
-    expect(autofocusPlaceholder!.getAttribute('role')).toBe('presentation')
+    await press('ArrowDown')
+    expect(document.activeElement).toBe(itemButton('test-item-1'))
+  })
 
-    const arrow = menu.querySelector('.mantine-Menu-arrow')
-    expect(arrow).not.toBe(null)
-    expect(arrow!.getAttribute('role')).toBe('presentation')
+  it('focuses the first item with ArrowUp when no item is focused', async () => {
+    render(() => TestContainer())
+    await userEvent.click(getControl())
+    await waitFor(() => expect(document.activeElement).toBe(getByRole('menu')))
+    await press('ArrowUp')
+    expect(document.activeElement).toBe(itemButton('test-item-1'))
+  })
+
+  it('focuses the first item when withInitialFocusPlaceholder is false', async () => {
+    render(() => TestContainer({ defaultOpened: true, withInitialFocusPlaceholder: false }))
+    await waitFor(() => expect(document.activeElement).toBe(itemButton('test-item-1')))
+  })
+
+  it('lets arrow keys return to a data-disabled item and skips items with the disabled prop', async () => {
+    render(() =>
+      OpenedMenu(
+        () => [
+          h(Menu.Item, { 'data-disabled': true }, () => 'First'),
+          h(Menu.Item, { disabled: true }, () => 'Unavailable'),
+          h(
+            Menu.Item,
+            { component: 'a', href: '#unavailable', disabled: true } as any,
+            () => 'Unavailable link',
+          ),
+          h(Menu.Item, { component: 'a', href: '#second' } as any, () => 'Second'),
+        ],
+        { trapFocus: false },
+      ),
+    )
+    const first = getByRole('menuitem', { name: 'First' })
+    const second = getByRole('menuitem', { name: 'Second' })
+    await fireEvent.keyDown(getByRole('menu'), { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(first)
+    await press('ArrowDown')
+    expect(document.activeElement).toBe(second)
+    await press('ArrowUp')
+    expect(document.activeElement).toBe(first)
+  })
+
+  it('keeps data-disabled items focusable without activating them from the keyboard', async () => {
+    const onClick = vi.fn()
+    const onRadioChange = vi.fn()
+    render(() =>
+      OpenedMenu(
+        () => [
+          h(Menu.Item, { 'data-disabled': true, onClick }, () => 'Edit'),
+          h(Menu.CheckboxItem, { 'data-disabled': true }, () => 'Show grid'),
+          h(Menu.RadioGroup, { onChange: onRadioChange } as any, () =>
+            h(Menu.RadioItem, { value: 'a', 'data-disabled': true }, () => 'Ascending'),
+          ),
+          h(Menu.Sub, null, () => [
+            h(Menu.Sub.Target, null, () =>
+              h(Menu.Sub.Item, { 'data-disabled': true }, () => 'More'),
+            ),
+            h(Menu.Sub.Dropdown, null, () => h(Menu.Item, null, () => 'Child')),
+          ]),
+          h(Menu.Item, null, () => 'Last'),
+        ],
+        { loop: false, trapFocus: false },
+      ),
+    )
+
+    getByRole('menuitem', { name: 'Edit' }).focus()
+    for (const key of ['Enter', ' ']) {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      document.activeElement!.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    }
+    expect(onClick).not.toHaveBeenCalled()
+
+    await press('ArrowDown')
+    const checkboxItem = getByRole('menuitemcheckbox')
+    expect(document.activeElement).toBe(checkboxItem)
+    await userEvent.click(checkboxItem)
+    expect(checkboxItem.getAttribute('aria-checked')).toBe('false')
+
+    await press('ArrowDown')
+    expect(document.activeElement).toBe(getByRole('menuitemradio'))
+    await userEvent.click(getByRole('menuitemradio'))
+    expect(onRadioChange).not.toHaveBeenCalled()
+
+    await press('ArrowDown')
+    await press('ArrowRight')
+    await settle(30)
+    expect(document.activeElement).toBe(getByRole('menuitem', { name: 'More' }))
+    expect(queryAllByText('Child')).toHaveLength(0)
+    await press('ArrowDown')
+    expect(document.activeElement).toBe(getByRole('menuitem', { name: 'Last' }))
   })
 
   it('exposes related components as static properties', async () => {

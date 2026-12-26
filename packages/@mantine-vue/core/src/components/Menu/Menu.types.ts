@@ -72,8 +72,8 @@ export interface MenuProps extends PopoverProps {
   menuItemTabIndex?: -1 | 0
 
   /**
-   * If set, an invisible element receives the initial focus so the dropdown does not
-   * steal it from the first item. Ignored when the dropdown contains a `Menu.Search`.
+   * Focuses the dropdown instead of the first item when the menu opens without `Menu.Search`.
+   * Set to `false` for custom focus management.
    *
    * @default true
    */

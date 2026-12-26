@@ -3,7 +3,7 @@ import { cloneVNode, h, nextTick, useAttrs, useSlots, type VNodeChild } from 'vu
 import { PopoverTarget } from '../Popover'
 import { usePopoverContext } from '../Popover/Popover.context'
 import { useMenuContext } from './Menu.context'
-import { menuItems } from './menu-utils'
+import { focusableMenuItems } from './menu-utils'
 import { one } from '../Popover/popover-utils'
 import type { MenuSlots, MenuTargetProps } from './Menu.types'
 
@@ -59,7 +59,9 @@ function renderChild(): VNodeChild {
         if (event.key === 'ArrowDown') {
           event.preventDefault()
           ctx.openDropdown()
-          nextTick(() => menuItems(document.querySelector('[data-menu-dropdown]'))[0]?.focus())
+          nextTick(() =>
+            focusableMenuItems(document.querySelector('[data-menu-dropdown]'))[0]?.focus(),
+          )
         }
       },
     },

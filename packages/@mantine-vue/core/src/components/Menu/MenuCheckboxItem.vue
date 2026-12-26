@@ -12,6 +12,7 @@ import {
 import { CheckIcon } from '../Checkbox/CheckIcon'
 import MenuItem from './MenuItem.vue'
 import { useMenuContext } from './Menu.context'
+import { isDataDisabled } from './menu-utils'
 import { MenuCheckboxGroupKey } from './Menu.select-context'
 import type { MenuCheckboxItemProps, MenuCheckboxItemSlots } from './Menu.types'
 
@@ -62,6 +63,10 @@ const checked = computed(
 const controlled = () => props.checked !== undefined || (!!group && props.value != null)
 
 function toggle() {
+  if (isDataDisabled(attrs)) {
+    return
+  }
+
   const next = !checked.value
 
   if (!hasOwnListener() && group && props.value != null) {
