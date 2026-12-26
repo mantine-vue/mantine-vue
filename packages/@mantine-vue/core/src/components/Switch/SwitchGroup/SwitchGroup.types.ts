@@ -4,21 +4,25 @@ import type {
   DataAttributes,
   MantineNode,
   MantineSize,
+  Primitive,
   StylesApiProps,
 } from '../../../core'
 
 export interface SwitchGroupContextValue {
-  /** Values of the currently selected switches. */
+  /** Values of the currently selected switches, always serialized to strings. */
   value: string[]
 
-  /** Called with the changed switch value, or its change event. */
-  onChange: (eventOrValue: Event | string) => void
+  /** Original values of the selected switches, set only when some of them are not strings. */
+  rawValue?: Primitive[]
+
+  /** Called with the changed switch value, or its change event and original value. */
+  onChange: (eventOrValue: Event | string, inputValue?: unknown) => void
 
   /** Size shared with every switch that does not set its own. */
   size?: string | number
 
   /** Reports whether a given switch value must be disabled. */
-  isDisabled?: (value: string) => boolean
+  isDisabled?: (value: string, selected?: boolean) => boolean
 }
 
 export interface SwitchGroupSlots {
@@ -38,10 +42,10 @@ export interface SwitchGroupSlots {
 /** Props declared by `SwitchGroup` itself. See `SwitchGroupProps` for the full public type. */
 export interface SwitchGroupOwnProps extends StylesApiProps<SwitchGroupProps> {
   /** Selected values, bound with `v-model`. */
-  modelValue?: string[]
+  modelValue?: Primitive[]
 
   /** Uncontrolled initial selected values. */
-  defaultValue?: string[]
+  defaultValue?: Primitive[]
 
   /** Controls the size of every switch in the group that does not set its own `size`. */
   size?: MantineSize | (string & {})

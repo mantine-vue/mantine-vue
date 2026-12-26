@@ -35,7 +35,7 @@ export { varsResolver, defaultProps }
 </script>
 
 <script setup lang="ts">
-import type { RootRefProps } from '../../core'
+import type { Primitive, RootRefProps } from '../../core'
 import { ref, computed, h, useAttrs, useSlots } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
 import { Box, extractStyleProps, omitAttrs, useProps, useStyles } from '../../core'
@@ -56,6 +56,7 @@ const rawProps = withDefaults(defineProps<ChipOwnProps & RootRefProps<Element>>(
   autoContrast: undefined,
   // `icon` is tri-state: `undefined` uses the default check icon, `null`/`false` hides it.
   icon: undefined,
+  value: undefined,
   disabled: false,
   readOnly: false,
   unstyled: false,
@@ -101,7 +102,13 @@ const getStyles = useStyles({
 })
 
 const id = computed(() => uuid.value || props.id || '')
-const chipValue = computed(() => props.value ?? String(attrs.value ?? ''))
+const chipValue = computed(() => props.value ?? (attrs.value as Primitive) ?? '')
+
+/** Checkboxes of a multiple group keep their own names. */
+const name = computed(
+  () =>
+    (attrs.name as string | undefined) ?? (groupContext?.multiple ? undefined : groupContext?.name),
+)
 
 const checked = computed(() =>
   groupContext ? groupContext.isChipSelected(chipValue.value) : value.value,
@@ -150,7 +157,7 @@ function onChange(event: Event) {
   const nextChecked = (event.currentTarget as HTMLInputElement).checked
 
   if (groupContext) {
-    groupContext.onChange(event)
+    groupContext.onChange(event, chipValue.value)
   }
 
   setValue(nextChecked)
@@ -184,6 +191,7 @@ const inputAttrs = computed(() => splitAttrs.value.rest)
       v-bind="{ ...inputAttrs, ...getStyles('input') }"
       :id="id"
       :type="inputType"
+      :name="name"
       :checked="checked"
       :disabled="props.disabled"
       :readonly="props.readOnly"

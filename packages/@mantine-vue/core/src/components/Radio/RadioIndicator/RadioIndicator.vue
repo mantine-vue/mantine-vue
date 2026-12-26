@@ -1,4 +1,5 @@
 <script lang="ts">
+import { isNumberLike } from '@mantine-vue/utils'
 import {
   createVarsResolver,
   getAutoContrastValue,
@@ -32,16 +33,22 @@ const varsResolver = createVarsResolver<any>(
           ? lightColors.color
           : getThemeColor(color, theme)
 
+    const radioSize = getSize(size, 'radio-size')
+
     return {
       indicator: {
-        '--radio-size': getSize(size, 'radio-size'),
+        '--radio-size': radioSize,
         '--radio-radius': radius === undefined ? undefined : getRadius(radius),
         '--radio-color': resolvedColor,
         '--radio-bg': lightColors?.background,
         '--radio-icon-size':
+          typeof size === 'number' ? `calc(${radioSize} * 0.4)` : getSize(size, 'radio-icon-size'),
+        '--radio-icon-padding':
           typeof size === 'number'
-            ? `calc(${getSize(size, 'radio-size')} * 0.4)`
-            : getSize(size, 'radio-icon-size'),
+            ? `calc(${radioSize} * 0.3)`
+            : isNumberLike(size)
+              ? '0px'
+              : getSize(size, 'radio-icon-padding'),
         '--radio-icon-color': iconColor
           ? getThemeColor(iconColor, theme)
           : lightColors
@@ -58,7 +65,7 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs } from 'vue'
+import { ref, computed, useAttrs, useSlots } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import { Box, useProps, useStyles } from '../../../core'
 import { RadioIcon } from '../RadioIcon'
@@ -85,6 +92,7 @@ const rawProps = withDefaults(defineProps<RadioIndicatorOwnProps & RootRefProps<
 defineSlots<RadioIndicatorSlots>()
 const props = useProps('RadioIndicator', { size: 'sm', variant: 'filled' } as const, rawProps)
 const attrs = useAttrs()
+const slots = useSlots()
 const cardContext = useRadioCardContext()
 const getStyles = useStyles({
   name: 'RadioIndicator',
@@ -101,6 +109,8 @@ const iconStyles = computed(() => getStyles('icon'))
 const checked = computed(() =>
   typeof props.checked === 'boolean' ? props.checked : cardContext?.checked || false,
 )
+
+const withDot = computed(() => !slots.icon && (props.icon || RadioIcon) === RadioIcon)
 
 const rootElement = ref<Element | null>(null)
 
@@ -121,7 +131,7 @@ defineExpose({ rootElement })
     }"
     :variant="props.variant"
     :size="props.size"
-    :mod="[{ checked, disabled: props.disabled }, props.mod]"
+    :mod="[{ checked, disabled: props.disabled, 'radio-dot': withDot }, props.mod]"
   >
     <slot name="icon" v-bind="iconStyles">
       <component :is="props.icon || RadioIcon" v-bind="iconStyles" />

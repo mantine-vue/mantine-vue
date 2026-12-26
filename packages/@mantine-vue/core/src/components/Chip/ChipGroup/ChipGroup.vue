@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { provide } from 'vue'
-import { useUncontrolled } from '@mantine-vue/hooks'
+import { useId, useUncontrolled } from '@mantine-vue/hooks'
+import type { Primitive } from '../../../core'
+import { getGroupInputValue } from '../../../utils/get-group-input-value'
 import { ChipGroupContextKey } from './ChipGroup.context'
 import type { ChipGroupProps, ChipGroupSlots, ChipGroupValue } from './ChipGroup.types'
 
@@ -13,11 +15,13 @@ const props = withDefaults(defineProps<ChipGroupProps>(), {
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: ChipGroupValue]
-  change: [value: ChipGroupValue]
+  'update:modelValue': [value: any]
+  change: [value: any]
 }>()
 
 defineSlots<ChipGroupSlots>()
+
+const groupName = useId(props.name)
 
 const [value, setValue] = useUncontrolled<ChipGroupValue>({
   value: () => props.modelValue,
@@ -29,12 +33,12 @@ const [value, setValue] = useUncontrolled<ChipGroupValue>({
   },
 })
 
-function isChipSelected(chipValue: string) {
+function isChipSelected(chipValue: Primitive) {
   return Array.isArray(value.value) ? value.value.includes(chipValue) : value.value === chipValue
 }
 
-function handleChange(event: Event) {
-  const chipValue = String((event.currentTarget as HTMLInputElement | null)?.value ?? '')
+function handleChange(event: Event, inputValue?: unknown) {
+  const chipValue = getGroupInputValue(event, inputValue)
 
   if (Array.isArray(value.value)) {
     setValue(
@@ -53,6 +57,9 @@ provide(ChipGroupContextKey, {
   onChange: handleChange,
   get multiple() {
     return props.multiple
+  },
+  get name() {
+    return props.name || groupName.value
   },
 })
 </script>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, provide, useAttrs, useSlots } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useProps } from '../../../core'
+import { resolveNode, useProps, type Primitive } from '../../../core'
 import { InputWrapper } from '../../Input'
 import { InputsGroupFieldset } from '../../../utils'
+import { getGroupInputValue } from '../../../utils/get-group-input-value'
 import { RadioGroupContextKey } from './RadioGroup.context'
 import type { RadioGroupOwnProps, RadioGroupSlots } from './RadioGroup.types'
 
@@ -16,14 +17,16 @@ const rawProps = withDefaults(defineProps<RadioGroupOwnProps>(), {
   label: undefined,
   description: undefined,
   error: undefined,
+  modelValue: undefined,
+  defaultValue: undefined,
   readOnly: false,
   disabled: false,
   unstyled: false,
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string | null]
-  change: [value: string | null]
+  'update:modelValue': [value: any]
+  change: [value: any]
 }>()
 
 defineSlots<RadioGroupSlots>()
@@ -35,7 +38,7 @@ const props = useProps('RadioGroup', null, rawProps)
 
 const name = useId(props.name)
 
-const [value, setValue] = useUncontrolled<string | null>({
+const [value, setValue] = useUncontrolled<Primitive>({
   value: () => props.modelValue,
   defaultValue: props.defaultValue,
   finalValue: '',
@@ -45,22 +48,19 @@ const [value, setValue] = useUncontrolled<string | null>({
   },
 })
 
-function handleChange(eventOrValue: Event | string) {
-  if (props.readOnly) {
-    return
+function handleChange(eventOrValue: Event | string, inputValue?: unknown) {
+  if (!props.readOnly) {
+    setValue(getGroupInputValue(eventOrValue, inputValue))
   }
-
-  setValue(
-    typeof eventOrValue === 'string'
-      ? eventOrValue
-      : String((eventOrValue.currentTarget as HTMLInputElement | null)?.value ?? ''),
-  )
 }
 
 /** Getters keep the provided object reactive without changing the shape consumers read. */
 provide(RadioGroupContextKey, {
   get value() {
-    return value.value
+    return value.value === null ? null : String(value.value)
+  },
+  get rawValue() {
+    return typeof value.value === 'string' || value.value === null ? undefined : value.value
   },
   onChange: handleChange,
   get size() {

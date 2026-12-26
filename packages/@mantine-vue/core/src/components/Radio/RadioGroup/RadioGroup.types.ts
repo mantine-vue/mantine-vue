@@ -4,15 +4,19 @@ import type {
   DataAttributes,
   MantineNode,
   MantineSize,
+  Primitive,
   StylesApiProps,
 } from '../../../core'
 
 export interface RadioGroupContextValue {
-  /** Value of the currently selected radio. */
+  /** Value of the currently selected radio, always serialized to a string. */
   value: string | null
 
-  /** Called with the selected radio value, or its change event. */
-  onChange: (eventOrValue: Event | string) => void
+  /** Original value of the selected radio, set only when it is not a string. */
+  rawValue?: Primitive
+
+  /** Called with the selected radio value, or its change event and original value. */
+  onChange: (eventOrValue: Event | string, inputValue?: unknown) => void
 
   /** Size shared with every radio that does not set its own. */
   size?: string | number
@@ -41,10 +45,10 @@ export interface RadioGroupSlots {
 /** Props declared by `RadioGroup` itself. See `RadioGroupProps` for the full public type. */
 export interface RadioGroupOwnProps extends StylesApiProps<RadioGroupProps> {
   /** Selected value, bound with `v-model`. */
-  modelValue?: string | null
+  modelValue?: Primitive
 
   /** Uncontrolled initial selected value. */
-  defaultValue?: string | null
+  defaultValue?: Primitive
 
   /** Controls the size of every radio in the group that does not set its own `size`. */
   size?: MantineSize

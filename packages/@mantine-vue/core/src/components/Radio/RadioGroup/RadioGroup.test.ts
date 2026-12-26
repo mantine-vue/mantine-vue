@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, ref } from 'vue'
+import { defineComponent, h, provide, ref } from 'vue'
 import { getAllByRole, getByRole, render, tests, userEvent, flush } from '@mantine-vue-tests/core'
 import { Radio } from '../Radio'
-import { RadioGroup } from './RadioGroup'
+import { RadioGroup, RadioGroupContextKey, useRadioGroupContext } from './RadioGroup'
 
 const defaultProps = {
   label: 'test-label',
@@ -170,5 +170,40 @@ describe('@mantine-vue/core/RadioGroup', () => {
       )
       expect(container.querySelector('.mantine-Radio-root')!.getAttribute('data-size')).toBe('xl')
     })
+  })
+
+  it('selects a numeric value without selecting its string equivalent', async () => {
+    const onChange = vi.fn()
+    const Selection = defineComponent(() => {
+      const group = useRadioGroupContext()!
+      return () => h('output', `${typeof group.value}:${group.value}`)
+    })
+    render(() =>
+      h(RadioGroup, { defaultValue: '0', onChange }, () => [
+        h(Radio, { value: '0' }),
+        h(Radio, { value: 0 } as any),
+        h(Selection),
+      ]),
+    )
+    await userEvent.click(radios()[1])
+    expect(onChange).toHaveBeenCalledWith(0)
+    expect(radios()[1].checked).toBe(true)
+    expect(radios()[0].checked).toBe(false)
+    expect(document.querySelector('output')!.textContent).toBe('string:0')
+  })
+
+  it('sends the input event to a custom provider for numeric options', async () => {
+    const onChange = vi.fn()
+    const Provider = defineComponent((_, { slots }) => {
+      provide(RadioGroupContextKey, {
+        value: null,
+        name: 'choice',
+        onChange: (event) => onChange(typeof event === 'string' ? event : event.currentTarget),
+      })
+      return () => slots.default?.()
+    })
+    render(() => h(Provider, null, { default: () => h(Radio, { value: 2 } as any) }))
+    await userEvent.click(radios()[0])
+    expect(onChange).toHaveBeenCalledWith(radios()[0])
   })
 })

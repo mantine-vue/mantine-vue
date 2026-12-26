@@ -7,6 +7,7 @@ import type {
   MantineColor,
   MantineRadius,
   MantineSize,
+  Primitive,
   StylesApiProps,
   Factory,
 } from '../../core'
@@ -90,7 +91,7 @@ export interface ChipOwnProps extends StylesApiProps<ChipFactory> {
   color?: MantineColor
 
   /** Value used to associate the chip with the enclosing `Chip.Group`. */
-  value?: string
+  value?: Primitive
 
   /**
    * Sets the `disabled` attribute on the input.
