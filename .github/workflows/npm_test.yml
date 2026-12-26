@@ -41,6 +41,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build all packages (esm/cjs/types)
         run: yarn build
+      - name: Check public types with NodeNext
+        run: yarn typecheck:nodenext
       - name: Generate and validate documentation
         run: yarn test:docs
       - name: Validate build outputs match package.json exports
