@@ -8,8 +8,7 @@ export default Layout(MDX_DATA.useSplitter)
 
 `use-splitter` hook provides resizable split-pane functionality. It handles pointer drag
 on resize handles, keyboard navigation following the WAI-ARIA Window Splitter pattern,
-collapsible panels and min/max constraints. All sizes are percentages to avoid
-SSR/hydration issues.
+collapsible panels and min/max constraints.
 
 If you need a ready-made component instead, use [Splitter](/core/splitter), which is built
 on top of this hook and provides a declarative API with Styles API integration. `useSplitter`'s
@@ -17,6 +16,15 @@ on top of this hook and provides a declarative API with Styles API integration. 
 directly to native `<div>` elements rather than to Mantine Vue components:
 
 <Demo data={UseSplitterDemos.usage} />
+
+## CSS units
+
+`defaultSize`, `min` and `max` accept CSS units. A number or `%` string is a flexible size
+that shares the leftover space, a `px` or `rem` string is a fixed size that does not change
+when the container is resized. Sizes are reported in the unit they were declared in:
+a `'240px'` pane stays `'240px'` in `sizes` and `onSizeChange`.
+
+<Demo data={UseSplitterDemos.cssUnits} />
 
 ## Vertical orientation
 
@@ -88,9 +96,30 @@ splitter.reset(0) // manually reset panels adjacent to handle 0
 ## Controlled mode
 
 Pass `sizes` and `onSizeChange` to control the sizes externally (`sizes` accepts a
-`MaybeRefOrGetter<number[] | undefined>`). Use `setSizes()` for programmatic updates:
+`MaybeRefOrGetter<SplitterPaneSize[] | undefined>`). Use `setSizes()` for programmatic updates:
 
 <Demo data={UseSplitterDemos.controlled} />
+
+## Reactive options
+
+Options are read at the time of use. Define an option as a getter to keep it reactive:
+
+```ts
+import { ref } from 'vue'
+import { useSplitter } from '@mantine-vue/hooks'
+
+const enabled = ref(true)
+const min = ref(20)
+
+const splitter = useSplitter({
+  get enabled() {
+    return enabled.value
+  },
+  get panels() {
+    return [{ defaultSize: 50, min: min.value }, { defaultSize: 50 }]
+  },
+})
+```
 
 ## Keyboard support
 
@@ -130,16 +159,31 @@ interpreting touch drag as scroll:
 ## Definition
 
 ```ts
+/** A number/`%` is a flexible size, `px`/`rem` is a fixed size */
+type SplitterPaneSize = number | `${number}%` | `${number}px` | `${number}rem`
+
+/** A number/`%` is a percentage of the container, `px`/`rem` is resolved to pixels */
+type SplitterStep = number | `${number}%` | `${number}px` | `${number}rem`
+
 interface UseSplitterPanel {
-  /** Initial size as percentage (0-100). All panels must sum to 100. */
-  defaultSize: number
-  /** Minimum size percentage, `0` by default */
-  min?: number
-  /** Maximum size percentage, `100` by default */
-  max?: number
+  /** Initial size, a number/`%` is flexible, `px`/`rem` is fixed */
+  defaultSize: SplitterPaneSize
+  /** Minimum size, `0` by default */
+  min?: SplitterPaneSize
+  /** Maximum size, no limit by default */
+  max?: SplitterPaneSize
   /** Whether this panel can be collapsed, `false` by default */
   collapsible?: boolean
-  /** Size below which the panel snaps to collapsed (percentage), defaults to `min` */
+  /** Size below which the panel snaps to collapsed, defaults to `min` */
+  collapseThreshold?: SplitterPaneSize
+}
+
+/** Panel configuration resolved to numeric units (percentages or pixels) */
+interface UseSplitterResolvedPanel {
+  defaultSize: number
+  min?: number
+  max?: number
+  collapsible?: boolean
   collapseThreshold?: number
 }
 
@@ -147,10 +191,10 @@ interface UseSplitterRedistributeInput {
   /** Current sizes before applying delta */
   sizes: number[]
   /** Panel configurations */
-  panels: UseSplitterPanel[]
+  panels: UseSplitterResolvedPanel[]
   /** Index of the handle being dragged */
   handleIndex: number
-  /** Requested size change in percentage (positive = grow before-panel) */
+  /** Requested size change in the same units as `sizes` (positive = grow before-panel) */
   delta: number
 }
 
@@ -161,22 +205,22 @@ interface UseSplitterOptions {
   panels: UseSplitterPanel[]
   /** Layout direction, `'horizontal'` by default */
   orientation?: 'horizontal' | 'vertical'
-  /** Controlled sizes (percentages summing to 100) */
-  sizes?: MaybeRefOrGetter<number[] | undefined>
-  /** Called during resize with updated sizes */
-  onSizeChange?: (sizes: number[]) => void
+  /** Controlled sizes, each value keeps the unit it was declared in */
+  sizes?: MaybeRefOrGetter<SplitterPaneSize[] | undefined>
+  /** Called during resize with updated sizes, each value keeps its declared unit */
+  onSizeChange?: (sizes: SplitterPaneSize[]) => void
   /** Called when drag starts */
   onResizeStart?: (handleIndex: number) => void
   /** Called when drag ends */
-  onResizeEnd?: (handleIndex: number, sizes: number[]) => void
+  onResizeEnd?: (handleIndex: number, sizes: SplitterPaneSize[]) => void
   /** Called when a panel collapses or expands */
   onCollapseChange?: (panelIndex: number, collapsed: boolean) => void
   /** How to borrow space from non-adjacent panels when the immediate neighbor is at its min/max */
   redistribute?: 'nearest' | 'equal' | UseSplitterRedistributeFn
-  /** Keyboard step size in percentage, `1` by default */
-  step?: number
-  /** Shift+arrow step size in percentage, `10` by default */
-  shiftStep?: number
+  /** Keyboard step size, `1` by default */
+  step?: SplitterStep
+  /** Shift+arrow step size, `10` by default */
+  shiftStep?: SplitterStep
   /** Text direction for keyboard nav, `'ltr'` by default */
   dir?: 'ltr' | 'rtl'
   /** Restore the two panels adjacent to a handle to their default ratio when the handle is double-clicked, `true` by default */
@@ -188,8 +232,10 @@ interface UseSplitterOptions {
 interface UseSplitterReturnValue<T extends HTMLElement = any> {
   /** Ref callback for the container element */
   ref: (node: T | null) => void
-  /** Current panel sizes as percentages */
-  sizes: Ref<number[]>
+  /** Current panel sizes, each value keeps the unit it was declared in */
+  sizes: Ref<SplitterPaneSize[]>
+  /** Whether sizes are tracked in pixels because any size, limit or step uses a `px`/`rem` unit */
+  pixelMode: Ref<boolean>
   /** Which panels are currently collapsed */
   collapsed: Ref<boolean[]>
   /** Index of handle being dragged, or -1 */
@@ -212,7 +258,7 @@ interface UseSplitterReturnValue<T extends HTMLElement = any> {
     'data-disabled': boolean | undefined
   }
   /** Programmatically set sizes */
-  setSizes: (sizes: number[]) => void
+  setSizes: (sizes: SplitterPaneSize[]) => void
   /** Collapse a panel */
   collapse: (panelIndex: number) => void
   /** Expand a collapsed panel */
@@ -230,15 +276,19 @@ function useSplitter<T extends HTMLElement = any>(
 
 ## Exported types
 
-`UseSplitterPanel`, `UseSplitterOptions`, `UseSplitterReturnValue`, `UseSplitterRedistributeInput`
-and `UseSplitterRedistributeFn` types are exported from the `@mantine-vue/hooks` package:
+`UseSplitterPanel`, `UseSplitterOptions`, `UseSplitterReturnValue`, `UseSplitterRedistributeInput`,
+`UseSplitterRedistributeFn`, `UseSplitterResolvedPanel`, `SplitterPaneSize` and `SplitterStep` types
+are exported from the `@mantine-vue/hooks` package:
 
 ```ts
 import type {
+  SplitterPaneSize,
+  SplitterStep,
   UseSplitterPanel,
   UseSplitterOptions,
   UseSplitterReturnValue,
   UseSplitterRedistributeInput,
   UseSplitterRedistributeFn,
+  UseSplitterResolvedPanel,
 } from '@mantine-vue/hooks'
 ```

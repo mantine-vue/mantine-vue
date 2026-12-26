@@ -20,7 +20,7 @@ const splitter = useSplitter({
   <div :ref="splitter.ref" style="display: flex; height: 200px; border-radius: var(--mantine-radius-md); overflow: hidden;">
     <div
       :style="{
-        width: \`\${splitter.sizes[0]}%\`,
+        width: \`\${splitter.sizes.value[0]}%\`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -31,7 +31,7 @@ const splitter = useSplitter({
         whiteSpace: 'nowrap',
       }"
     >
-      {{ !splitter.collapsed[0] ? \`Panel A (\${Math.round(splitter.sizes[0])}%)\` : '' }}
+      {{ !splitter.collapsed.value[0] ? \`Panel A (\${Math.round(Number(splitter.sizes.value[0]))}%)\` : '' }}
     </div>
     <div
       v-bind="splitter.getHandleProps({ index: 0 })"
@@ -41,7 +41,7 @@ const splitter = useSplitter({
     </div>
     <div
       :style="{
-        width: \`\${splitter.sizes[1]}%\`,
+        width: \`\${splitter.sizes.value[1]}%\`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -50,12 +50,12 @@ const splitter = useSplitter({
         fontWeight: 500,
       }"
     >
-      Panel B ({{ Math.round(splitter.sizes[1]) }}%)
+      Panel B ({{ Math.round(Number(splitter.sizes.value[1])) }}%)
     </div>
   </div>
   <Group mt="md">
     <Button size="xs" @click="splitter.toggleCollapse(0)">
-      {{ splitter.collapsed[0] ? 'Expand Panel A' : 'Collapse Panel A' }}
+      {{ splitter.collapsed.value[0] ? 'Expand Panel A' : 'Collapse Panel A' }}
     </Button>
   </Group>
 </template>
@@ -123,7 +123,7 @@ const Demo = defineComponent({
               },
               splitter.collapsed.value[0]
                 ? ''
-                : `Panel A (${Math.round(splitter.sizes.value[0])}%)`,
+                : `Panel A (${Math.round(Number(splitter.sizes.value[0]))}%)`,
             ),
             h('div', { style: handleStyle, ...splitter.getHandleProps({ index: 0 }) }, [
               h('div', { style: gripStyle }),
@@ -141,7 +141,7 @@ const Demo = defineComponent({
                   fontWeight: 500,
                 },
               },
-              `Panel B (${Math.round(splitter.sizes.value[1])}%)`,
+              `Panel B (${Math.round(Number(splitter.sizes.value[1]))}%)`,
             ),
           ],
         ),
