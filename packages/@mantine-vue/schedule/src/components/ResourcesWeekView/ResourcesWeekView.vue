@@ -259,6 +259,7 @@ const weekEvents = computed(() =>
   }),
 )
 
+const isValidDate = computed(() => dayjs(props.date).isValid())
 const now = computed(() => dayjs(props.getCurrentTime?.() ?? new Date()))
 
 const todayIndex = computed(() =>
@@ -899,7 +900,7 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
 
 <template>
   <ResourcesMonthView
-    v-if="props.layout === 'days'"
+    v-if="isValidDate && props.layout === 'days'"
     v-bind="{ ...attrs, ...dayGridProps }"
     :date="props.date"
     :resources="props.resources"
@@ -927,7 +928,7 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
     </template>
   </ResourcesMonthView>
   <Box
-    v-else
+    v-else-if="isValidDate"
     v-bind="{ ...attrs, ...getStyles('resourcesWeekView') }"
     data-layout="time"
     :root-ref="setRootElement"

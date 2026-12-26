@@ -212,8 +212,10 @@ const firstFocusableDayIndex = computed(() =>
 const expandedEvents = computed(() =>
   getExpandedEvents(
     props.events,
-    weeks.value[0][0],
-    dayjs(weeks.value.at(-1)!.at(-1)!).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+    weeks.value[0]?.[0] ?? '',
+    dayjs(weeks.value.at(-1)?.at(-1) ?? null)
+      .endOf('day')
+      .format('YYYY-MM-DD HH:mm:ss'),
     props.recurrenceExpansionLimit!,
   ),
 )
@@ -458,6 +460,7 @@ const isDraggableEvent = (event: ScheduleEventData) =>
 
 <template>
   <Box
+    v-if="weeks.length > 0"
     v-bind="{ ...attrs, ...getStyles('monthView') }"
     :mod="[
       {

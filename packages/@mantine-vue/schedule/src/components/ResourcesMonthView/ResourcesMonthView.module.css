@@ -111,7 +111,7 @@
   min-height: var(--resources-month-view-row-height);
   position: sticky;
   left: 0;
-  z-index: 4;
+  z-index: 5;
   background-color: var(--mantine-color-body);
   &:where([data-has-groups]) {
     left: var(--resources-month-view-group-label-width);

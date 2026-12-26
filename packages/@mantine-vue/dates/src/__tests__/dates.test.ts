@@ -28,6 +28,7 @@ import {
   padTime,
   toDateString,
 } from '../index'
+import { getMonthDays } from '../utils'
 import { keyToDirection } from '../utils'
 
 describe('@mantine-vue/dates keyboard navigation', () => {
@@ -312,5 +313,22 @@ describe('@mantine-vue/dates SFC regressions', () => {
     expect(day('2024-03-10').attributes('data-first-in-range')).toBe('true')
     expect(day('2024-03-12').attributes('data-in-range')).toBe('true')
     expect(day('2024-03-15').attributes('data-last-in-range')).toBe('true')
+  })
+
+  it('handles invalid months and dates without throwing', () => {
+    expect(getMonthDays('', 1, true)).toEqual([])
+    expect(getStartOfWeek('')).toBe('Invalid Date')
+
+    const wrapper = mount(MantineProvider, {
+      slots: {
+        default: () =>
+          h(DatesProvider, { settings: { consistentWeeks: true } }, () => h(Month, { month: '' })),
+      },
+    })
+    expect(wrapper.find('tbody button').exists()).toBe(false)
+  })
+
+  it.each([0, -3600])('returns an empty time range for step %s', (step) => {
+    expect(getTimeRange('09:00', '17:00', step)).toEqual([])
   })
 })
