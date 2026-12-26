@@ -1,0 +1,114 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfBackend)
+
+Use the server adapter for versioned storage and a collaboration transport for live edits.
+The demos below keep data in memory and reset when you reload the page.
+
+## Load, save and versions
+
+`createPdfServer` sends requests relative to its `url`. `createPdfAutosave` waits 3 seconds after
+the last change by default. It retries failures up to three times, except conflicts and permission errors.
+
+<Demo data={PdfViewerDemos.server} />
+
+<DataTable
+  head={['Request', 'Purpose']}
+  data={[
+    ['GET /{id}', 'Returns the file, with its version as ETag'],
+    [
+      'PUT /{id}',
+      'Stores a new version. Answer 412 when If-Match does not contain the current version',
+    ],
+    [
+      'GET /{id}/versions',
+      'Returns an array with id, createdAt and optional author, comment and size',
+    ],
+    ['GET /{id}/versions/{version}', 'Returns the file of a version'],
+  ]}
+/>
+
+Return the current `ETag` on both GET and PUT. For cross-origin requests, expose the header
+to the browser. The adapter sends the last tag as `If-Match`. A 409 or 412 response rejects
+`save()` with `conflict`. Compare the versions with [PdfCompare](/pdf-viewer/components#comparison)
+before using `force: true` to omit the precondition.
+
+`server.load()` downloads the entire file. For [range requests](/pdf-viewer/performance#large-files),
+pass a URL directly to the viewer.
+
+## Collaboration
+
+Every viewer sends its changes and receives those of the others. A transport connects them.
+
+<Demo data={PdfViewerDemos.collaboration} />
+
+```ts
+import {
+  createPdfCollaboration,
+  createWebSocketTransport,
+  usePdfViewer,
+} from '@mantine-vue/pdf-viewer'
+
+const collaboration = createPdfCollaboration({
+  transport: createWebSocketTransport({
+    url: () => 'wss://example.com/documents/42',
+  }),
+  load: () => fetch('/api/documents/42/operations').then((response) => response.json()),
+})
+
+const controller = usePdfViewer({
+  source: '/api/documents/42',
+  plugins: [collaboration.plugin],
+})
+```
+
+The server has to send each message to all others of the same document. To let someone join when nobody
+else is there, store the latest operation for each `key`, and return them from `load`.
+
+- Annotations, fields, values and attachments merge by ID. The page list is one operation.
+  Concurrent edits to the same key use the operation counter and client ID to choose a winner.
+- Changes that were made without a connection are sent when it is back.
+- Files, such as inserted documents, are sent as text with the messages. Use `files` for
+  anything larger.
+- Passwords are not sent. Redaction and other steps that rewrite the file should be done after the
+  session.
+- Check on the server who may change something, since clients can send any message.
+
+`createBroadcastTransport` connects tabs of one browser, and `createMemoryHub` is meant for tests.
+
+## Processing on a server
+
+`processor` writes, signs and verifies files. Implement `PdfProcessor` with requests to do this on a server,
+or move processing to a browser worker. `createWorkerProcessor` delegates signing to its fallback
+on the main thread. Call `processor.destroy()` when you finish using the worker.
+
+```ts
+// pdf.worker.ts
+import { createLibPdfProcessor, exposePdfProcessor } from '@mantine-vue/pdf-viewer'
+
+exposePdfProcessor(self, createLibPdfProcessor())
+```
+
+```ts
+import { createLibPdfProcessor, createWorkerProcessor } from '@mantine-vue/pdf-viewer'
+
+const processor = createWorkerProcessor(
+  () => new Worker(new URL('./pdf.worker.ts', import.meta.url), { type: 'module' }),
+  createLibPdfProcessor(),
+)
+```
+
+## Conversion
+
+Browsers cannot convert Office documents well. `createPdfConverter` sends a file to a service of your own, for example
+one with LibreOffice.
+
+```ts
+import { createPdfConverter } from '@mantine-vue/pdf-viewer'
+
+const converter = createPdfConverter({ url: '/api/convert' })
+
+await controller.open(await converter.convert(wordFile, { to: 'pdf' }))
+```

@@ -1,0 +1,53 @@
+/* The size and position are calculated by the viewer, since a page can be cropped and rotated. */
+.layer {
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  caret-color: CanvasText;
+  forced-color-adjust: none;
+
+  & :is(span, br) {
+    position: absolute;
+    color: transparent;
+    white-space: pre;
+    cursor: text;
+    transform-origin: 0 0;
+    user-select: text;
+  }
+
+  & > :not(:global(.markedContent)),
+  & :global(.markedContent) span:not(:global(.markedContent)) {
+    --font-height: 0;
+    --scale-x: 1;
+    --rotate: 0deg;
+
+    font-size: calc(var(--text-scale-factor) * var(--font-height));
+    transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+  }
+
+  & :global(.markedContent) {
+    display: contents;
+  }
+
+  & span[role='img'] {
+    cursor: default;
+    user-select: none;
+  }
+
+  & ::selection {
+    background: color-mix(in srgb, AccentColor, transparent 55%);
+  }
+
+  & br::selection {
+    background: transparent;
+  }
+}

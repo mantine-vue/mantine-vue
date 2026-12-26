@@ -1,0 +1,72 @@
+.root {
+  --pdf-border: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 360px;
+}
+
+.tabs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-items: flex-end;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: flex;
+  flex: 0 1 220px;
+  gap: 4px;
+  align-items: center;
+  min-width: 110px;
+  padding: 6px 8px 6px 12px;
+  font-size: var(--mantine-font-size-sm);
+  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  border: 1px solid var(--pdf-border);
+  border-bottom: 0;
+  border-radius: var(--mantine-radius-sm) var(--mantine-radius-sm) 0 0;
+
+  &[data-active] {
+    color: var(--mantine-color-text);
+    background-color: var(--mantine-color-body);
+  }
+}
+
+.tabButton {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  border-radius: 2px;
+}
+
+.tabName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unsaved {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background-color: var(--mantine-primary-color-filled);
+  border-radius: 50%;
+}
+
+.content {
+  flex: 1;
+  min-height: 0;
+}
+
+.empty {
+  display: grid;
+  height: 100%;
+  border: 1px solid var(--pdf-border);
+  place-items: center;
+}

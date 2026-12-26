@@ -1,0 +1,109 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.UsePdfViewer)
+
+Call `usePdfViewer` in Vue setup to manage a PDF from your own controls. You can also pass the
+controller to `PdfViewer`. In that case, set the source, permissions, engines and plugins on the
+controller. The component uses that controller instead of creating one from its props.
+
+<Demo data={PdfViewerDemos.headless} />
+
+## Options
+
+- `source` accepts a PDF source, ref or getter. Changing it opens the new document. Set it to
+  `null` to close the document. The viewer reads `fileName` and `password` when opening a file.
+- Use `defaultView` for the initial view and `isRtl` for the reading direction.
+- Set `user`, `permissions`, `readOnly` and `enforceDocumentPermissions` to control available actions.
+- Configure processing with `engine`, `processor`, `contentEngine`, `ocr` and `fonts`.
+- Set `historyLimit` (100 by default), `maxFileSize` in bytes, `drafts` and `draftDelay` (1500 ms by default).
+- Use `signatureStorage` for saved signatures and `trustedCertificates` for verification.
+- Use `plugins` to add behavior and `resolveSource` to load files referenced by remote changes.
+
+## Controller
+
+<DataTable
+  head={['Part', 'Purpose']}
+  data={[
+    [
+      'status, error, progress, busy',
+      'State of the document: empty, loading, ready or error, and long tasks',
+    ],
+    ['name, pageList, pageCount(), isDirty', 'The open document'],
+    ['open, create, close', 'Open a file, create a blank page or close the current document'],
+    ['can(permission, annotation?)', 'Whether something is allowed'],
+    [
+      'on(event, listener)',
+      'Subscribe to open, close, change, activity, error, notice, save or fieldClick',
+    ],
+    ['attempt(task)', 'Runs a task and reports errors in the viewer instead of throwing them'],
+    ['view', 'Page, zoom, rotation, layout and navigation'],
+    ['search, text, speech', 'Search, extract text and read aloud'],
+    ['annotations', 'Annotations and comments'],
+    ['forms', 'Fields and values'],
+    ['pages', 'Order and size of pages, decorations'],
+    ['content', 'Content of pages, outline, metadata, attachments, layers and text recognition'],
+    ['security', 'Redaction, passwords and hidden information'],
+    ['signatures', 'Electronic and digital signatures'],
+    ['output', 'Files, images and printing'],
+    ['history, drafts', 'Undo, redo and unsaved changes'],
+    ['core', 'Internal parts, which may change between versions'],
+  ]}
+/>
+
+Use `controller.status.value` for nested refs. Vue unwraps top-level refs in templates, as in
+the demo above.
+
+`open()` resolves to `true` on success. On failure, check `controller.error.value`. Wait for
+`forms.load()` before reading or filling fields programmatically.
+
+```ts
+import { usePdfViewer } from '@mantine-vue/pdf-viewer'
+
+const controller = usePdfViewer()
+
+async function fillContract() {
+  if (!(await controller.open('/contract.pdf'))) return
+
+  await controller.forms.load()
+  controller.forms.setValues({ client: 'Acme' })
+  await controller.attempt(() => controller.output.download({ flattenForms: true }))
+}
+```
+
+Methods that require a permission or a missing engine can throw a `PdfError`. Wrap the call in
+`attempt()` to report the error through the controller and return `undefined`.
+
+## Plugins
+
+A plugin receives the controller in `setup`. Return a cleanup function to unsubscribe when Vue disposes the scope.
+
+```ts
+import type { PdfPlugin } from '@mantine-vue/pdf-viewer'
+
+export const tracking: PdfPlugin = {
+  name: 'tracking',
+  setup(controller) {
+    return controller.on('activity', ({ type }) => analytics.track(`pdf:${type}`))
+  },
+}
+```
+
+## Engines
+
+Each engine is an object with a few functions, so that it can be replaced by another library or a server.
+
+<DataTable
+  head={['Option', 'Interface', 'Default']}
+  data={[
+    ['engine', 'PdfRenderEngine: draws pages and reads text', 'createPdfJsEngine()'],
+    ['processor', 'PdfProcessor: writes, signs and verifies files', 'createLibPdfProcessor()'],
+    [
+      'contentEngine',
+      'PdfContentEngine: changes and redacts content',
+      'None, see createPdfiumEngine()',
+    ],
+    ['ocr', 'PdfOcrEngine: recognizes text', 'None, see createTesseractOcr()'],
+  ]}
+/>

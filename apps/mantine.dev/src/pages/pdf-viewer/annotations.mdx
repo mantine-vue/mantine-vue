@@ -1,0 +1,70 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfAnnotations)
+
+## Tools
+
+Highlights, underlines, strikethrough, pen, eraser, rectangles, ellipses, lines, arrows, polygons, clouds, notes,
+text boxes, stamps, images, links and measurements. Color, opacity, width, fill, line ends and fonts are
+set for each kind and remembered while the viewer is open.
+
+<Demo data={PdfViewerDemos.annotations} />
+
+Select several annotations with Shift, or by drawing a rectangle around them. They can be moved,
+aligned, copied, duplicated and locked together. Arrow keys move them by one point, and by ten with Shift.
+
+`tools` limits which tools are offered. `stamps` replaces the built-in stamps, which can also be images.
+
+## Comments
+
+Every annotation can have a comment, a status and replies. Pass `user` to record who wrote something and
+`users` to offer names after an `@`. The ids of mentioned users are in `reply.mentions`. Send notifications from the
+`change` event.
+
+The list of comments can be searched and filtered by kind, author and status. An application that
+stores comments elsewhere can put its own content into the slot `comment`.
+
+## Measurements
+
+Distances, perimeters and areas use the scale of the document, such as 1 cm for 1 m. Users set the scale by
+measuring a known distance or entering it. The value moves with the annotation and is stored in the file.
+See the [engineering example](/pdf-viewer/examples#engineering).
+
+## Changing annotations in code
+
+Positions are in points (1/72 inch) from the bottom left of the unrotated page, as in the file itself.
+
+<Demo data={PdfViewerDemos.annotationApi} />
+
+```ts
+const { annotations } = controller
+
+await annotations.loadAll()
+annotations.update(id, { style: { color: '#e03131' } })
+annotations.reply(id, 'Done', ['ben'])
+annotations.setStatus(id, 'accepted')
+annotations.remove(id)
+```
+
+Call `loadAll()` to include annotations on pages the user has not visited. Use `annotation.data`
+to save application-specific metadata with an annotation.
+
+## Import, export and flattening
+
+Use XFDF to exchange annotations with other PDF readers. Use JSON to preserve viewer-specific
+properties. Await `annotations.exportAs(format)` to get a string. Pass the string to
+`annotations.importFrom(source)` to add annotations and return the number imported.
+
+By default, downloaded annotations remain editable. Flatten them to draw them into the page.
+
+```ts
+await controller.output.download({ flattenAnnotations: true })
+```
+
+## Undo
+
+Use `controller.history.undo()` and `controller.history.redo()` for local changes to annotations,
+pages and forms. `historyLimit` defaults to 100 steps. Applying redactions, sanitizing and
+digitally signing a document clear the history.

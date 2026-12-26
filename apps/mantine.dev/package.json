@@ -10,8 +10,10 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
+    "@embedpdf/pdfium": "^2.15.1",
     "@emoji-mart/data": "^1.2.1",
     "@floating-ui/dom": "^1.0.0",
+    "@libpdf/core": "~0.5.4",
     "@mantine-vue/carousel": "workspace:*",
     "@mantine-vue/charts": "workspace:*",
     "@mantine-vue/code-highlight": "workspace:*",
@@ -32,6 +34,7 @@
     "@mantine-vue/modals": "workspace:*",
     "@mantine-vue/notifications": "workspace:*",
     "@mantine-vue/nprogress": "workspace:*",
+    "@mantine-vue/pdf-viewer": "workspace:*",
     "@mantine-vue/qr-code": "workspace:*",
     "@mantine-vue/schedule": "workspace:*",
     "@mantine-vue/spotlight": "workspace:*",
@@ -72,6 +75,7 @@
     "fuse.js": "^7.3.0",
     "highlight.js": "^11.9.0",
     "lowlight": "^3.1.0",
+    "pdfjs-dist": "^6.5.438",
     "shiki": "^1.22.0",
     "vue": "^3.5.0",
     "vue-echarts": "^8.0.1",

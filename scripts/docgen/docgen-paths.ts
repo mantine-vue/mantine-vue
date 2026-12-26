@@ -18,6 +18,7 @@ export const DOCGEN_SOURCE_PATHS = getPaths([
   'packages/@mantine-vue/gantt/src',
   'packages/@mantine-vue/kanban/src',
   'packages/@mantine-vue/lightbox/src',
+  'packages/@mantine-vue/pdf-viewer/src',
   'packages/@mantine-vue/qr-code/src',
   'packages/@mantine-vue/emoji/src',
   'packages/@mantine-vue/modals/src',

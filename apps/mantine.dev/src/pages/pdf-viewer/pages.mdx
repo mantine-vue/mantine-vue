@@ -1,0 +1,63 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfPages)
+
+<Demo data={PdfViewerDemos.organize} />
+
+Use Ctrl or Shift to select multiple pages. Drag the selection or press Alt with the arrow keys to move it.
+
+Page operations use stable page IDs. Positions such as `at` start at 0, while page ranges start at 1.
+This example assumes at least two open pages and a source file with five or more pages.
+
+```ts
+const { pages, pageList } = controller
+const first = pageList.value[0]!
+const second = pageList.value[1]!
+
+pages.move(second.id, 0)
+pages.rotate([first.id], 90)
+pages.duplicate(first.id)
+pages.remove(second.id)
+pages.insertBlank({ at: 1 })
+await pages.insertFrom(file, { at: 2, range: '1-3, 5' })
+await pages.insertImages(photos)
+```
+
+## Merge, split and extract
+
+`insertFrom` adds pages to the current document. `extract` returns the selected pages as PDF bytes.
+`split` returns an array of objects with zero-based page indexes in `pages` and PDF bytes in `data`.
+
+```ts
+const summary = await pages.extract([first.id])
+const chapters = await pages.split({ ranges: ['1-2', '3-4'] })
+const single = await pages.split({ every: 1 })
+```
+
+The viewer flattens form fields on inserted and duplicated pages to avoid sharing field values across copies.
+
+## Crop
+
+Cropping sets the visible part of a page. **What is outside of it stays in the file**, and can be made
+visible again. Use [redaction](/pdf-viewer/security#redaction) to remove something.
+
+## Page numbers, headers, footers and watermarks
+
+They are added in the mode `pages`, or with `addDecoration`. The text may contain `{page}`, `{pages}`,
+`{label}`, `{date}`, `{title}` and `{number}`, which counts up from `start` with `digits` digits, such as
+for Bates numbers.
+
+```ts
+pages.addDecoration({
+  kind: 'bates',
+  text: 'ACME-{number}',
+  start: 1,
+  digits: 6,
+  position: 'bottom-right',
+  pages: '2-10',
+})
+```
+
+`setLabel` changes the numbers that are shown for pages, such as roman numbers for a preface.

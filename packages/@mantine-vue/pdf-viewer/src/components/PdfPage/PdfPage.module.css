@@ -1,0 +1,38 @@
+.root {
+  position: relative;
+  align-self: flex-start;
+  width: 100%;
+  overflow: hidden;
+  background-color: #fff;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+
+  & > div {
+    position: absolute;
+    inset: 0;
+  }
+
+  & canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.textLayer {
+  z-index: 1;
+}
+
+.error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 12px;
+  font-size: var(--mantine-font-size-sm);
+  color: #495057;
+  text-align: center;
+  place-items: center;
+}

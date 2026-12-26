@@ -1,0 +1,71 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfEditing)
+
+To edit existing text and images or apply redactions, install `@embedpdf/pdfium` and pass
+`contentEngine` to the viewer. Vite resolves the WebAssembly file with `?url`.
+
+```ts
+import wasm from '@embedpdf/pdfium/pdfium.wasm?url'
+import { createPdfiumEngine } from '@mantine-vue/pdf-viewer'
+
+const contentEngine = createPdfiumEngine({ module: () => import('@embedpdf/pdfium'), wasm })
+```
+
+<Demo data={PdfViewerDemos.editing} />
+
+Select text or an image to move, resize, replace or delete it. Use the toolbar to add text, images and links.
+
+PDF text is often split across several objects. Editing one object does not reflow surrounding text.
+If the embedded font lacks a character, the viewer uses a fallback font.
+
+## Text recognition
+
+For image-only scans, install `tesseract.js` and pass an OCR engine to the viewer. It adds an
+invisible text layer for search and selection. Host the worker, core files and language data at
+the paths below or adjust `workerOptions` to match your deployment.
+
+```ts
+import { createTesseractOcr } from '@mantine-vue/pdf-viewer'
+
+const ocr = createTesseractOcr({
+  module: () => import('tesseract.js'),
+  workerOptions: { workerPath: '/ocr/worker.min.js', corePath: '/ocr/core', langPath: '/ocr/lang' },
+})
+```
+
+```vue
+<PdfViewer :source="scan" :ocr="ocr" :languages="[{ value: 'eng', label: 'English' }]" />
+```
+
+To use another OCR provider, implement `PdfOcrEngine.recognize`. Return words with `text`,
+optional `confidence` and a `bbox` in canvas coordinates. Test the adapter with your language
+data and scans before deploying.
+
+## Outline, links and metadata
+
+Entries of the outline can be added, renamed, moved and removed in the sidebar. Links go to a page or an address.
+Title, author, subject and keywords are changed in the menu. Changing them removes the XMP metadata
+of the file, and with it a declaration of conformance such as PDF/A.
+
+```ts
+await controller.content.setMetadata({ title: 'Annual report', author: 'Northwind' })
+controller.content.setOutline([
+  { id: 'intro', title: 'Introduction', pageId: controller.pageList.value[0]!.id, children: [] },
+])
+```
+
+## Reduce the size
+
+`optimize` removes objects that are not needed and can reduce large images.
+
+```ts
+await controller.output.download({ optimize: { maxImageSize: 1600, imageQuality: 0.8 } })
+```
+
+## New documents
+
+`controller.create()` starts with an empty page. `createPdfConverter` converts other formats with a
+service of your own, see [backend integration](/pdf-viewer/backend#conversion).

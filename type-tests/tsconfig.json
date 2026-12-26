@@ -19,6 +19,8 @@
     "./gantt.ts",
     "./Kanban.vue",
     "./kanban.ts",
+    "./PdfViewer.vue",
+    "./pdf-viewer.ts",
     "./public-api.ts",
     "./Polymorphic.vue",
     "./polymorphic.ts",

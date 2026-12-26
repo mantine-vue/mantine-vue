@@ -1,0 +1,113 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfGettingStarted)
+
+Use `PdfViewer` to display a PDF, collect comments, fill out forms and download a copy.
+The viewer uses your Mantine theme and processes documents in the browser.
+
+## Installation
+
+<InstallScript packages="@mantine-vue/pdf-viewer pdfjs-dist@6 @libpdf/core@~0.5.4" />
+
+Use Vue `^3.5.0` and matching versions of all Mantine Vue packages. If you have not set up
+Mantine Vue yet, follow [Getting started](/getting-started) first. Import the styles after those of
+the core package.
+
+```ts
+import '@mantine-vue/core/styles.css'
+import '@mantine-vue/pdf-viewer/styles.css'
+```
+
+Some features need another package. Install it only if you use the feature:
+
+<DataTable
+  head={['Package', 'Needed for']}
+  data={[
+    ['@embedpdf/pdfium', 'Apply redactions or edit existing text and images'],
+    ['tesseract.js', 'Recognizing text on scanned pages in the browser'],
+  ]}
+/>
+
+## Set up the worker
+
+PDF.js reads documents in a web worker. Tell it once where the worker is, for example in `main.ts`.
+Without a worker, documents are read on the main thread, which blocks the page while they are parsed.
+
+```ts
+// Vite
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { configurePdfJs } from '@mantine-vue/pdf-viewer'
+
+configurePdfJs({ workerSrc })
+```
+
+Documents with East Asian text, fonts that are not embedded, or JPEG 2000 images need more files from
+the folder of `pdfjs-dist`. Copy `cmaps`, `standard_fonts`, `wasm` and `iccs` into `public/pdfjs/`.
+Include a trailing slash in each URL.
+
+```ts
+configurePdfJs({
+  workerSrc,
+  cMapUrl: '/pdfjs/cmaps/',
+  standardFontDataUrl: '/pdfjs/standard_fonts/',
+  wasmUrl: '/pdfjs/wasm/',
+  iccUrl: '/pdfjs/iccs/',
+})
+```
+
+### Vite with Yarn Plug'n'Play
+
+If Vite cannot resolve the optional Google Cloud dependencies of `@libpdf/core` and you
+do not use them, create `src/empty-module.ts` containing `export {}`. Add aliases in your Vite config.
+
+```ts
+import { fileURLToPath } from 'node:url'
+import { defineConfig } from 'vite'
+
+const emptyModule = fileURLToPath(new URL('./src/empty-module.ts', import.meta.url))
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@google-cloud/kms': emptyModule,
+      '@google-cloud/secret-manager': emptyModule,
+    },
+  },
+})
+```
+
+## Show a document
+
+`source` is a URL, `File`, `Blob`, `ArrayBuffer`, `Uint8Array`, a stream, or an object with a URL and
+request headers. The viewer fills its container, so give it or its container a height.
+
+<Demo data={PdfViewerDemos.usage} />
+
+For the full set of tools, configure the [content engine](/pdf-viewer/editing).
+The playground uses it for editing and redaction.
+
+## Try the options
+
+<Demo data={PdfViewerDemos.playground} />
+
+## Nuxt and server rendering
+
+During server rendering, the viewer renders an empty frame. It opens the document and starts
+plugins in the browser. In Nuxt, configure the worker in a client plugin.
+
+```ts
+// plugins/pdf.client.ts
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { configurePdfJs } from '@mantine-vue/pdf-viewer'
+
+export default defineNuxtPlugin(() => configurePdfJs({ workerSrc }))
+```
+
+## Next steps
+
+- [PdfViewer component](/pdf-viewer/pdf-viewer) for props, events, slots and methods
+- [Annotations](/pdf-viewer/annotations), [forms](/pdf-viewer/forms) and [signatures](/pdf-viewer/signatures)
+- [Security](/pdf-viewer/security), for guidance on handling untrusted files
+- [Features and limitations](/pdf-viewer/features)

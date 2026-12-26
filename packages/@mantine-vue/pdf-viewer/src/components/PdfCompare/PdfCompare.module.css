@@ -1,0 +1,206 @@
+.root {
+  --pdf-radius: var(--mantine-radius-sm);
+  --pdf-border: light-dark(var(--mantine-color-gray-3), var(--mantine-color-dark-4));
+  --pdf-muted-text: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-1));
+  --pdf-insert: light-dark(var(--mantine-color-green-9), var(--mantine-color-green-3));
+  --pdf-delete: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-3));
+  --pdf-replace: light-dark(var(--mantine-color-blue-9), var(--mantine-color-blue-3));
+
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 320px;
+  overflow: hidden;
+  font-size: var(--mantine-font-size-sm);
+  background-color: var(--mantine-color-body);
+  border: 1px solid var(--pdf-border);
+  border-radius: var(--pdf-radius);
+  container-type: inline-size;
+}
+
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--pdf-border);
+
+  & > [role='status'] {
+    flex: 1;
+  }
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+
+  @container (width < 720px) {
+    flex-direction: column;
+  }
+}
+
+.pages {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  overflow: auto;
+  background-color: light-dark(var(--mantine-color-gray-2), var(--mantine-color-dark-8));
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: -2px;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 12px;
+
+  &[data-mode='overlay'] {
+    grid-template-columns: minmax(0, 900px);
+    justify-content: center;
+  }
+}
+
+.cell {
+  min-width: 0;
+}
+
+.title {
+  padding-bottom: 8px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.page {
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+.mark {
+  z-index: 2;
+  padding: 0;
+  cursor: pointer;
+  background-color: rgba(34, 139, 230, 0.25);
+  border: 0;
+  border-radius: 2px;
+  mix-blend-mode: multiply;
+
+  &[data-kind='insert'] {
+    background-color: rgba(64, 192, 87, 0.35);
+  }
+
+  &[data-kind='delete'] {
+    background-color: rgba(250, 82, 82, 0.35);
+  }
+
+  &[data-active] {
+    outline: 2px solid currentcolor;
+  }
+}
+
+/* What is black in both documents stays black. The rest is red or blue. */
+.overlay {
+  position: relative;
+  isolation: isolate;
+  background-color: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+
+  & > * {
+    isolation: isolate;
+
+    &::after {
+      position: absolute;
+      inset: 0;
+      content: '';
+      mix-blend-mode: screen;
+      background-color: #e03131;
+    }
+  }
+
+  & > [data-layer='after'] {
+    position: absolute;
+    inset: 0 0 auto;
+    mix-blend-mode: multiply;
+
+    &::after {
+      background-color: #1098ad;
+    }
+  }
+}
+
+.list {
+  flex: none;
+  width: 280px;
+  padding: 8px;
+  margin: 0;
+  overflow: auto;
+  list-style: none;
+  border-inline-start: 1px solid var(--pdf-border);
+
+  @container (width < 720px) {
+    width: 100%;
+    max-height: 35%;
+    border-top: 1px solid var(--pdf-border);
+    border-inline-start: 0;
+  }
+}
+
+.change {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  border-radius: var(--pdf-radius);
+
+  &:hover {
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-6));
+  }
+
+  &[data-active] {
+    background-color: var(--mantine-primary-color-light);
+  }
+
+  & :is(del, ins) {
+    display: block;
+    text-decoration: none;
+  }
+
+  & del {
+    color: var(--pdf-delete);
+    text-decoration: line-through;
+  }
+
+  & ins {
+    color: light-dark(color-mix(in srgb, var(--pdf-insert), black 25%), var(--pdf-insert));
+  }
+}
+
+.kind {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--pdf-muted-text);
+}
+
+.message {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-height: 200px;
+  padding: 24px;
+  text-align: center;
+}

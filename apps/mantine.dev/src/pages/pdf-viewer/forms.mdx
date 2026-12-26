@@ -1,0 +1,82 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfForms)
+
+## Filling in
+
+The viewer renders form fields as HTML controls over the page. Use `forms.setValues()` to
+fill fields by name and `forms.validate()` to highlight invalid fields and return their names.
+
+On a small screen, choose **Fill in the form** in View mode to edit the fields in a panel.
+The panel follows the document's tab order. Changes appear on the page as you type.
+Choose **Check the form** to jump to the first field that needs attention.
+
+<Demo data={PdfViewerDemos.forms} />
+
+## Designing forms
+
+In `forms` mode, drag a field from the toolbar onto the page or choose a tool and draw the field.
+Edit its properties in the side panel and reorder fields in the list to set the tab order.
+
+<Demo data={PdfViewerDemos.designer} />
+
+There are fields for text, numbers, dates, checkboxes, radio buttons, dropdowns, lists, signatures and buttons.
+
+## Rules
+
+<DataTable
+  head={['Property', 'Effect']}
+  data={[
+    [
+      'required, readOnly, maxLength, comb',
+      'Require a value, prevent editing, limit length or place characters in separate boxes',
+    ],
+    ['format', 'Digits, currency and date format'],
+    ['validation', 'Smallest and largest value, length, and a pattern with a message'],
+    [
+      'calculation',
+      'Sum, product, average, minimum, maximum, or an expression such as {quantity} * {price}',
+    ],
+    ['visibleWhen', 'Shows the field while another field has a value'],
+    ['tabIndex', 'Place in the order for the Tab key'],
+    ['signer', 'Who fills in the field, for documents with several signers'],
+  ]}
+/>
+
+```ts
+controller.forms.add({
+  type: 'number',
+  name: 'total',
+  pageId: controller.pageList.value[0]!.id,
+  rect: { x: 400, y: 200, width: 120, height: 24 },
+  calculation: { operation: 'expression', expression: '{quantity} * {price}' },
+})
+```
+
+Expressions support numbers, field names in braces, `+ - * /`, parentheses and functions such as `round`.
+They are read by a small parser and never run as JavaScript.
+
+Rules are saved in the document, together with scripts for readers that run them, such as Acrobat.
+Lengths and patterns are only checked by this viewer. Other readers may ignore all rules.
+
+Scripts that a document contains never run here. The usual functions of Acrobat for formats,
+ranges and simple calculations are recognized and applied, any other script is not.
+
+## Data
+
+Use `exportData` and `importData` for JSON, XFDF and FDF. CSV is available for export only.
+Exports omit buttons and signature fields.
+
+```ts
+await controller.forms.load()
+const data = controller.forms.exportData('json')
+
+controller.forms.importData(data)
+```
+
+`getOpenFields('Client')` returns the fields that a signer still has to fill in. Flatten the form before
+you send it on with `controller.output.download({ flattenForms: true })`.
+
+Check submitted values on your server as well. Rules in the browser only help the user.

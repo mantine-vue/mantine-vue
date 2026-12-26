@@ -1,0 +1,30 @@
+.root {
+  position: relative;
+  height: var(--pdf-pad-height, 180px);
+  overflow: hidden;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-default);
+
+  /* The ink is dark, so that it can be read on paper. */
+  background-color: var(--mantine-color-white);
+
+  &[data-disabled] {
+    opacity: 0.6;
+  }
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.line {
+  position: absolute;
+  inset-inline: 10%;
+  bottom: 25%;
+  border-bottom: 1px dashed var(--mantine-color-gray-5);
+  pointer-events: none;
+}

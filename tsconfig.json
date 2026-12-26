@@ -26,6 +26,7 @@
       "@mantine-vue/form": ["./packages/@mantine-vue/form/src"],
       "@mantine-vue/file-manager": ["./packages/@mantine-vue/file-manager/src"],
       "@mantine-vue/gantt": ["./packages/@mantine-vue/gantt/src"],
+      "@mantine-vue/pdf-viewer": ["./packages/@mantine-vue/pdf-viewer/src"],
       "@mantine-vue/kanban": ["./packages/@mantine-vue/kanban/src"],
       "@mantine-vue/store": ["./packages/@mantine-vue/store/src"],
       "@mantine-vue/notifications": ["./packages/@mantine-vue/notifications/src"],

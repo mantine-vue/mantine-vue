@@ -276,6 +276,27 @@ const KANBAN_PAGES: MdxNavItem[] = [
   { label: 'Features and limitations', link: '/kanban/features' },
 ]
 
+const PDF_VIEWER_PAGES: MdxNavItem[] = [
+  { label: 'Getting started', link: '/pdf-viewer/getting-started' },
+  { label: 'PdfViewer component', link: '/pdf-viewer/pdf-viewer' },
+  { label: 'Annotations and comments', link: '/pdf-viewer/annotations' },
+  { label: 'Forms', link: '/pdf-viewer/forms' },
+  { label: 'Signatures', link: '/pdf-viewer/signatures' },
+  { label: 'Pages', link: '/pdf-viewer/pages' },
+  { label: 'Editing content', link: '/pdf-viewer/editing' },
+  { label: 'Security and redaction', link: '/pdf-viewer/security' },
+  { label: 'Export and printing', link: '/pdf-viewer/import-export' },
+  { label: 'Backend and collaboration', link: '/pdf-viewer/backend' },
+  { label: 'use-pdf-viewer', link: '/pdf-viewer/use-pdf-viewer' },
+  { label: 'Customization', link: '/pdf-viewer/customization' },
+  { label: 'Comparison, tabs and pages', link: '/pdf-viewer/components' },
+  { label: 'Accessibility and mobile', link: '/pdf-viewer/accessibility' },
+  { label: 'Performance', link: '/pdf-viewer/performance' },
+  { label: 'Examples', link: '/pdf-viewer/examples' },
+  { label: 'Browsers, licenses and help', link: '/pdf-viewer/support' },
+  { label: 'Features and limitations', link: '/pdf-viewer/features' },
+]
+
 const GANTT_PAGES: MdxNavItem[] = [
   { label: 'Getting started', link: '/gantt/getting-started' },
   { label: 'Gantt component', link: '/gantt/gantt' },
@@ -561,6 +582,10 @@ export const MDX_NAV_DATA: MdxNavCategory[] = [
   {
     category: 'Gantt',
     groups: [{ title: 'Gantt', pages: GANTT_PAGES }],
+  },
+  {
+    category: 'PDF viewer',
+    groups: [{ title: 'PDF viewer', pages: PDF_VIEWER_PAGES }],
   },
   {
     category: 'Diagram',

@@ -1,0 +1,57 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfCustomization)
+
+## Theme
+
+The viewer inherits colors, fonts, spacing and radius from your theme. Override `color` and `radius`
+on a single viewer. Use `classNames`, `styles` and `vars` to customize individual parts through
+the Styles API. The `portal` selector targets menus and dialogs outside the viewer.
+
+<Demo data={PdfViewerDemos.styling} />
+
+Use `icons` to replace individual icons and `colors` to change the color picker palette.
+
+## Toolbar and menus
+
+Hide built-in controls with `sections`, add buttons with slots and register commands with `actions`.
+Reference a command by ID in `moreMenu` and `shortcuts`.
+
+<Demo data={PdfViewerDemos.toolbar} />
+
+An action with the id of a built-in one replaces it. The ids are `open`, `download`, `downloadFlat`,
+`downloadSmall`, `print`, `exportImages`, `exportText`, `exportAnnotations`, `importAnnotations`, `metadata`,
+`shortcuts`, `undo`, `redo`, `search`, `comments`, `zoomIn`, `zoomOut`, `actualSize`, `nextPage`,
+`previousPage`, `firstPage`, `lastPage`, `back`, `forward`, `rotateView`, `nightMode`, `present`,
+`fullscreen`, `readAloud`, `selectTool` and `handTool`.
+
+## Your own layout
+
+Use the default slot to arrange the viewer parts, such as `PdfViewer.Toolbar` and `PdfViewer.Pages`.
+
+<Demo data={PdfViewerDemos.composition} />
+
+The parts are `Toolbar`, `Tools`, `Body`, `Pages`, `Organizer`, `Thumbnails`, `Outline`, `Attachments`, `Layers`,
+`Signatures`, `Search`, `Comments`, `AnnotationProperties`, `FieldProperties`, `Fields`, `PageNavigation`,
+`ZoomControls`, `ViewMenu`, `MoreMenu` and `Button`.
+
+## Slots
+
+<DataTable
+  head={['Slot', 'Purpose']}
+  data={[
+    ['toolbarStart, toolbarEnd, tools', 'Additional content of the toolbar'],
+    ['sidebar, panel', 'Replace the content of the sidebar and of the panel at the end'],
+    ['comment', 'Replaces the card of an annotation in the list'],
+    ['selectionMenu', 'Additional content of the menu next to a selection'],
+    ['pageOverlay', 'Content on top of each page, receives the page and its scale'],
+    [
+      'empty, loading, error',
+      'Replace the view without a document, while it opens and after an error',
+    ],
+  ]}
+/>
+
+Components in a slot can read the viewer with `usePdfContext()`.

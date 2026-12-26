@@ -1,0 +1,54 @@
+import { PdfViewerDemos } from '@/demos'
+import { Layout } from '@/layout'
+import { MDX_DATA } from '@/mdx'
+
+export default Layout(MDX_DATA.PdfExamples)
+
+These examples pair a viewer configuration with the application code needed around it.
+The demos use sample files and keep the workflow in the browser.
+
+## Contract
+
+Fill out a contract, validate the required fields and sign it. The final step switches the viewer to read-only mode.
+
+<Demo data={PdfViewerDemos.legal} />
+
+Your application manages invitations, verifies identities and stores the final document and audit log.
+
+## Healthcare
+
+Remove personal data before a record is shared, with a format for the patient numbers of the clinic.
+
+<Demo data={PdfViewerDemos.healthcare} />
+
+Enforce access controls on the server and have a reviewer check the exported file before sharing it.
+
+## Finance
+
+A report with page numbers and a watermark.
+
+<Demo data={PdfViewerDemos.finance} />
+
+If every recipient must see the watermark, apply it on the server before sending the file.
+
+## Engineering
+
+Measure a plan and mark changes with clouds.
+
+<Demo data={PdfViewerDemos.engineering} />
+
+Convert CAD files to PDF first. Check the drawing scale against a known distance before taking measurements.
+
+## ERP
+
+Show the scan of an invoice next to its fields with [PdfPage](/pdf-viewer/components#a-single-page), or approve documents with a
+[stamp from the toolbar](/pdf-viewer/customization#toolbar-and-menus).
+
+Connect the viewer to your invoice data and approval workflow.
+
+## Government
+
+Forms can be filled in with a keyboard, [redacted](/pdf-viewer/security#redaction) before publication, and
+numbered with [Bates numbers](/pdf-viewer/pages#page-numbers-headers-footers-and-watermarks).
+
+Use separate tools to validate PDF/UA accessibility or produce PDF/A archives when required.
