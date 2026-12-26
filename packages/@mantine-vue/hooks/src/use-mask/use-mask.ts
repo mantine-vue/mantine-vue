@@ -112,7 +112,7 @@ function parseMask(
 
     if (char === '\\' && i + 1 < mask.length) {
       i++
-      slots.push({ type: 'literal', char: mask[i] })
+      slots.push({ type: 'literal', char: mask[i], optional })
       continue
     }
 
@@ -179,7 +179,13 @@ function buildDisplayValue(
   showSlots: boolean,
 ): string {
   if (!showSlots) {
-    return value
+    let end = value.length
+    if (end < slots.length) {
+      while (slots[end - 1]?.optional && slots[end - 1].type === 'literal') {
+        end--
+      }
+    }
+    return value.slice(0, end)
   }
 
   let display = value
@@ -334,21 +340,28 @@ export function isMaskComplete(masked: string, options: UseMaskOptions): boolean
 export function generatePattern(mode: 'full' | 'full-inexact', options: UseMaskOptions): string {
   const { slots } = getResolvedOptions(options, '')
   let pattern = ''
+  let optionalGroups = 0
 
-  for (const slot of slots) {
+  for (const [index, slot] of slots.entries()) {
     if (slot.type === 'literal') {
+      const previous = slots[index - 1]
+      if (slot.optional && (!previous?.optional || previous.type === 'token')) {
+        pattern += '(?:'
+        optionalGroups++
+      }
+
       pattern += slot.char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     } else {
       const src = slot.pattern!.source
       if (mode === 'full-inexact') {
-        pattern += slot.optional ? `${src}?` : src
+        pattern += slot.optional ? `(?:${src})?` : src
       } else {
         pattern += slot.optional ? `(${src})?` : `(${src})`
       }
     }
   }
 
-  return pattern
+  return pattern + ')?'.repeat(optionalGroups)
 }
 
 function findNextEditablePosition(from: number, slots: MaskSlot[], value: string): number {
@@ -410,16 +423,12 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     isComplete.value = complete
   }
 
-  const updateValue = (newMasked: string, cursorPos?: number) => {
-    const { slots } = getResolvedOptions(
-      options,
-      extractRaw(newMasked, getResolvedOptions(options, '').slots),
-    )
-    const raw = extractRaw(newMasked, slots)
-
-    const { slots: resolvedSlots, slotChar } = getResolvedOptions(options, raw)
-
-    const reprocessed = processInput(newMasked, resolvedSlots, slotChar)
+  const commitValue = (
+    reprocessed: string,
+    resolved: ReturnType<typeof getResolvedOptions>,
+    cursorPos?: number,
+  ) => {
+    const { slots: resolvedSlots, slotChar } = resolved
     const newRaw = extractRaw(reprocessed, resolvedSlots)
 
     const showSlots = options.alwaysShowMask || isFocused
@@ -431,6 +440,16 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     applyValue({ reprocessed, newRaw, displayValue, resolvedSlots, cursorPos, notifyChange: true })
 
     return { displayValue, newRaw, reprocessed, resolvedSlots }
+  }
+
+  const updateValue = (newMasked: string, cursorPos?: number) => {
+    const { slots } = getResolvedOptions(
+      options,
+      extractRaw(newMasked, getResolvedOptions(options, '').slots),
+    )
+    const resolved = getResolvedOptions(options, extractRaw(newMasked, slots))
+    const reprocessed = processInput(newMasked, resolved.slots, resolved.slotChar)
+    return commitValue(reprocessed, resolved, cursorPos)
   }
 
   const initializeInputValue = (inputNode: HTMLInputElement): boolean => {
@@ -484,10 +503,32 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     updateValue(newMasked, target.selectionStart)
   }
 
+  /** Replaces characters of the masked value, `modify` is resolved against the resulting value */
+  const replaceRange = (previous: string, start: number, end: number, text: string) => {
+    const current = getResolvedOptions(options, rawInternal)
+    const before = extractRaw(previous.slice(0, start), current.slots)
+    const after = extractRaw(previous.slice(end), current.slots.slice(end))
+    const prefix = before + text
+    const candidate = prefix + after
+    let resolved = current
+    let masked = applyMaskToRaw(candidate, current.slots, current.slotChar, current.transform)
+
+    if (options.modify) {
+      resolved = getResolvedOptions(options, extractRaw(masked, current.slots))
+      masked = applyMaskToRaw(candidate, resolved.slots, resolved.slotChar, resolved.transform)
+    }
+
+    const { slots, slotChar, transform } = resolved
+    const cursor = applyMaskToRaw(prefix, slots, slotChar, transform).length
+
+    if (masked !== processed) {
+      pushUndoState()
+    }
+    commitValue(masked, resolved, cursor)
+  }
+
   const handleInput = (e: Event) => {
     const input = e.target as HTMLInputElement
-
-    const { slots: resolvedSlots, slotChar, transform } = getResolvedOptions(options, '')
     const prev = display
     const curr = input.value
 
@@ -507,27 +548,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     }
 
     const insertedText = curr.slice(prefixLen, curr.length - suffixLen)
-    const removedEnd = prev.length - suffixLen
-
-    const beforeRaw = extractRaw(prev.slice(0, prefixLen), resolvedSlots.slice(0, prefixLen))
-    const afterRaw = extractRaw(prev.slice(removedEnd), resolvedSlots.slice(removedEnd))
-    const reformatted = applyMaskToRaw(
-      beforeRaw + insertedText + afterRaw,
-      resolvedSlots,
-      slotChar,
-      transform,
-    )
-    const maskedPrefix = applyMaskToRaw(
-      beforeRaw + insertedText,
-      resolvedSlots,
-      slotChar,
-      transform,
-    )
-
-    if (reformatted !== prev) {
-      pushUndoState()
-    }
-    updateValue(reformatted, maskedPrefix.length)
+    replaceRange(prev, prefixLen, prev.length - suffixLen, insertedText)
   }
 
   const clampCursorToProcessed = (input: HTMLInputElement) => {
@@ -649,7 +670,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
       return
     }
 
-    if (!options.alwaysShowMask && !complete) {
+    if (!options.alwaysShowMask) {
       if (extractRaw(nextProcessed, slots).length === 0) {
         input.value = ''
         processed = ''
@@ -660,7 +681,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
         wasComplete = false
         isComplete.value = false
 
-        if (options.onChangeRaw) {
+        if (!complete && options.onChangeRaw) {
           options.onChangeRaw('', '')
         }
         return
@@ -838,24 +859,7 @@ export function useMask(options: UseMaskOptions): UseMaskReturnValue {
     const input = e.target as HTMLInputElement
 
     const pastedText = e.clipboardData?.getData('text') ?? ''
-    const start = input.selectionStart ?? 0
-    const end = input.selectionEnd ?? 0
-
-    const { slots, slotChar, transform } = getResolvedOptions(options, '')
-    const clampedStart = Math.min(start, processed.length)
-    const clampedEnd = Math.min(end, processed.length)
-    const beforeRaw = extractRaw(processed.slice(0, clampedStart), slots.slice(0, clampedStart))
-    const afterRaw = extractRaw(processed.slice(clampedEnd), slots.slice(clampedEnd))
-    const newValue = applyMaskToRaw(beforeRaw + pastedText + afterRaw, slots, slotChar, transform)
-
-    pushUndoState()
-    updateValue(newValue)
-
-    const maskedPrefix = applyMaskToRaw(beforeRaw + pastedText, slots, slotChar, transform)
-    const pasteEndPos = Math.min(maskedPrefix.length, slots.length)
-    if (input === document.activeElement) {
-      input.setSelectionRange(pasteEndPos, pasteEndPos)
-    }
+    replaceRange(processed, input.selectionStart ?? 0, input.selectionEnd ?? 0, pastedText)
   }
 
   const setAriaAttributes = (input: HTMLInputElement) => {
