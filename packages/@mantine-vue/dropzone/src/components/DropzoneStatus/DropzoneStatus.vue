@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { cloneVNode, isVNode, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { cloneVNode, isVNode, useAttrs, type VNodeChild } from 'vue'
+import { useReactiveSlots } from '@mantine-vue/core'
 import { useDropzoneContext, type DropzoneContextValue } from '../../Dropzone.context'
 import type { DropzoneStatusProps } from './DropzoneStatus.types'
 
 defineOptions({ name: 'DropzoneStatus', inheritAttrs: false })
 const props = defineProps<DropzoneStatusProps & { status: keyof DropzoneContextValue }>()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const ctx = useDropzoneContext()
 const renderContent = () => {

@@ -30,8 +30,8 @@ function getTextContent(nodes: VNode[]): string | undefined {
 </script>
 
 <script setup lang="ts">
-import { h, useAttrs, useSlots } from 'vue'
-import { Box, useProps } from '../../../core'
+import { h, useAttrs } from 'vue'
+import { Box, useProps, useReactiveSlots } from '../../../core'
 import { usePersonaContext } from '../Persona.context'
 import type { PersonaTextOwnProps, PersonaTextSlots } from './PersonaText.types'
 
@@ -47,7 +47,7 @@ const rawProps = withDefaults(defineProps<PersonaTextOwnProps>(), {
 defineSlots<PersonaTextSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('PersonaText', defaultProps, rawProps)
 const ctx = usePersonaContext()
 

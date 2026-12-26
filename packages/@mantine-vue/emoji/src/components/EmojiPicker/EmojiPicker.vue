@@ -85,8 +85,8 @@ export { varsResolver, defaultProps, getSizeValues }
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs, useSlots, watch } from 'vue'
-import { Box, useDirection, useProps, useStyles } from '@mantine-vue/core'
+import { computed, ref, useAttrs, watch } from 'vue'
+import { Box, useDirection, useProps, useReactiveSlots, useStyles } from '@mantine-vue/core'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
 import { useEmojiGridNavigation } from '../../composables/use-emoji-grid-navigation'
 import { useEmojiSearch } from '../../composables/use-emoji-search'
@@ -123,7 +123,7 @@ const rawProps = withDefaults(defineProps<EmojiPickerOwnProps>(), {
   unstyled: false,
 })
 const emit = defineEmits<EmojiPickerEmits>()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('EmojiPicker', defaultProps, rawProps)
 

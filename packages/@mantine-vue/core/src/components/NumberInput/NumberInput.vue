@@ -12,9 +12,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, h, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue'
+import { computed, h, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { InputBase } from '../InputBase'
 import { UnstyledButton } from '../UnstyledButton'
 import { formatNumber, type NumberFormatterOptions } from '../NumberFormatter'
@@ -96,7 +96,7 @@ const emit = defineEmits<{
 
 defineSlots<NumberInputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 /** `size` from the props, then the `NumberInput`, `InputWrapper` and `Input` theme defaults. */
 const sizeProps = useProps(['Input', 'InputWrapper', 'NumberInput'], { size: 'sm' }, props)

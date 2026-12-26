@@ -31,7 +31,7 @@ export { defaultProps, varsResolver, MAX_DAY_INDICATORS }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, h, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, h, useAttrs, type VNodeChild } from 'vue'
 import {
   AccordionChevron,
   Box,
@@ -40,6 +40,7 @@ import {
   UnstyledButton,
   useDirection,
   useProps,
+  useReactiveSlots,
   useSafeMantineTheme,
   useStyles,
 } from '@mantine-vue/core'
@@ -103,7 +104,7 @@ defineSlots<MobileMonthViewSlots>()
 
 const emit = defineEmits<MobileMonthViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const { dir } = useDirection()
 const theme = useSafeMantineTheme()

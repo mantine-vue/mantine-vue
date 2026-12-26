@@ -16,7 +16,7 @@ export { PassThrough }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import {
   Box,
@@ -25,6 +25,7 @@ import {
   omitAttrs,
   resolveNode,
   useProps,
+  useReactiveSlots,
 } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useAccordionContext } from '../Accordion.context'
@@ -54,7 +55,7 @@ const emit = defineEmits<{
   keydown: [KeyboardEvent]
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('AccordionControl', null, rawProps)

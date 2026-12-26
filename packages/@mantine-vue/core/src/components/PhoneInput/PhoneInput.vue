@@ -29,7 +29,7 @@ export { mergedClasses, defaultProps }
 <script setup lang="ts">
 import { computed, h, nextTick, ref, useAttrs, watch } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { omitAttrs, useProps, useStyles } from '../../core'
+import { omitAttrs, useProps, useReactiveSlots, useStyles } from '../../core'
 import {
   Combobox,
   ComboboxChevron,
@@ -81,7 +81,9 @@ const rawProps = withDefaults(defineProps<PhoneInputOwnProps>(), {
   unstyled: false,
 })
 const emit = defineEmits<PhoneInputEmits>()
-const slots = defineSlots<PhoneInputSlots>()
+defineSlots<PhoneInputSlots>()
+
+const slots = useReactiveSlots<PhoneInputSlots>()
 const attrs = useAttrs()
 const props = useProps('PhoneInput', defaultProps, rawProps)
 

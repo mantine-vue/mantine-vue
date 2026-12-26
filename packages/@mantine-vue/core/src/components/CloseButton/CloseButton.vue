@@ -13,8 +13,8 @@ export { varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
-import { hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { computed, useAttrs } from 'vue'
+import { hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { UnstyledButton } from '../UnstyledButton'
 import { CloseIcon } from './CloseIcon'
 import type { CloseButtonOwnProps, CloseButtonSlots } from './CloseButton.types'
@@ -32,7 +32,7 @@ const rawProps = withDefaults(defineProps<CloseButtonOwnProps>(), {
 })
 defineSlots<CloseButtonSlots>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('CloseButton', defaultProps, rawProps)
 const getStyles = useStyles({
   name: props.__staticSelector || 'CloseButton',

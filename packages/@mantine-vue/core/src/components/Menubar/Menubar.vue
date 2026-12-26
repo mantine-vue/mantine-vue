@@ -50,9 +50,9 @@ export { defaultProps, assignMenuIndexes }
 </script>
 
 <script setup lang="ts">
-import { getCurrentInstance, onBeforeUnmount, onMounted, ref, useAttrs, useSlots, watch } from 'vue'
+import { getCurrentInstance, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { useSlotRevision } from '../../utils/use-slot-revision'
 import { provideMenubarContext, type MenubarContextValue } from './Menubar.context'
 import type { MenubarOwnProps, MenubarSlots } from './Menubar.types'
@@ -77,7 +77,7 @@ const emit = defineEmits<{
   'update:openIndex': [index: number | null]
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Menubar', defaultProps, rawProps)
@@ -280,8 +280,8 @@ const slotRevision = useSlotRevision()
  * The children are cloned to carry their index, so they are produced from a functional
  * render root rather than a plain `<slot />`.
  *
- * That render root only re-runs for reactive state it read, and the slot it walks is not
- * reactive state, so `slotRevision` subscribes it to `Menubar` receiving new children —
+ * That render root only re-runs for reactive state it read, and `slots` only tracks slots
+ * being replaced, so `slotRevision` subscribes it to every `Menubar` update —
  * without it the indexes are stamped once and a changed set of menus never re-renders.
  */
 const renderChildren = () => {

@@ -10,8 +10,8 @@ export { defaultProps, MEDIA_TYPES }
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { Anchor, Box, useProps, useStyles } from '@mantine-vue/core'
+import { computed, useAttrs, type VNodeChild } from 'vue'
+import { Anchor, Box, useProps, useReactiveSlots, useStyles } from '@mantine-vue/core'
 import { useWhatsAppInboxConfig } from '../../WhatsAppInbox.context'
 import { WhatsAppIcon } from '../../icons'
 import type { WhatsAppMessageSlots } from '../../component-props'
@@ -42,7 +42,7 @@ const rawProps = withDefaults(defineProps<WhatsAppMessageOwnProps>(), {
 const emit = defineEmits<WhatsAppMessageEmits>()
 defineSlots<WhatsAppMessageSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('WhatsAppMessage', defaultProps, rawProps)
 const config = useWhatsAppInboxConfig(() => props.labels)

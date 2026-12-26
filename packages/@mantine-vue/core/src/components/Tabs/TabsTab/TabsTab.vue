@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import {
   createScopedKeydownHandler,
@@ -11,6 +11,7 @@ import {
   useDirection,
   useMantineTheme,
   useProps,
+  useReactiveSlots,
 } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useTabsContext } from '../Tabs.context'
@@ -38,7 +39,7 @@ defineSlots<TabsTabSlots>()
 
 const emit = defineEmits<TabsTabEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('TabsTab', null, rawProps)

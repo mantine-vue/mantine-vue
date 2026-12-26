@@ -70,7 +70,7 @@ const getRowRef = () => rowRef
 
 const isGridLayout = computed(() => !!props.table.options.layoutMode?.startsWith('grid'))
 
-// Injected slots are not reactive, so this stays a plain function.
+// `table.options` is not reactive, so this stays a plain function.
 const hasDetailPanel = () => !!(props.table.options.renderDetailPanel || mvtSlots.detailPanel)
 
 const virtualPaddingLeft = computed(() => props.columnVirtualizer?.virtualPaddingLeft)

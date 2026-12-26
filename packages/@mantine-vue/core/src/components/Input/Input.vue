@@ -41,9 +41,17 @@ export { varsResolver, renderContent, defaultProps }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, h, nextTick, reactive, ref, useAttrs, useSlots, watchEffect } from 'vue'
+import { computed, h, nextTick, reactive, ref, useAttrs, watchEffect } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { Loader } from '../Loader'
 import { InputClearSection } from './InputClearSection/InputClearSection'
 import { provideInputContext } from './Input.context'
@@ -81,7 +89,7 @@ const emit = defineEmits<{
 
 defineSlots<InputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Input', defaultProps, rawProps)

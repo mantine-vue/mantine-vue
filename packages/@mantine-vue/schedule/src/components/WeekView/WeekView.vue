@@ -46,13 +46,14 @@ export { defaultProps, varsResolver, ALL_DAY_ROW_HEIGHT }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, nextTick, onMounted, ref, shallowRef, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useAttrs } from 'vue'
 import {
   Box,
   ScrollArea,
   UnstyledButton,
   useDirection,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '@mantine-vue/core'
 import { useEventResize } from '../../hooks/use-event-resize'
@@ -157,7 +158,7 @@ defineSlots<WeekViewSlots>()
 
 const emit = defineEmits<WeekViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('WeekView', defaultProps, rawProps)

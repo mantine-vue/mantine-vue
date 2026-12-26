@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, ref, watch, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, h, onBeforeUnmount, ref, watch, useAttrs, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { resolveNode, useDirection, useProps, useStyles } from '../../core'
+import { resolveNode, useDirection, useProps, useReactiveSlots, useStyles } from '../../core'
 import { CheckIcon } from '../Checkbox'
 import { AccordionChevron } from '../Accordion'
 import { Combobox, isExternalInputChange, useCombobox } from '../Combobox'
@@ -63,7 +63,7 @@ const emit = defineEmits<{
 
 defineSlots<CascaderSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const getStyles = useStyles({

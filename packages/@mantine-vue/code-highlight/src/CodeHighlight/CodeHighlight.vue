@@ -15,13 +15,14 @@ export { varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, watchEffect } from 'vue'
+import { computed, useAttrs, watchEffect } from 'vue'
 import {
   Box,
   ScrollArea,
   UnstyledButton,
   useMantineContext,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
@@ -60,7 +61,7 @@ defineSlots<CodeHighlightSlots>()
 const emit = defineEmits<CodeHighlightEmits>()
 const props = useProps('CodeHighlight', null, rawProps)
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const mantine = useMantineContext()
 const getStyles = useStyles<CodeHighlightFactory>({
   name: props.__staticSelector || 'CodeHighlight',

@@ -32,9 +32,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import type { BadgeOwnProps, BadgeSlots } from './Badge.types'
 import classes from './Badge.module.css'
 
@@ -62,7 +62,7 @@ const rawProps = withDefaults(defineProps<BadgeOwnProps & RootRefProps<Element>>
 
 defineSlots<BadgeSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Badge', null, rawProps)

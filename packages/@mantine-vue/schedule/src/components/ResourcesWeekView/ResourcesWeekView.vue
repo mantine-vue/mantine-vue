@@ -48,12 +48,13 @@ export { defaultProps, varsResolver, RESOURCE_VIEWS }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, nextTick, onMounted, ref, shallowRef, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useAttrs } from 'vue'
 import {
   Box,
   ScrollArea,
   UnstyledButton,
   useProps,
+  useReactiveSlots,
   useSafeMantineTheme,
   useStyles,
 } from '@mantine-vue/core'
@@ -171,7 +172,7 @@ defineSlots<ResourcesWeekViewSlots>()
 
 const emit = defineEmits<ResourcesWeekViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const theme = useSafeMantineTheme()
 

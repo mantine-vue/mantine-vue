@@ -63,7 +63,8 @@ export { checked, renderItem }
 </script>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { useReactiveSlots } from '../../../core'
+import { computed } from 'vue'
 import { ScrollAreaAutosize } from '../../ScrollArea'
 import { ComboboxDropdown, ComboboxEmpty, ComboboxOptions } from '../Combobox'
 import { useComboboxContext } from '../Combobox.context'
@@ -90,7 +91,7 @@ const props = withDefaults(defineProps<OptionsDropdownProps>(), {
 
 defineSlots<OptionsDropdownSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const ctx = useComboboxContext()
 
 /** The slot takes precedence over the prop. */

@@ -35,9 +35,9 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { computed, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
 import { assignRef, useMove, useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useDirection, useProps, useStyles } from '../../../core'
+import { resolveNode, useDirection, useProps, useReactiveSlots, useStyles } from '../../../core'
 import { provideSliderContext } from '../Slider.context'
 import type { SliderMark } from '../SliderMark'
 import { SliderRoot } from '../SliderRoot/SliderRoot'
@@ -79,7 +79,7 @@ const emit = defineEmits<SliderEmits>()
 
 defineSlots<SliderSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Slider', defaultProps as any, rawProps) as any

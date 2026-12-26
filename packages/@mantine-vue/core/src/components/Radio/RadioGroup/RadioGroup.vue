@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, provide, useAttrs, useSlots } from 'vue'
+import { computed, provide, useAttrs } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useProps, type Primitive } from '../../../core'
+import { resolveNode, useProps, type Primitive, useReactiveSlots } from '../../../core'
 import { InputWrapper } from '../../Input'
 import { InputsGroupFieldset } from '../../../utils'
 import { getGroupInputValue } from '../../../utils/get-group-input-value'
@@ -31,7 +31,7 @@ const emit = defineEmits<{
 
 defineSlots<RadioGroupSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('RadioGroup', null, rawProps)

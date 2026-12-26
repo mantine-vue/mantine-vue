@@ -17,8 +17,8 @@ export { varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, h, ref, useAttrs, useSlots, watch } from 'vue'
-import { resolveNode, useStyles } from '../../core'
+import { computed, h, ref, useAttrs, watch } from 'vue'
+import { resolveNode, useReactiveSlots, useStyles } from '../../core'
 import { ActionIcon } from '../ActionIcon'
 import { ColorPicker, convertHsvaTo, isColorValid, parseColor } from '../ColorPicker'
 import { ColorSwatch } from '../ColorSwatch'
@@ -55,7 +55,7 @@ const emit = defineEmits<{
 
 defineSlots<ColorInputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const stylesProps = {

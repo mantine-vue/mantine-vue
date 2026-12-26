@@ -56,13 +56,12 @@ import {
   onUpdated,
   ref,
   useAttrs,
-  useSlots,
   watch,
   type VNode,
   type VNodeChild,
 } from 'vue'
 import { assignRef, useWindowEvent } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { getRowPositionsData } from './get-row-position-data'
 import type { OverflowListOwnProps, OverflowListSlots } from './OverflowList.types'
 import classes from './OverflowList.module.css'
@@ -81,7 +80,7 @@ const rawProps = withDefaults(defineProps<OverflowListOwnProps & RootRefProps<El
 defineSlots<OverflowListSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('OverflowList', defaultProps, rawProps)
 
 const rootRef = ref<any>(null)

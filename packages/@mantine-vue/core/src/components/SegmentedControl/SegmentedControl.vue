@@ -24,10 +24,17 @@ export const varsResolver = createVarsResolver<any>(
 )
 </script>
 <script setup lang="ts">
-import { computed, h, onMounted, reactive, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, h, onMounted, reactive, ref, useAttrs, watch } from 'vue'
 import { useId, useMounted, useUncontrolled } from '@mantine-vue/hooks'
 import { isPrimitive } from '@mantine-vue/utils'
-import { Box, resolveNode, useMantineTheme, useProps, useStyles } from '../../core'
+import {
+  Box,
+  resolveNode,
+  useMantineTheme,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { FloatingIndicator } from '../FloatingIndicator'
 import type {
   SegmentedControlItem,
@@ -65,7 +72,7 @@ const props = useProps(
   { orientation: 'horizontal', withItemsBorders: true } as const,
   rawProps,
 )
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const theme = useMantineTheme()
 const uuid = useId(props.name)

@@ -64,9 +64,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { h, ref, useAttrs, useSlots } from 'vue'
+import { h, ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { NumberFormatter } from '../NumberFormatter'
 import { RollingNumber } from '../RollingNumber'
 import { Skeleton } from '../Skeleton'
@@ -110,7 +110,7 @@ const rawProps = withDefaults(defineProps<StatOwnProps & RootRefProps<Element>>(
 defineSlots<StatSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Stat', defaultProps, rawProps)
 
 const getStyles = useStyles({

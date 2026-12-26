@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import { computed, getCurrentInstance, nextTick, ref, useAttrs } from 'vue'
-import { Box, useDirection } from '@mantine-vue/core'
+import { Box, useDirection, useReactiveSlots } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
 import CalendarHeader from '../CalendarHeader/CalendarHeader.vue'
 import Month from '../Month/Month.vue'
@@ -63,7 +63,9 @@ const emit = defineEmits<{
   'year-select': [date: DateStringValue]
   'year-mouse-enter': [date: DateStringValue]
 }>()
-const slots = defineSlots<RenderDaySlots>()
+defineSlots<RenderDaySlots>()
+
+const slots = useReactiveSlots<RenderDaySlots>()
 const attrs = useAttrs()
 const instance = getCurrentInstance()
 const { dir } = useDirection()
@@ -128,11 +130,13 @@ const decadeLabel = (value: DateStringValue) => {
   const years = getYearRange(value)
   return props.decadeLabelFormat?.(years[0], years.at(-1)!) ?? getDecadeLabel(value)
 }
-const renderDay =
-  props.renderDay ??
-  ((slots.renderDay ?? slots.day)
-    ? (value: DateStringValue) => (slots.renderDay ?? slots.day)?.({ date: value })
-    : undefined)
+const renderDay = computed(
+  () =>
+    props.renderDay ??
+    ((slots.renderDay ?? slots.day)
+      ? (value: DateStringValue) => (slots.renderDay ?? slots.day)?.({ date: value })
+      : undefined),
+)
 function setRootRef(node: any) {
   rootElement.value = node?.$el ?? node ?? null
 }

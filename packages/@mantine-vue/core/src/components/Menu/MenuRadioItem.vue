@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, h, inject, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, getCurrentInstance, h, inject, useAttrs, type VNodeChild } from 'vue'
+import { useReactiveSlots } from '../../core'
 import { RadioIcon } from '../Radio/RadioIcon'
 import MenuItem from './MenuItem.vue'
 import { useMenuContext } from './Menu.context'
@@ -24,7 +25,7 @@ const emit = defineEmits<{
   change: [value: string]
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** `null` outside a `Menu.RadioGroup`, in which case `checked` is read from the prop. */

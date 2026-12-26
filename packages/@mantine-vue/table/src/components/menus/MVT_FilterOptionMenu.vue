@@ -30,8 +30,8 @@ const rangeVariants = ['range-slider', 'date-range', 'range']
 </script>
 
 <script setup lang="ts">
-import { Menu } from '@mantine-vue/core'
-import { computed, h, useSlots, type VNodeChild } from 'vue'
+import { Menu, useReactiveSlots } from '@mantine-vue/core'
+import { computed, h, type VNodeChild } from 'vue'
 import type { MVT_FilterOption, MVT_Header, MVT_RowData, MVT_TableInstance } from '../../types'
 import classes from './MVT_FilterOptionMenu.module.css'
 import { MVT_RenderNode } from '../../utils/renderable'
@@ -56,7 +56,7 @@ defineSlots<{
   }) => any
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 
 const column = computed(() => props.header?.column)
 const columnDef = computed(() => column.value?.columnDef)

@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, watch } from 'vue'
-import { Box, ScrollArea, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import { computed, useAttrs, watch } from 'vue'
+import {
+  Box,
+  ScrollArea,
+  UnstyledButton,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
 import CodeHighlightComponent from '../CodeHighlight/CodeHighlight.vue'
 import FileIcon from './FileIcon.vue'
@@ -25,7 +32,7 @@ defineSlots<CodeHighlightTabsSlots>()
 const emit = defineEmits<CodeHighlightTabsEmits>()
 const props = useProps('CodeHighlightTabs', null, rawProps)
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const getStyles = useStyles<CodeHighlightTabsFactory>({
   name: 'CodeHighlightTabs',
   classes,

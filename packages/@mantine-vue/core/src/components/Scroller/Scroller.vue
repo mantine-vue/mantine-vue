@@ -22,7 +22,7 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef, useScroller } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { AccordionChevron } from '../Accordion'
 import { UnstyledButton } from '../UnstyledButton'
 import type { ScrollerOwnProps, ScrollerSlots } from './Scroller.types'
@@ -47,7 +47,9 @@ const rawProps = withDefaults(defineProps<ScrollerOwnProps & RootRefProps<Elemen
   vars: undefined,
   unstyled: false,
 })
-const slots = defineSlots<ScrollerSlots>()
+defineSlots<ScrollerSlots>()
+
+const slots = useReactiveSlots<ScrollerSlots>()
 const attrs = useAttrs()
 const props = useProps('Scroller', defaultProps, rawProps)
 const scroller = useScroller({

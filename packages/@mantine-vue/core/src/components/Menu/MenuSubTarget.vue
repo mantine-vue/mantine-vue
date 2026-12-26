@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { cloneVNode, h, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { useDirection } from '../../core'
+import { cloneVNode, h, useAttrs, type VNodeChild } from 'vue'
+import { useDirection, useReactiveSlots } from '../../core'
 import { PopoverTarget } from '../Popover'
 import { useMenuContext } from './Menu.context'
 import { focusFirstSubItem } from './menu-utils'
@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<MenuSubTargetProps>(), {
 
 defineSlots<MenuSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const ctx = useMenuContext()
 const { dir } = useDirection()

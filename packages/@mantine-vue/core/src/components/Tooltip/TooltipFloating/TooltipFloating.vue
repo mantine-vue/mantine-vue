@@ -48,9 +48,9 @@ export { defaults, varsResolver, one, asElement }
 
 <script setup lang="ts">
 import { shift, useFloating } from '@floating-ui/vue'
-import { cloneVNode, computed, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { cloneVNode, computed, ref, useAttrs, type VNodeChild } from 'vue'
 import { mergeRefs } from '@mantine-vue/hooks'
-import { Box, resolveNode, useProps, useStyles } from '../../../core'
+import { Box, resolveNode, useProps, useReactiveSlots, useStyles } from '../../../core'
 import { OptionalPortal } from '../../Portal'
 import type { TooltipFloatingProps, TooltipFloatingSlots } from './TooltipFloating.types'
 import classes from '../Tooltip.module.css'
@@ -71,7 +71,7 @@ const rawProps = withDefaults(defineProps<TooltipFloatingProps>(), {
 
 defineSlots<TooltipFloatingSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('TooltipFloating', defaults, rawProps)
 

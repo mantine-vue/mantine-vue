@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, h, nextTick, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, h, nextTick, ref, useAttrs, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { useProps } from '../../core'
+import { useProps, useReactiveSlots } from '../../core'
 import {
   Combobox,
   ComboboxClearButton,
@@ -61,7 +61,7 @@ const emit = defineEmits<{
 
 defineSlots<TagsInputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const id = useId((attrs as any).id)
 

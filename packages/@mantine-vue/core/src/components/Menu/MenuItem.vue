@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { hasNode, omitAttrs, resolveNode, useProps } from '../../core'
+import { computed, useAttrs, type VNodeChild } from 'vue'
+import { hasNode, omitAttrs, resolveNode, useProps, useReactiveSlots } from '../../core'
 import { UnstyledButton } from '../UnstyledButton'
 import { useMenuContext } from './Menu.context'
 import { call, isDataDisabled } from './menu-utils'
@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<MenuItemProps>(), {
 
 defineSlots<MenuItemSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const ctx = useMenuContext()
 

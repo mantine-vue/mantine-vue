@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ActionIcon, Menu, Tooltip } from '@mantine-vue/core'
-import { computed, h, useAttrs, useSlots, type Component, type VNodeChild } from 'vue'
+import { ActionIcon, Menu, Tooltip, useReactiveSlots } from '@mantine-vue/core'
+import { computed, h, useAttrs, type Component, type VNodeChild } from 'vue'
 import { getServerGroupingColumnActions } from '../../server-grouping/MVT_ServerGroupingGroupBy.vue'
 import type { MVT_Header, MVT_RowData, MVT_TableInstance } from '../../types'
 import { parseFromValuesOrFunc } from '../../utils/utils'
@@ -41,7 +41,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const mvtSlots = useMVT_Slots()
 
 const column = computed(() => props.header.column)

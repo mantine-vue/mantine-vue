@@ -23,9 +23,9 @@ export { varsResolver, getFlatValues }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import type { TreeDragDropPayload } from './move-tree-node/move-tree-node'
 import TreeNode from './TreeNode.vue'
 import { useTree } from './use-tree'
@@ -76,7 +76,7 @@ const emit = defineEmits<{
 
 defineSlots<TreeSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** Created unconditionally: hooks cannot be called behind a branch. */

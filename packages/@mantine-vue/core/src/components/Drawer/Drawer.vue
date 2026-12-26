@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
-import { getDefaultZIndex, hasNode, resolveNode, useProps } from '../../core'
+import { computed, useAttrs, watch, type VNodeChild } from 'vue'
+import { getDefaultZIndex, hasNode, resolveNode, useProps, useReactiveSlots } from '../../core'
 import { useDrawerStackContext } from './Drawer.context'
 import {
   DrawerBody,
@@ -45,7 +45,7 @@ defineSlots<DrawerSlots>()
 
 const emit = defineEmits<{ close: [] }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** Theme `defaultProps` of `Drawer`; explicit props and attributes take precedence. */

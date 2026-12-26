@@ -26,9 +26,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { Comment, ref, computed, useAttrs, useSlots } from 'vue'
+import { Comment, ref, computed, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { AccordionChevron } from '../Accordion'
 import { Collapse } from '../Collapse'
 import { UnstyledButton } from '../UnstyledButton'
@@ -65,7 +65,7 @@ const emit = defineEmits<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const [opened, setOpened] = useUncontrolled<boolean>({
   value: () => props.opened,
   defaultValue: props.defaultOpened,

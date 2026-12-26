@@ -39,9 +39,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import type { BlockquoteOwnProps, BlockquoteSlots } from './Blockquote.types'
 import classes from './Blockquote.module.css'
 
@@ -60,7 +60,7 @@ const rawProps = withDefaults(defineProps<BlockquoteOwnProps & RootRefProps<Elem
 defineSlots<BlockquoteSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Blockquote', defaultProps, rawProps)
 const getStyles = useStyles({
   name: 'Blockquote',

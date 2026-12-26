@@ -65,8 +65,8 @@ export { defaultProps, varsResolver, flattenChildren }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, h, useAttrs, useSlots } from 'vue'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { computed, h, useAttrs } from 'vue'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { provideEmptyStateContext } from './EmptyState.context'
 import { EmptyStateDescription } from './EmptyStateDescription/EmptyStateDescription'
 import { EmptyStateIndicator } from './EmptyStateIndicator/EmptyStateIndicator'
@@ -91,7 +91,7 @@ const rawProps = withDefaults(defineProps<EmptyStateOwnProps & RootRefProps<Elem
 
 defineSlots<EmptyStateSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('EmptyState', defaultProps, rawProps)
 

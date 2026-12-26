@@ -174,9 +174,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { h, ref, useAttrs, useSlots } from 'vue'
+import { h, ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { getPersonaName } from './get-persona-name'
 import { providePersonaContext } from './Persona.context'
 import { PersonaAvatar } from './PersonaAvatar/PersonaAvatar'
@@ -212,7 +212,7 @@ const rawProps = withDefaults(defineProps<PersonaOwnProps & RootRefProps<Element
 defineSlots<PersonaSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Persona', defaultProps, rawProps)
 
 const getStyles = useStyles({

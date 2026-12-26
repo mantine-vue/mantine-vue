@@ -78,9 +78,9 @@ export { defaultProps, varsResolver, flattenChildren }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, cloneVNode, computed, h, shallowRef, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { ref, cloneVNode, computed, h, shallowRef, useAttrs, type VNodeChild } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, resolveNode, useDirection, useProps, useStyles } from '../../core'
+import { Box, resolveNode, useDirection, useProps, useReactiveSlots, useStyles } from '../../core'
 import { GripHorizontalIcon, GripVerticalIcon } from './GripIcon'
 import { provideSplitterContext } from './Splitter.context'
 import { useSplitter } from './use-splitter'
@@ -108,7 +108,7 @@ defineSlots<SplitterSlots>()
 
 const emit = defineEmits<SplitterEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('Splitter', defaultProps, rawProps)
 

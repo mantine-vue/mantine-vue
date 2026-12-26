@@ -36,9 +36,17 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { Primitive, RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots, nextTick } from 'vue'
+import { ref, computed, useAttrs, nextTick } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { InlineInput } from '../../utils'
 import { useSwitchGroupContext } from './SwitchGroup/SwitchGroup'
 import type { SwitchOwnProps, SwitchSlots } from './Switch.types'
@@ -72,7 +80,7 @@ const emit = defineEmits<{
 
 defineSlots<SwitchSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Switch', defaultProps, rawProps)

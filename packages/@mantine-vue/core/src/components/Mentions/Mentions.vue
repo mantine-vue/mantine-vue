@@ -39,13 +39,12 @@ import {
   ref,
   shallowRef,
   useAttrs,
-  useSlots,
   watch,
   type CSSProperties,
   type VNodeChild,
 } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { extractStyleProps, omitAttrs, useProps, useStyles } from '../../core'
+import { extractStyleProps, omitAttrs, useProps, useReactiveSlots, useStyles } from '../../core'
 import {
   Combobox,
   ComboboxDropdown,
@@ -95,14 +94,14 @@ const rawProps = withDefaults(defineProps<MentionsOwnProps>(), {
   unstyled: false,
 })
 const emit = defineEmits<MentionsEmits>()
-const slots = useSlots() as {
+const slots = useReactiveSlots<{
   default?: () => any
   mention?: (input: MentionsRenderMentionInput) => VNodeChild
   label?: () => VNodeChild
   description?: () => VNodeChild
   error?: () => VNodeChild
   nothingFound?: (input: { query: string }) => VNodeChild
-}
+}>()
 const attrs = useAttrs()
 const props = useProps('Mentions', defaultProps, rawProps)
 

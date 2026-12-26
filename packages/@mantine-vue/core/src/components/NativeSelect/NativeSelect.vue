@@ -6,9 +6,9 @@ export { defaultProps }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, h, useAttrs, useSlots } from 'vue'
+import { ref, computed, h, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { useProps } from '../../core'
+import { useProps, useReactiveSlots } from '../../core'
 import { InputBase } from '../InputBase'
 import { getParsedNativeSelectData } from './get-parsed-data/get-parsed-data'
 import { NativeSelectOption } from './NativeSelectOption'
@@ -37,7 +37,7 @@ const emit = defineEmits<{
 
 defineSlots<NativeSelectSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('NativeSelect', defaultProps, rawProps)

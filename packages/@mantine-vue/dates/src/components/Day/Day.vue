@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import { computed, useAttrs, type VNodeChild } from 'vue'
-import { UnstyledButton } from '@mantine-vue/core'
+import { UnstyledButton, useReactiveSlots } from '@mantine-vue/core'
 import type { DayProps, RenderDaySlots } from '../../types'
 import classes from '../../Dates.module.css'
 
@@ -22,7 +22,9 @@ const props = withDefaults(defineProps<DayProps>(), {
   disabled: false,
   unstyled: false,
 })
-const slots = defineSlots<RenderDaySlots>()
+defineSlots<RenderDaySlots>()
+
+const slots = useReactiveSlots<RenderDaySlots>()
 const attrs = useAttrs()
 
 const content = computed(() => {

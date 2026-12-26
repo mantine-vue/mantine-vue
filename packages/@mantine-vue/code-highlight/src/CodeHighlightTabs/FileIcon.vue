@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import type { VNodeChild } from 'vue'
+import { useReactiveSlots } from '@mantine-vue/core'
 defineOptions({ name: 'FileIcon', inheritAttrs: false })
 const props = defineProps<{
   fileName?: string
   getFileIcon?: (fileName: string) => VNodeChild
   fileIcon?: VNodeChild
 }>()
-const slots = defineSlots<{
+interface FileIconSlots {
   fileIcon?: () => VNodeChild
   getFileIcon?: (input: { fileName: string }) => VNodeChild
-}>()
+}
+
+defineSlots<FileIconSlots>()
+
+const slots = useReactiveSlots<FileIconSlots>()
 const renderIcon = () => {
   if (props.fileIcon) return props.fileIcon
   if (props.getFileIcon && props.fileName) return props.getFileIcon(props.fileName)

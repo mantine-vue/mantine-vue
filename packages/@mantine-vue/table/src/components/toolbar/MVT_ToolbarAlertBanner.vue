@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import clsx from 'clsx'
-import { ActionIcon, Alert, Badge, Button, Collapse, Flex, Stack } from '@mantine-vue/core'
-import { computed, h, useAttrs, useSlots, type VNodeChild } from 'vue'
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Button,
+  Collapse,
+  Flex,
+  Stack,
+  useReactiveSlots,
+} from '@mantine-vue/core'
+import { computed, h, useAttrs, type VNodeChild } from 'vue'
 import type { MVT_RowData, MVT_TableInstance } from '../../types'
 import { MVT_SERVER_GROUPING_ROOT_PATH_ID } from '../../server-grouping/serverGrouping.types'
 import { getMVT_SelectAllHandler } from '../../utils/row.utils'
@@ -29,7 +38,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 
 // Rebuilt per render rather than cached: a memoized props object is value-equal
 // across renders, and Vue would then skip updating this wrapper along with the

@@ -1,14 +1,6 @@
 <script setup lang="ts">
-import {
-  computed,
-  getCurrentInstance,
-  h,
-  inject,
-  ref,
-  useAttrs,
-  useSlots,
-  type VNodeChild,
-} from 'vue'
+import { computed, getCurrentInstance, h, inject, ref, useAttrs, type VNodeChild } from 'vue'
+import { useReactiveSlots } from '../../core'
 import { CheckIcon } from '../Checkbox/CheckIcon'
 import MenuItem from './MenuItem.vue'
 import { useMenuContext } from './Menu.context'
@@ -35,7 +27,7 @@ const emit = defineEmits<{
   change: [checked: boolean]
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** `null` outside a `Menu.CheckboxGroup`, in which case the item owns its own state. */

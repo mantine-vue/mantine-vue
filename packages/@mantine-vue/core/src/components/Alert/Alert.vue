@@ -25,9 +25,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef, useId } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { CloseButton } from '../CloseButton'
 import type { AlertOwnProps, AlertSlots } from './Alert.types'
 import classes from './Alert.module.css'
@@ -60,7 +60,7 @@ const emit = defineEmits<{
   close: []
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Alert', null, rawProps)

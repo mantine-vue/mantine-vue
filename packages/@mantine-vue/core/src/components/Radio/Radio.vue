@@ -77,7 +77,7 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, nextTick, useAttrs, useSlots } from 'vue'
+import { ref, computed, nextTick, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
 import {
   Box,
@@ -86,6 +86,7 @@ import {
   resolveNode,
   useMantineIsHeadless,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '../../core'
 import { InlineInput } from '../../utils'
@@ -120,7 +121,7 @@ const emit = defineEmits<{
 
 defineSlots<RadioSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Radio', defaultProps, rawProps)

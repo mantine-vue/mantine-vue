@@ -12,9 +12,9 @@ function getInitialRemaining(value: number | Date | undefined) {
 </script>
 
 <script setup lang="ts">
-import { computed, h, useAttrs, useSlots } from 'vue'
+import { computed, h, useAttrs } from 'vue'
 import { useCountdown, useMounted } from '@mantine-vue/hooks'
-import { useProps } from '../../../core'
+import { useProps, useReactiveSlots } from '../../../core'
 import { formatCountdown, hasFractionToken } from '../format-countdown'
 import Stat from '../Stat.vue'
 import { StatIcon } from '../StatIcon/StatIcon'
@@ -46,7 +46,7 @@ const emit = defineEmits<StatCountdownEmits>()
 defineSlots<StatCountdownSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps(['Stat', 'StatCountdown'], defaultProps, rawProps)
 
 const mounted = useMounted()

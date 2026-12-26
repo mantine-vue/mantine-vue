@@ -65,9 +65,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../../core'
 import { RadioIcon } from '../RadioIcon'
 import { useRadioCardContext } from '../RadioCard/RadioCard'
 import type { RadioIndicatorOwnProps, RadioIndicatorSlots } from './RadioIndicator.types'
@@ -92,7 +92,7 @@ const rawProps = withDefaults(defineProps<RadioIndicatorOwnProps & RootRefProps<
 defineSlots<RadioIndicatorSlots>()
 const props = useProps('RadioIndicator', { size: 'sm', variant: 'filled' } as const, rawProps)
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const cardContext = useRadioCardContext()
 const getStyles = useStyles({
   name: 'RadioIndicator',

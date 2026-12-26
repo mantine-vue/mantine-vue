@@ -11,8 +11,16 @@ export { defaultProps, POPOVER_OFFSET }
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs, useSlots } from 'vue'
-import { Box, Modal, Popover, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import { computed, ref, useAttrs } from 'vue'
+import {
+  Box,
+  Modal,
+  Popover,
+  UnstyledButton,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '@mantine-vue/core'
 import { getLabel } from '../../labels'
 import type { ScheduleEventData } from '../../types'
 import { ScheduleEvent } from '../ScheduleEvent'
@@ -44,7 +52,7 @@ defineSlots<MoreEventsSlots>()
 
 const emit = defineEmits<MoreEventsEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('MoreEvents', defaultProps, rawProps)

@@ -67,18 +67,9 @@ export { defaults, varsResolver, one, asElement, REFERENCE_LISTENERS }
 </script>
 
 <script setup lang="ts">
-import {
-  cloneVNode,
-  computed,
-  onMounted,
-  useAttrs,
-  useSlots,
-  watch,
-  watchEffect,
-  type VNodeChild,
-} from 'vue'
+import { cloneVNode, computed, onMounted, useAttrs, watch, watchEffect, type VNodeChild } from 'vue'
 import { mergeRefs } from '@mantine-vue/hooks'
-import { Box, resolveNode, useDirection, useProps, useStyles } from '../../core'
+import { Box, resolveNode, useDirection, useProps, useReactiveSlots, useStyles } from '../../core'
 import {
   FloatingArrow,
   getArrowMergeDropdownStyles,
@@ -118,7 +109,7 @@ const emit = defineEmits<{
 
 defineSlots<TooltipSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('Tooltip', defaults, rawProps)
 

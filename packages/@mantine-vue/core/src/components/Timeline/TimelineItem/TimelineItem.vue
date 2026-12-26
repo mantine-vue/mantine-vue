@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import {
   Box,
@@ -10,6 +10,7 @@ import {
   resolveNode,
   useMantineTheme,
   useProps,
+  useReactiveSlots,
 } from '../../../core'
 import { useTimelineContext } from '../Timeline.context'
 import type { TimelineItemOwnProps, TimelineItemSlots } from './TimelineItem.types'
@@ -43,7 +44,7 @@ const rawProps = withDefaults(defineProps<TimelineItemOwnProps & RootRefProps<El
 
 defineSlots<TimelineItemSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('TimelineItem', null, rawProps)

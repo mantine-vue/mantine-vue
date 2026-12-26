@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, cloneVNode, isVNode, useAttrs, useSlots } from 'vue'
+import { ref, cloneVNode, isVNode, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps } from '../../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots } from '../../../core'
 import { useListContext } from '../List.context'
 import type { ListItemOwnProps, ListItemSlots } from './ListItem.types'
 defineOptions({ name: 'ListItem', inheritAttrs: false })
@@ -16,7 +16,7 @@ const rawProps = withDefaults(defineProps<ListItemOwnProps & RootRefProps<Elemen
 })
 defineSlots<ListItemSlots>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('ListItem', null, rawProps)
 const ctx = useListContext()
 const renderListIcon = (icon: any) =>

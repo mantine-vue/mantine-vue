@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, Fragment, h, ref, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
-import { useDirection } from '../../core'
+import { computed, Fragment, h, ref, useAttrs, watch, type VNodeChild } from 'vue'
+import { useDirection, useReactiveSlots } from '../../core'
 import { Combobox, isExternalInputChange, useCombobox } from '../Combobox'
 import { InputBase } from '../InputBase'
 import { Pill } from '../Pill'
@@ -63,7 +63,7 @@ const emit = defineEmits<{
 
 defineSlots<TreeSelectSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const { dir } = useDirection()
 

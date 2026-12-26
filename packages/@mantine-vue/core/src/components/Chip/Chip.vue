@@ -36,9 +36,16 @@ export { varsResolver, defaultProps }
 
 <script setup lang="ts">
 import type { Primitive, RootRefProps } from '../../core'
-import { ref, computed, h, useAttrs, useSlots } from 'vue'
+import { ref, computed, h, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { CheckIcon } from '../Checkbox'
 import { useChipGroupContext } from './ChipGroup/ChipGroup'
 import type { ChipOwnProps, ChipSlots } from './Chip.types'
@@ -70,7 +77,7 @@ const emit = defineEmits<{
 
 defineSlots<ChipSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Chip', defaultProps, rawProps)

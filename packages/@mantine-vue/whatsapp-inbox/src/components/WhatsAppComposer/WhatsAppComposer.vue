@@ -11,7 +11,7 @@ export { defaultProps }
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, ref, useAttrs } from 'vue'
 import {
   ActionIcon,
   Alert,
@@ -23,6 +23,7 @@ import {
   Popover,
   Textarea,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
@@ -91,7 +92,7 @@ const rawProps = withDefaults(defineProps<WhatsAppComposerOwnProps>(), {
 const emit = defineEmits<WhatsAppComposerEmits>()
 defineSlots<WhatsAppComposerSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('WhatsAppComposer', defaultProps, rawProps)
 const config = useWhatsAppInboxConfig(() => props.labels)

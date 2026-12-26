@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ActionIcon, Tooltip } from '@mantine-vue/core'
-import { computed, useSlots } from 'vue'
+import { ActionIcon, Tooltip, useReactiveSlots } from '@mantine-vue/core'
+import { computed } from 'vue'
 import type { MVT_Cell, MVT_Row, MVT_RowData, MVT_TableInstance } from '../../types'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import MVT_RowActionMenu from '../menus/MVT_RowActionMenu.vue'
@@ -24,11 +24,11 @@ defineSlots<{
   }) => any
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const mvtSlots = useMVT_Slots()
 
-// Slot-derived predicates stay plain functions: neither the local nor the
-// injected slots object is reactive, so caching them would go stale.
+// These predicates stay plain functions: `table.options` is not reactive, so
+// caching them would go stale.
 const hasRowActions = () =>
   !!(slots.default || mvtSlots.rowActions || props.table.options.renderRowActions)
 

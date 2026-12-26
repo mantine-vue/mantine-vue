@@ -37,9 +37,9 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { computed, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
 import { assignRef, useMove, useUncontrolled } from '@mantine-vue/hooks'
-import { useDirection, useProps, useStyles } from '../../../core'
+import { useDirection, useProps, useReactiveSlots, useStyles } from '../../../core'
 import { provideSliderContext } from '../Slider.context'
 import type { SliderMark } from '../SliderMark'
 import { SliderRoot } from '../SliderRoot/SliderRoot'
@@ -91,7 +91,7 @@ function getThumbLabel(index: number) {
 
 defineSlots<RangeSliderSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('RangeSlider', defaultProps as any, rawProps) as any

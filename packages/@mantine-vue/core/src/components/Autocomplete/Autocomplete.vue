@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, h, nextTick, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, h, nextTick, ref, useAttrs, watch } from 'vue'
+import { useReactiveSlots } from '../../core'
 import { useId } from '@mantine-vue/hooks'
 import {
   ComboboxClearButton,
@@ -44,7 +45,7 @@ const emit = defineEmits<{
 
 defineSlots<AutocompleteSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const internal = ref(props.defaultValue)

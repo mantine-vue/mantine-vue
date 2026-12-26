@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ActionIcon, Menu, Tooltip } from '@mantine-vue/core'
-import { computed, h, useAttrs, useSlots } from 'vue'
+import { ActionIcon, Menu, Tooltip, useReactiveSlots } from '@mantine-vue/core'
+import { computed, h, useAttrs } from 'vue'
 import type { MVT_Row, MVT_RowData, MVT_TableInstance } from '../../types'
 import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import { MVT_RenderNode } from '../../utils/renderable'
@@ -18,7 +18,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const mvtSlots = useMVT_Slots()
 
 const menuPosition = computed(() => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, h, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, h, useAttrs, type VNodeChild } from 'vue'
 import { useUncontrolled } from '@mantine-vue/hooks'
-import { hasNode, resolveNode, type Primitive } from '../../core'
+import { hasNode, resolveNode, type Primitive, useReactiveSlots } from '../../core'
 import {
   Combobox,
   ComboboxDropdown,
@@ -59,7 +59,7 @@ const emit = defineEmits<{
 
 defineSlots<ComboboxPopoverSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const parsedData = computed(() => getParsedComboboxData(props.data))

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useSlots } from 'vue'
+import { computed, ref } from 'vue'
 import {
   Box,
   UnstyledButton,
@@ -7,6 +7,7 @@ import {
   resolveNode,
   rgba,
   useMantineTheme,
+  useReactiveSlots,
 } from '@mantine-vue/core'
 import { useMediaQuery, useTimeout } from '@mantine-vue/hooks'
 import ContextMenu from '../ContextMenu/ContextMenu.vue'
@@ -18,7 +19,7 @@ import '../../ContextMenuItem.css'
 defineOptions({ name: 'ContextMenuItem' })
 const props = withDefaults(defineProps<ContextMenuItemProps>(), { disabled: false })
 const emit = defineEmits<ContextMenuItemEmits>()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const button = ref<HTMLElement | null>(null)
 const submenuPosition = ref<{ x: number; y: number } | null>(null)
 const settings = useContextMenuSettings()

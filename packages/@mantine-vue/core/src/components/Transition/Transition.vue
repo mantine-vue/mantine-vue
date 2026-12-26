@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useSlots } from 'vue'
-import { useMantineEnv } from '../../core'
+import { useMantineEnv, useReactiveSlots } from '../../core'
 import { getTransitionStyles } from './get-transition-styles'
 import { useTransition } from './use-transition'
 import type { TransitionEmits, TransitionProps, TransitionSlots } from './Transition.types'
@@ -19,7 +18,7 @@ const props = withDefaults(defineProps<TransitionProps>(), {
 const emit = defineEmits<TransitionEmits>()
 defineSlots<TransitionSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const env = useMantineEnv()
 const { transitionDuration, transitionStatus, transitionTimingFunction } = useTransition({
   mounted: () => props.mounted,

@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { Collapse, Flex, Menu, ActionIcon, Text, Tooltip } from '@mantine-vue/core'
-import { computed, useAttrs, useSlots } from 'vue'
+import {
+  Collapse,
+  Flex,
+  Menu,
+  ActionIcon,
+  Text,
+  Tooltip,
+  useReactiveSlots,
+} from '@mantine-vue/core'
+import { computed, useAttrs } from 'vue'
 import { localizedFilterOption } from '../../fns/filterFns'
 import type { MVT_Header, MVT_RowData, MVT_TableInstance } from '../../types'
 import MVT_FilterCheckbox from '../inputs/MVT_FilterCheckbox.vue'
@@ -27,7 +35,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 
 const column = computed(() => props.header.column)
 const columnDef = computed(() => column.value.columnDef)

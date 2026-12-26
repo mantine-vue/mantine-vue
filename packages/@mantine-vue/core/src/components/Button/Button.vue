@@ -47,9 +47,9 @@ export { loaderTransition, varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, ref, useAttrs, useSlots } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { Loader } from '../Loader'
 import { Transition as MantineTransitionComponent } from '../Transition'
 import { UnstyledButton } from '../UnstyledButton'
@@ -82,7 +82,7 @@ const rawProps = withDefaults(defineProps<ButtonOwnProps & RootRefProps<Element>
 
 defineSlots<ButtonSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('Button', null, rawProps)
 

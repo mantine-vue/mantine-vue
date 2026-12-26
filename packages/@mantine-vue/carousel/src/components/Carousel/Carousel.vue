@@ -11,7 +11,7 @@ export { varsResolver }
 </script>
 
 <script setup lang="ts">
-import { Comment, computed, ref, useAttrs, useSlots, watch, type VNode } from 'vue'
+import { Comment, computed, ref, useAttrs, watch, type VNode } from 'vue'
 import emblaCarouselVue from 'embla-carousel-vue'
 import type { EmblaOptionsType } from 'embla-carousel'
 import {
@@ -21,6 +21,7 @@ import {
   VisuallyHidden,
   useDirection,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '@mantine-vue/core'
 import { assignRef, useId } from '@mantine-vue/hooks'
@@ -53,7 +54,7 @@ const rawProps = withDefaults(defineProps<CarouselProps>(), {
 const props = useProps('Carousel', null, rawProps)
 const emit = defineEmits<CarouselEmits>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const getStyles = useStyles({
   name: 'Carousel',
   classes,

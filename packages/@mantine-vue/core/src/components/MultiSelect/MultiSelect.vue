@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Primitive } from '../../core'
-import { useProps } from '../../core'
+import { useProps, useReactiveSlots } from '../../core'
 
 /**
  * Removes the already selected values from the option tree, keeping the groups intact so
@@ -16,7 +16,7 @@ export { filterPicked }
 </script>
 
 <script setup lang="ts">
-import { computed, h, nextTick, ref, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
+import { computed, h, nextTick, ref, useAttrs, watch, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
 import {
   Combobox,
@@ -79,7 +79,7 @@ const emit = defineEmits<{
 
 defineSlots<MultiSelectSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const id = useId((attrs as any).id)
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { cloneVNode, h, nextTick, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { cloneVNode, h, nextTick, useAttrs, type VNodeChild } from 'vue'
+import { useReactiveSlots } from '../../core'
 import { PopoverTarget } from '../Popover'
 import { usePopoverContext } from '../Popover/Popover.context'
 import { useMenuContext } from './Menu.context'
@@ -18,7 +19,7 @@ const props = withDefaults(defineProps<MenuTargetProps>(), {
 
 defineSlots<MenuSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const ctx = useMenuContext()
 const popoverCtx = usePopoverContext()
