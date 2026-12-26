@@ -242,6 +242,8 @@ const placement = computed(() =>
 const constrainedWidth = ref<number>(props.maxWidth)
 const floatingMiddleware = computed(() => {
   const isSidePlacement = placement.value.startsWith('left') || placement.value.startsWith('right')
+  const { maxWidth } = props
+
   return [
     offset(
       overTarget.value ? ({ rects }) => -(rects.reference.height + rects.floating.height) / 2 : 12,
@@ -255,9 +257,7 @@ const floatingMiddleware = computed(() => {
       apply({ availableWidth, placement: resolvedPlacement }) {
         const side = resolvedPlacement.split('-')[0]
         constrainedWidth.value =
-          side === 'left' || side === 'right'
-            ? props.maxWidth
-            : Math.min(props.maxWidth, availableWidth)
+          side === 'left' || side === 'right' ? maxWidth : Math.min(maxWidth, availableWidth)
       },
     }),
   ]
