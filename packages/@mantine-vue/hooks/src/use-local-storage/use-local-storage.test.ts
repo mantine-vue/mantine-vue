@@ -100,4 +100,36 @@ describe('@mantine-vue/hooks/use-local-storage', () => {
 
     expect(value.value).toBe('original')
   })
+
+  it('resets to defaultValue when another document clears storage', () => {
+    localStorage.setItem('test', JSON.stringify('stored'))
+    const [value] = renderHook({
+      key: 'test',
+      defaultValue: 'default',
+      deserialize: (stored) => JSON.parse(stored!),
+    })
+    expect(value.value).toBe('stored')
+
+    localStorage.clear()
+    window.dispatchEvent(new StorageEvent('storage', { storageArea: localStorage, key: null }))
+
+    expect(value.value).toBe('default')
+    expect(localStorage.getItem('test')).toBe(null)
+  })
+
+  it('ignores clear events from a different storage area', () => {
+    localStorage.setItem('test', JSON.stringify('stored'))
+    const [value] = renderHook({ key: 'test', defaultValue: 'default' })
+
+    window.dispatchEvent(new StorageEvent('storage', { storageArea: sessionStorage, key: null }))
+    expect(value.value).toBe('stored')
+  })
+
+  it('ignores clear events when sync is disabled', () => {
+    localStorage.setItem('test', JSON.stringify('stored'))
+    const [value] = renderHook({ key: 'test', defaultValue: 'default', sync: false })
+
+    window.dispatchEvent(new StorageEvent('storage', { storageArea: localStorage, key: null }))
+    expect(value.value).toBe('stored')
+  })
 })

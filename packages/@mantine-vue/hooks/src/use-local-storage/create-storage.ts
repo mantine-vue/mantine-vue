@@ -134,8 +134,13 @@ export function createStorage<T>(type: StorageType, hookName: string) {
     }
 
     useWindowEvent('storage', (event) => {
-      if (sync && event.storageArea === window[type] && event.key === key) {
-        value.value = deserialize(event.newValue ?? undefined)
+      if (sync && event.storageArea === window[type]) {
+        // `storage.clear()` reports a `null` key
+        if (event.key === null) {
+          value.value = defaultValue as T
+        } else if (event.key === key) {
+          value.value = deserialize(event.newValue ?? undefined)
+        }
       }
     })
 
