@@ -1,6 +1,6 @@
 import type { SplitterPane } from './SplitterPane/SplitterPane'
 import type { VNodeChild } from 'vue'
-import type { VueRefTarget } from '@mantine-vue/hooks'
+import type { SplitterPaneSize, SplitterStep, VueRefTarget } from '@mantine-vue/hooks'
 import type { BoxMod, BoxProps, StylesApiProps, Factory } from '../../core'
 import type { UseSplitterRedistributeFn, UseSplitterReturnValue } from './use-splitter'
 
@@ -47,10 +47,11 @@ export interface SplitterOwnProps extends StylesApiProps<SplitterFactory> {
   orientation?: 'horizontal' | 'vertical'
 
   /**
-   * Sizes of the panes in percent, bound with `v-model:sizes`. The splitter is
-   * uncontrolled when not set.
+   * Sizes of the panes, bound with `v-model:sizes`. Each value keeps the unit it was
+   * declared in: a `number` or `%` is a flexible size, `px` and `rem` are fixed sizes.
+   * The splitter is uncontrolled when not set.
    */
-  sizes?: number[]
+  sizes?: SplitterPaneSize[]
 
   /**
    * How the space freed by a resize is distributed across the other panes. `nearest`
@@ -59,18 +60,20 @@ export interface SplitterOwnProps extends StylesApiProps<SplitterFactory> {
   redistribute?: 'nearest' | 'equal' | UseSplitterRedistributeFn
 
   /**
-   * Percentage a handle moves by with each arrow key press.
+   * Distance a handle moves by with each arrow key press. A `number` or `%` is a
+   * percentage of the splitter, `px` and `rem` are resolved to pixels.
    *
    * @default 1
    */
-  step?: number
+  step?: SplitterStep
 
   /**
-   * Percentage a handle moves by when an arrow key is pressed with `Shift`.
+   * Distance a handle moves by when an arrow key is pressed with `Shift`. A `number` or
+   * `%` is a percentage of the splitter, `px` and `rem` are resolved to pixels.
    *
    * @default 10
    */
-  shiftStep?: number
+  shiftStep?: SplitterStep
 
   /**
    * Thickness of the line between two panes.
@@ -116,16 +119,16 @@ export interface SplitterProps extends Omit<BoxProps, keyof SplitterOwnProps>, S
 
 export interface SplitterEmits {
   /** Emitted with the next sizes whenever a handle is moved, bound with `v-model:sizes`. */
-  'update:sizes': [sizes: number[]]
+  'update:sizes': [sizes: SplitterPaneSize[]]
 
   /** Emitted with the next sizes whenever a handle is moved. */
-  'size-change': [sizes: number[]]
+  'size-change': [sizes: SplitterPaneSize[]]
 
   /** Emitted with the handle index when a resize starts. */
   'resize-start': [handleIndex: number]
 
   /** Emitted with the handle index and the final sizes when a resize ends. */
-  'resize-end': [handleIndex: number, sizes: number[]]
+  'resize-end': [handleIndex: number, sizes: SplitterPaneSize[]]
 
   /** Emitted when a collapsible pane is collapsed or expanded. */
   'collapse-change': [panelIndex: number, collapsed: boolean]

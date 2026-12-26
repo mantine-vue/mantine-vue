@@ -1,5 +1,6 @@
 <script lang="ts">
-import type { VNode } from 'vue'
+import type { CSSProperties, VNode } from 'vue'
+import type { SplitterPaneSize, UseSplitterPanel } from '@mantine-vue/hooks'
 import { rem } from '@mantine-vue/utils'
 import { createVarsResolver, getThemeColor } from '../../core'
 
@@ -30,6 +31,46 @@ function flattenChildren(children: VNode[]): VNode[] {
       ? flattenChildren(child.children as VNode[])
       : [child],
   )
+}
+
+/** Values written as static template attributes arrive as strings, `default-size="50"` is a number. */
+function parsePaneSize(size: unknown): SplitterPaneSize | undefined {
+  if (size === undefined || size === null || size === '') {
+    return undefined
+  }
+  return Number.isNaN(Number(size)) ? (size as SplitterPaneSize) : Number(size)
+}
+
+/** Pane configuration is read from vnodes, before props are normalized by the pane itself. */
+function getPanel(child: VNode): UseSplitterPanel {
+  const props = (child.props ?? {}) as Record<string, any>
+  return {
+    defaultSize: parsePaneSize(props.defaultSize ?? props['default-size']) ?? 0,
+    min: parsePaneSize(props.min),
+    max: parsePaneSize(props.max),
+    collapsible: props.collapsible === '' || !!props.collapsible,
+    collapseThreshold: parsePaneSize(props.collapseThreshold ?? props['collapse-threshold']),
+  }
+}
+
+const FIXED_SIZE_RE = /^-?[\d.]+(px|rem)$/
+
+/**
+ * The splitter drives the layout through flex styles, so panes share the row. When any size is
+ * fixed, flexible panes grow into the space that is left by the fixed ones.
+ */
+function getPaneFlexStyle(size: SplitterPaneSize, pixelMode: boolean): CSSProperties {
+  const magnitude = typeof size === 'number' ? size : parseFloat(size)
+
+  if (!pixelMode) {
+    return { flexBasis: `${magnitude}%` }
+  }
+
+  if (typeof size === 'string' && FIXED_SIZE_RE.test(size)) {
+    return { flexGrow: 0, flexShrink: 1, flexBasis: size }
+  }
+
+  return { flexGrow: magnitude, flexShrink: 1, flexBasis: '0px' }
 }
 
 export { defaultProps, varsResolver, flattenChildren }
@@ -79,21 +120,10 @@ const { dir } = useDirection()
  */
 const paneChildren = shallowRef<VNode[]>([])
 
-const panels = computed(() =>
-  paneChildren.value.map((child) => ({
-    defaultSize: Number(
-      (child.props as any)?.defaultSize ?? (child.props as any)?.['default-size'] ?? 0,
-    ),
-    min: (child.props as any)?.min,
-    max: (child.props as any)?.max,
-    collapsible: (child.props as any)?.collapsible,
-    collapseThreshold:
-      (child.props as any)?.collapseThreshold ?? (child.props as any)?.['collapse-threshold'],
-  })),
-)
+const panels = computed(() => paneChildren.value.map(getPanel))
 
 const splitter = useSplitter({
-  panels,
+  panels: () => panels.value,
   orientation: () => props.orientation ?? 'horizontal',
   sizes: () => props.sizes,
   onSizeChange: (sizes) => {
@@ -104,8 +134,8 @@ const splitter = useSplitter({
   onResizeEnd: (index, sizes) => emit('resize-end', index, sizes),
   onCollapseChange: (index, collapsed) => emit('collapse-change', index, collapsed),
   redistribute: () => props.redistribute,
-  step: () => props.step ?? 1,
-  shiftStep: () => props.shiftStep ?? 10,
+  step: () => props.step,
+  shiftStep: () => props.shiftStep,
   dir: () => dir.value,
   resetOnDoubleClick: () => props.resetOnDoubleClick ?? true,
 })
@@ -135,6 +165,7 @@ provideSplitterContext({
   get orientation() {
     return props.orientation ?? 'horizontal'
   },
+  getPaneStyle: (index) => getPaneFlexStyle(splitter.sizes[index] ?? 0, splitter.pixelMode),
 })
 
 const rootStyles = computed(() =>
