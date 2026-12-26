@@ -26,6 +26,7 @@ export type JsonViewerStylesNames =
   | 'control'
 export type JsonViewerCssVariables = { root: '--jv-radius' | '--jv-fz' | '--jv-indent' }
 export type JsonViewerHighlightType = 'added' | 'removed'
+export type JsonViewerCountLabel = (count: number, type: 'object' | 'array') => string
 export interface JsonViewerOwnProps {
   classNames?: any
   styles?: any
@@ -71,6 +72,16 @@ export interface JsonViewerOwnProps {
   copyLabel?: string
   /** Label for copied state @default 'Copied' */
   copiedLabel?: string
+  /** Accessible name of the copy all button, defaults to `${copyLabel} JSON` */
+  copyAllAriaLabel?: string
+  /** Returns the size label for objects, arrays and array groups when `withSize` is set */
+  sizeLabel?: JsonViewerCountLabel
+  /** Returns the full label of the row that replaces entries hidden by `maxDisplayLength` */
+  truncatedLabel?: JsonViewerCountLabel
+  /** Label for the button that expands a collapsed string @default 'show more' */
+  showMoreLabel?: string
+  /** Label for the button that collapses an expanded string @default 'show less' */
+  showLessLabel?: string
   /** Label for expand all button @default 'Expand all' */
   expandAllLabel?: string
   /** Label for collapse all button @default 'Collapse all' */

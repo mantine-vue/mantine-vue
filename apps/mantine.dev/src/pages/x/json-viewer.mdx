@@ -87,6 +87,44 @@ attribute; use it to change wrapping behavior with the [Styles API](/styles/styl
 
 <Demo data={JsonViewerDemos.collapseStrings} />
 
+## Custom labels
+
+`sizeLabel` formats the total number of entries. `truncatedLabel` receives the number of hidden
+entries and returns the full row text. Both functions receive a count and the node type (`'object'`
+or `'array'`). `copyAllAriaLabel` sets the accessible name of the copy all button independently of
+its tooltip:
+
+```vue
+<script setup lang="ts">
+import { JsonViewer, type JsonViewerCountLabel } from '@mantine-vue/code-highlight'
+
+const value = { name: 'Berliner Philharmoniker', tour: ['Berlin', 'Wien', 'Prag'] }
+
+const sizeLabel: JsonViewerCountLabel = (count, type) =>
+  `${type === 'array' ? 'Einträge' : 'Schlüssel'}: ${count}`
+
+const truncatedLabel: JsonViewerCountLabel = (hiddenCount) => `… ${hiddenCount} ausgeblendet`
+</script>
+
+<template>
+  <JsonViewer
+    :value="value"
+    :default-expand-depth="2"
+    with-size
+    :max-display-length="2"
+    :collapse-strings-after-length="10"
+    :size-label="sizeLabel"
+    :truncated-label="truncatedLabel"
+    show-more-label="Mehr anzeigen"
+    show-less-label="Weniger anzeigen"
+    with-copy-button
+    copy-label="Kopieren"
+    copied-label="Kopiert"
+    copy-all-aria-label="JSON kopieren"
+  />
+</template>
+```
+
 ## Sort keys
 
 Set `sortKeys` to sort object keys alphabetically. You can also pass a custom comparator function.

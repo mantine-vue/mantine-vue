@@ -15,6 +15,7 @@ import {
   serializePath,
   type JsonViewerArrayChunk,
 } from './json-viewer-utils'
+import type { JsonViewerCountLabel } from './JsonViewer.types'
 
 defineOptions({ name: 'JsonViewerNode' })
 const props = defineProps<{
@@ -37,6 +38,10 @@ const props = defineProps<{
   groupArraysAfterLength: number | false
   copyLabel: string
   copiedLabel: string
+  sizeLabel: JsonViewerCountLabel
+  truncatedLabel: JsonViewerCountLabel
+  showMoreLabel: string
+  showLessLabel: string
   onValueSelect?: (path: string[], value: any) => void
   highlightItems?: Record<string, 'added' | 'removed'>
   allExpanded: boolean
@@ -59,6 +64,7 @@ const expandable = computed(
   () => props.chunk || (!circular.value && isExpandableValue(resolved.value)),
 )
 const array = computed(() => props.chunk || Array.isArray(resolved.value))
+const type = computed(() => (array.value ? 'array' : 'object'))
 const pathString = computed(() => serializePath(props.path))
 const entries = computed<[string, any][]>(() => {
   if (props.chunk) return props.chunkEntries ?? []
@@ -178,7 +184,7 @@ function onKeydown(event: KeyboardEvent) {
     v-if="expandable"
     v-bind="props.getStyles('node')"
     data-jv-node-wrapper
-    :data-type="array ? 'array' : 'object'"
+    :data-type="type"
     :data-highlight="props.highlightItems?.[pathString]"
   >
     <div
@@ -220,15 +226,12 @@ function onKeydown(event: KeyboardEvent) {
       <span v-bind="props.getStyles('bracket')">{{ openBracket }}</span>
       <span v-if="!empty && !expanded" v-bind="props.getStyles('ellipsis')">...</span>
       <span v-if="empty || !expanded" v-bind="props.getStyles('bracket')">{{ closeBracket }}</span>
-      <span
-        v-if="props.withTypes"
-        v-bind="props.getStyles('type')"
-        :data-value-type="array ? 'array' : 'object'"
-        >{{ array ? 'array' : 'object' }}</span
-      >
-      <span v-if="props.withSize" v-bind="props.getStyles('size')"
-        >{{ entries.length }} {{ array ? 'items' : 'keys' }}</span
-      >
+      <span v-if="props.withTypes" v-bind="props.getStyles('type')" :data-value-type="type">{{
+        type
+      }}</span>
+      <span v-if="props.withSize" v-bind="props.getStyles('size')">{{
+        props.sizeLabel(entries.length, type)
+      }}</span>
       <Tooltip
         v-if="props.withCopy && !props.chunk"
         :label="copied ? props.copiedLabel : props.copyLabel"
@@ -290,10 +293,9 @@ function onKeydown(event: KeyboardEvent) {
           v-bind="props.getStyles('row')"
           data-jv-row
         >
-          <span v-bind="props.getStyles('size')"
-            >... {{ entries.length - props.maxDisplayLength }} more
-            {{ array ? 'items' : 'keys' }}</span
-          >
+          <span v-bind="props.getStyles('size')">{{
+            props.truncatedLabel(entries.length - shownEntries.length, type)
+          }}</span>
         </div>
       </div>
       <div v-bind="props.getStyles('row')" data-jv-row aria-hidden="true">
@@ -336,7 +338,7 @@ function onKeydown(event: KeyboardEvent) {
         data-clickable
         @click.stop="stringExpanded = !stringExpanded"
       >
-        {{ stringExpanded ? 'show less' : 'show more' }}
+        {{ stringExpanded ? props.showLessLabel : props.showMoreLabel }}
       </UnstyledButton>
       <span
         v-if="props.withTypes"
