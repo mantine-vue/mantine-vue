@@ -104,6 +104,8 @@ function setRootRef(node: any) {
   radialMove.ref(element)
 }
 
+const HANDLED_KEYS = ['ArrowLeft', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'Home', 'End']
+
 /** Keyboard changes are committed immediately, so `onChangeEnd` fires per key press. */
 function setKeyboardValue(nextValue: number) {
   const resolved = resolveValue(nextValue)
@@ -112,7 +114,7 @@ function setKeyboardValue(nextValue: number) {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
-  if (props.disabled) {
+  if (props.disabled || !HANDLED_KEYS.includes(event.key)) {
     return
   }
 
@@ -131,10 +133,12 @@ function handleKeyDown(event: KeyboardEvent) {
   }
 
   if (event.key === 'Home') {
+    event.preventDefault()
     nextValue = 0
   }
 
   if (event.key === 'End') {
+    event.preventDefault()
     nextValue = 359
   }
 

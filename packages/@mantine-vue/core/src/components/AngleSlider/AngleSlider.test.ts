@@ -174,4 +174,53 @@ describe('@mantine-vue/core/AngleSlider', () => {
       expect(slider.getAttribute('aria-valuenow')).toBe('90')
     })
   })
+
+  describe('keyboard', () => {
+    const restrictedProps = {
+      marks: [{ value: 0 }, { value: 90 }, { value: 180 }],
+      restrictToMarks: true,
+    }
+
+    function setup(props: Record<string, any>) {
+      const onChange = vi.fn()
+      const onChangeEnd = vi.fn()
+      render(() => h(AngleSlider, { ...props, onChange, onChangeEnd }))
+      return { slider: getByRole('slider'), onChange, onChangeEnd }
+    }
+
+    it.each(['Tab', 'Shift', 'a'])('does not change value on %s key', async (key) => {
+      for (const props of [{}, restrictedProps]) {
+        const { slider, onChange, onChangeEnd } = setup({ ...props, defaultValue: 50 })
+        await fireEvent.keyDown(slider, { key })
+        expect(slider.getAttribute('aria-valuenow')).toBe('50')
+        expect(onChange).not.toHaveBeenCalled()
+        expect(onChangeEnd).not.toHaveBeenCalled()
+        document.body.innerHTML = ''
+      }
+    })
+
+    it.each(['Home', 'End'])('prevents default behavior of %s key', (key) => {
+      const { slider } = setup({ defaultValue: 50 })
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+      slider.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    })
+
+    it.each([
+      ['ArrowRight', 50, 60, {}],
+      ['ArrowLeft', 0, 350, {}],
+      ['Home', 50, 0, {}],
+      ['End', 50, 359, {}],
+      ['ArrowRight', 90, 180, restrictedProps],
+      ['ArrowLeft', 0, 180, restrictedProps],
+      ['Home', 90, 0, restrictedProps],
+      ['End', 90, 180, restrictedProps],
+    ])('%s changes value from %i to %i', async (key, defaultValue, expected, props) => {
+      const { slider, onChange, onChangeEnd } = setup({ ...props, step: 10, defaultValue })
+      await fireEvent.keyDown(slider, { key })
+      expect(slider.getAttribute('aria-valuenow')).toBe(`${expected}`)
+      expect(onChange.mock.calls).toEqual([[expected]])
+      expect(onChangeEnd.mock.calls).toEqual([[expected]])
+    })
+  })
 })
