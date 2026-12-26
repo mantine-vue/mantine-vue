@@ -108,4 +108,16 @@ describe('@mantine-vue/hooks/use-pagination', () => {
     total.value = 1
     expect(pagination.range.value).toStrictEqual([1])
   })
+
+  it('updates the range when siblings and boundaries change', () => {
+    const siblings = ref<number | undefined>(undefined)
+    const boundaries = ref<number | undefined>(undefined)
+    const pagination = usePagination({ total: 20, initialPage: 10, siblings, boundaries })
+
+    expect(pagination.range.value).toStrictEqual([1, 'dots', 9, 10, 11, 'dots', 20])
+    siblings.value = 0
+    expect(pagination.range.value).toStrictEqual([1, 'dots', 10, 'dots', 20])
+    boundaries.value = 2
+    expect(pagination.range.value).toStrictEqual([1, 2, 'dots', 10, 'dots', 19, 20])
+  })
 })
