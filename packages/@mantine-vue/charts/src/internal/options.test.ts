@@ -1,7 +1,13 @@
 // @vitest-environment node
 
 import { describe, expect, it } from 'vitest'
-import { candlestickOption, cartesianOption, radialOption, scatterOption } from './options'
+import {
+  candlestickOption,
+  cartesianOption,
+  heatmapOption,
+  radialOption,
+  scatterOption,
+} from './options'
 
 const grid = (option: ReturnType<typeof cartesianOption>) => option.grid as Record<string, unknown>
 
@@ -144,5 +150,26 @@ describe('@mantine-vue/charts legend position', () => {
     )
 
     expect(option.legend).toMatchObject({ bottom: 24 })
+  })
+})
+
+describe('@mantine-vue/charts heatmap options', () => {
+  const data = { '2025-01-05': 1, '2025-03-10': 2 }
+  const range = (props: Record<string, unknown>) =>
+    (heatmapOption({ data, ...props }).calendar as Record<string, unknown>).range
+
+  it.each(['not-a-date', new Date(NaN)])('falls back to the default range for %s', (invalid) => {
+    expect(range({ startDate: invalid })).toEqual(range({}))
+    expect(range({ startDate: '2025-01-01', endDate: invalid })).toEqual([
+      '2025-01-01',
+      '2025-03-10',
+    ])
+  })
+
+  it('uses valid start and end dates', () => {
+    expect(range({ startDate: '2025-01-01', endDate: new Date('2025-04-01') })).toEqual([
+      '2025-01-01',
+      '2025-04-01',
+    ])
   })
 })
