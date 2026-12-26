@@ -111,6 +111,10 @@ const setSearch = (value: string) => {
   combobox.resetSelectedOption()
 }
 
+/** The input must not reference the listbox when the dropdown cannot be displayed. */
+const canDisplayDropdown = () =>
+  !(attrs as any).disabled && !(attrs as any).readOnly && !props.comboboxProps?.disabled
+
 const combobox = useCombobox({
   opened: () => props.dropdownOpened,
   defaultOpened: props.defaultDropdownOpened,
@@ -119,6 +123,10 @@ const combobox = useCombobox({
     emit('dropdown-close')
     combobox.resetSelectedOption()
   },
+})
+
+const store: typeof combobox = Object.create(combobox, {
+  listId: { get: () => (canDisplayDropdown() ? combobox.listId : null) },
 })
 
 const filtered = computed(() => {
@@ -413,7 +421,7 @@ const renderRoot = (): VNodeChild => {
                   )
                 : null,
               // The field has to be the direct child: `Combobox.EventsTarget` clones it.
-              h(Combobox.EventsTarget, null, () => field(true)),
+              h(Combobox.EventsTarget, { withExpandedAttribute: true }, () => field(true)),
             ]
           }),
       )
@@ -519,7 +527,7 @@ const renderRoot = (): VNodeChild => {
   const control = h(
     Combobox,
     {
-      store: combobox,
+      store,
       readOnly,
       size: (attrs as any).size ?? 'sm',
       __staticSelector: 'TreeSelect',
@@ -531,7 +539,11 @@ const renderRoot = (): VNodeChild => {
       // the inner field; the single mode input is a plain target (a button unless searchable).
       isMulti()
         ? h(Combobox.DropdownTarget, null, () => input)
-        : h(Combobox.Target, { targetType: props.searchable ? 'input' : 'button' }, () => input),
+        : h(
+            Combobox.Target,
+            { targetType: props.searchable ? 'input' : 'button', withExpandedAttribute: true },
+            () => input,
+          ),
       h(Combobox.Dropdown, { hidden: disabled || readOnly }, () =>
         h(Combobox.Options, null, () => optionsContent),
       ),
