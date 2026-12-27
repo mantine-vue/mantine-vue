@@ -9,6 +9,7 @@ import {
   type MVT_RowVirtualizer,
   type MVT_TableInstance,
 } from '../types'
+import { useMVT_Slots } from '../components/MVT_TableSlots'
 import { parseFromValuesOrFunc } from '../utils/utils'
 import { extraIndexRangeExtractor } from '../utils/virtualization.utils'
 
@@ -34,6 +35,8 @@ export const useMVT_RowVirtualizer = <
 
   if (!enableRowVirtualization) return undefined
 
+  const mvtSlots = useMVT_Slots()
+
   const rowVirtualizerProps = parseFromValuesOrFunc(rowVirtualizerOptions, {
     table,
   })
@@ -53,10 +56,11 @@ export const useMVT_RowVirtualizer = <
   const rowVirtualizerRef = useVirtualizer<HTMLDivElement, HTMLTableRowElement>(
     computed(() => {
       const rowCount = rows?.value.length ?? getRowModel().rows.length
+      const hasDetailPanel = !!(mvtSlots.detailPanel || renderDetailPanel)
       return {
-        count: renderDetailPanel ? rowCount * 2 : rowCount,
+        count: hasDetailPanel ? rowCount * 2 : rowCount,
         estimateSize: (index: number) =>
-          renderDetailPanel && index % 2 === 1 ? (expanded === true ? 100 : 0) : normalRowHeight,
+          hasDetailPanel && index % 2 === 1 ? (expanded === true ? 100 : 0) : normalRowHeight,
         getScrollElement: () => tableContainerRef.value as any,
         measureElement:
           typeof window !== 'undefined' && navigator.userAgent.indexOf('Firefox') === -1

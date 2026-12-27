@@ -35,6 +35,7 @@ import { computed, h, type VNodeChild } from 'vue'
 import type { MVT_FilterOption, MVT_Header, MVT_RowData, MVT_TableInstance } from '../../types'
 import classes from './MVT_FilterOptionMenu.module.css'
 import { MVT_RenderNode } from '../../utils/renderable'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 
 defineOptions({ name: 'MVTFilterOptionMenu' })
 
@@ -57,6 +58,7 @@ defineSlots<{
 }>()
 
 const slots = useReactiveSlots()
+const mvtSlots = useMVT_Slots()
 
 const column = computed(() => props.header?.column)
 const columnDef = computed(() => column.value?.columnDef)
@@ -131,33 +133,24 @@ let customItems: VNodeChild
 const hasCustomItems = () => {
   const { table } = props
   const def = columnDef.value
-  const internalFilterOptions = filterOptions.value
+  const context = {
+    internalFilterOptions: filterOptions.value,
+    onSelectFilterMode: select as (filterMode: string) => void,
+    table,
+  }
+  const columnContext = { ...context, column: column.value! }
 
   customItems =
-    slots.default?.({
-      internalFilterOptions,
-      onSelectFilterMode: select,
-      column: column.value,
-      table,
-    }) ??
+    slots.default?.(columnContext) ??
     (def
-      ? (def.renderColumnFilterModeMenuItems?.({
-          column: column.value!,
-          internalFilterOptions,
-          onSelectFilterMode: select,
-          table,
-        }) ??
-        table.options.renderColumnFilterModeMenuItems?.({
-          column: column.value!,
-          internalFilterOptions,
-          onSelectFilterMode: select,
-          table,
-        }))
-      : table.options.renderGlobalFilterModeMenuItems?.({
-          internalFilterOptions,
-          onSelectFilterMode: select,
-          table,
-        }))
+      ? (mvtSlots.columnFilterModeMenuItems?.(columnContext) ??
+        def.renderColumnFilterModeMenuItems?.(columnContext) ??
+        table.options.renderColumnFilterModeMenuItems?.(columnContext))
+      : renderMVT_Renderable(
+          mvtSlots.globalFilterModeMenuItems,
+          table.options.renderGlobalFilterModeMenuItems,
+          context,
+        ))
 
   return !!customItems
 }

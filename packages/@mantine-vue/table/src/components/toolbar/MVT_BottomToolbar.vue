@@ -8,6 +8,7 @@ import clsx from 'clsx'
 import { type MVT_RowData, type MVT_TableInstance } from '../../types'
 import { createRenderable, MVT_RenderNode } from '../../utils/renderable'
 import { parseFromValuesOrFunc } from '../../utils/utils'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import MVT_ProgressBar from './MVT_ProgressBar.vue'
 import MVT_TablePagination from './MVT_TablePagination.vue'
 import MVT_ToolbarAlertBanner from './MVT_ToolbarAlertBanner.vue'
@@ -21,6 +22,7 @@ defineOptions({ name: 'MVTBottomToolbar', inheritAttrs: false })
 const props = defineProps<{ table: MVT_TableInstance<MVT_RowData> }>()
 
 const attrs = useAttrs()
+const mvtSlots = useMVT_Slots()
 const isMobile = useMediaQuery('(max-width: 720px)')
 
 /**
@@ -29,7 +31,8 @@ const isMobile = useMediaQuery('(max-width: 720px)')
  * cached value would survive an options change plus `$forceUpdate`.
  */
 const stackAlertBanner = () =>
-  isMobile.value || !!props.table.options.renderBottomToolbarCustomActions
+  isMobile.value ||
+  !!(mvtSlots.bottomToolbarCustomActions || props.table.options.renderBottomToolbarCustomActions)
 
 const setToolbarRef = (el: any, forwardTo?: { value: HTMLDivElement | null }) => {
   const node = (el?.$el ?? el) as HTMLDivElement
@@ -80,9 +83,11 @@ const paginatorContainerClass = () =>
   )
 
 const customActions = createRenderable(() =>
-  parseFromValuesOrFunc(props.table.options.renderBottomToolbarCustomActions, {
-    table: props.table,
-  }),
+  renderMVT_Renderable(
+    mvtSlots.bottomToolbarCustomActions,
+    props.table.options.renderBottomToolbarCustomActions,
+    { table: props.table },
+  ),
 )
 </script>
 

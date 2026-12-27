@@ -12,6 +12,7 @@ defineOptions({ name: 'MVTToggleRowActionMenuButton' })
 
 const props = defineProps<{
   cell: MVT_Cell<MVT_RowData>
+  renderedRowIndex?: number
   row: MVT_Row<MVT_RowData>
   table: MVT_TableInstance<MVT_RowData>
 }>()
@@ -19,6 +20,7 @@ const props = defineProps<{
 defineSlots<{
   default?: (arg: {
     cell: MVT_Cell<MVT_RowData>
+    renderedRowIndex?: number
     row: MVT_Row<MVT_RowData>
     table: MVT_TableInstance<MVT_RowData>
   }) => any
@@ -50,8 +52,8 @@ const startEdit = (event: MouseEvent) => {
 
 /** Stable functional component so `<component :is>` patches instead of remounting. */
 const renderRowActions = () => {
-  const { cell, row, table } = props
-  const arg = { cell, row, table }
+  const { cell, renderedRowIndex, row, table } = props
+  const arg = { cell, renderedRowIndex, row, table }
   return slots.default?.(arg) ?? (mvtSlots.rowActions ?? table.options.renderRowActions)?.(arg)
 }
 
@@ -88,6 +90,7 @@ const editButtonDisabled = computed(() => {
   <MVT_RowActionMenu
     v-else-if="hasRowActionMenuItems()"
     :handleEdit="startEdit"
+    :renderedRowIndex="renderedRowIndex"
     :row="row"
     :table="table"
   />

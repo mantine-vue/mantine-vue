@@ -8,7 +8,8 @@ export const getMVT_RowActionsColumnDef = <TData extends MVT_RowData>(
   tableOptions: MVT_StatefulTableOptions<TData>,
 ): MVT_ColumnDef<TData> | null => {
   return {
-    Cell: ({ cell, row, table }) => h(MVT_ToggleRowActionMenuButton, { cell, row, table } as any),
+    Cell: ({ cell, renderedRowIndex, row, table }) =>
+      h(MVT_ToggleRowActionMenuButton, { cell, renderedRowIndex, row, table } as any),
     ...defaultDisplayColumnProps({
       header: 'actions',
       id: 'mvt-row-actions',

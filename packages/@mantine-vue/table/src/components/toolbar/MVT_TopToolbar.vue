@@ -10,6 +10,7 @@ import { createRenderable, MVT_RenderNode } from '../../utils/renderable'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import MVT_ServerGroupingGroupBy from '../../server-grouping/MVT_ServerGroupingGroupBy.vue'
 import MVT_GlobalFilterTextInput from '../inputs/MVT_GlobalFilterTextInput.vue'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import MVT_ProgressBar from './MVT_ProgressBar.vue'
 import MVT_TablePagination from './MVT_TablePagination.vue'
 import MVT_ToolbarAlertBanner from './MVT_ToolbarAlertBanner.vue'
@@ -24,6 +25,7 @@ defineOptions({ name: 'MVTTopToolbar', inheritAttrs: false })
 const props = defineProps<{ table: MVT_TableInstance<MVT_RowData> }>()
 
 const attrs = useAttrs()
+const mvtSlots = useMVT_Slots()
 const isMobile = useMediaQuery('(max-width: 720px)')
 const isTablet = useMediaQuery('(max-width: 1024px)')
 
@@ -34,7 +36,7 @@ const isTablet = useMediaQuery('(max-width: 1024px)')
  */
 const stackAlertBanner = () =>
   isMobile.value ||
-  !!props.table.options.renderTopToolbarCustomActions ||
+  !!(mvtSlots.topToolbarCustomActions || props.table.options.renderTopToolbarCustomActions) ||
   (props.table.getState().showGlobalFilter && isTablet.value)
 
 const globalFilterProps = computed(() => ({
@@ -100,7 +102,11 @@ const actionsContainerClass = () => [
 ]
 
 const customActions = createRenderable(() =>
-  parseFromValuesOrFunc(props.table.options.renderTopToolbarCustomActions, { table: props.table }),
+  renderMVT_Renderable(
+    mvtSlots.topToolbarCustomActions,
+    props.table.options.renderTopToolbarCustomActions,
+    { table: props.table },
+  ),
 )
 </script>
 

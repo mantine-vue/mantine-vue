@@ -9,12 +9,17 @@ defineOptions({ name: 'MVTRowActionMenu', inheritAttrs: false })
 
 const props = defineProps<{
   handleEdit: (event: MouseEvent) => void
+  renderedRowIndex?: number
   row: MVT_Row<MVT_RowData>
   table: MVT_TableInstance<MVT_RowData>
 }>()
 
 defineSlots<{
-  default?: (arg: { row: MVT_Row<MVT_RowData>; table: MVT_TableInstance<MVT_RowData> }) => any
+  default?: (arg: {
+    renderedRowIndex?: number
+    row: MVT_Row<MVT_RowData>
+    table: MVT_TableInstance<MVT_RowData>
+  }) => any
 }>()
 
 const attrs = useAttrs()
@@ -46,13 +51,11 @@ const showEditItem = computed(
 const editIcon = () => h(props.table.options.icons.IconEdit)
 
 const renderMenuItems = () => {
-  const { row, table } = props
+  const { renderedRowIndex, row, table } = props
+  const arg = { renderedRowIndex, row, table }
   return (
-    slots.default?.({ row, table }) ??
-    renderMVT_Renderable(mvtSlots.rowActionMenuItems, table.options.renderRowActionMenuItems, {
-      row,
-      table,
-    })
+    slots.default?.(arg) ??
+    renderMVT_Renderable(mvtSlots.rowActionMenuItems, table.options.renderRowActionMenuItems, arg)
   )
 }
 

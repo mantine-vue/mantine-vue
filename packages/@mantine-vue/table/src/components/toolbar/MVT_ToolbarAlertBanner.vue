@@ -17,6 +17,7 @@ import { getMVT_SelectAllHandler } from '../../utils/row.utils'
 import { createRenderable, MVT_RenderNode } from '../../utils/renderable'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import MVT_SelectCheckbox from '../inputs/MVT_SelectCheckbox.vue'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import classes from './MVT_ToolbarAlertBanner.module.css'
 
 defineOptions({ name: 'MVTToolbarAlertBanner', inheritAttrs: false })
@@ -39,6 +40,7 @@ defineSlots<{
 
 const attrs = useAttrs()
 const slots = useReactiveSlots()
+const mvtSlots = useMVT_Slots()
 
 // Rebuilt per render rather than cached: a memoized props object is value-equal
 // across renders, and Vue would then skip updating this wrapper along with the
@@ -203,7 +205,14 @@ const collapseProps = () => {
 
 const customContent = createRenderable(() => {
   const context = { groupedAlert: buildGroupedAlert(), selectedAlert, table: props.table }
-  return slots.default?.(context) ?? props.table.options.renderToolbarAlertBannerContent?.(context)
+  return (
+    slots.default?.(context) ??
+    renderMVT_Renderable(
+      mvtSlots.toolbarAlertBannerContent,
+      props.table.options.renderToolbarAlertBannerContent,
+      context,
+    )
+  )
 })
 
 const renderAlertChildren = () => alertProps().children
