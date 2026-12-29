@@ -14,7 +14,14 @@ export { varsResolver }
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { UnstyledButton } from '../UnstyledButton'
 import { CloseIcon } from './CloseIcon'
 import type { CloseButtonOwnProps, CloseButtonSlots } from './CloseButton.types'
@@ -46,7 +53,7 @@ const getStyles = useStyles({
   varsResolver,
 })
 const icon = computed(() => resolveNode(props.icon, slots.icon))
-const renderIcon = () => icon.value
+const renderIcon = () => toMountableNode(icon.value)
 </script>
 
 <template>

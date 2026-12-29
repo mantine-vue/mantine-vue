@@ -44,7 +44,14 @@ import {
   type VNodeChild,
 } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { extractStyleProps, omitAttrs, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  extractStyleProps,
+  omitAttrs,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import {
   Combobox,
   ComboboxDropdown,
@@ -924,7 +931,7 @@ defineExpose({ controlElement })
         >
           <template v-if="overlayQuery != null">
             <ComboboxEmpty v-if="showEmpty" v-bind="getStyles('nothingFound')">
-              <component :is="emptyContent" />
+              <component :is="() => toMountableNode(emptyContent())" />
             </ComboboxEmpty>
             <template v-else>
               <ComboboxOption

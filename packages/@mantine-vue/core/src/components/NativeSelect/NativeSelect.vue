@@ -8,7 +8,7 @@ export { defaultProps }
 import type { RootRefProps } from '../../core'
 import { ref, computed, h, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { useProps, useReactiveSlots } from '../../core'
+import { useProps, useReactiveSlots, toMountableNode } from '../../core'
 import { InputBase } from '../InputBase'
 import { getParsedNativeSelectData } from './get-parsed-data/get-parsed-data'
 import { NativeSelectOption } from './NativeSelectOption'
@@ -55,7 +55,7 @@ const parsedOptions = computed(() =>
   ),
 )
 
-const renderOptions = () => parsedOptions.value
+const renderOptions = () => toMountableNode(parsedOptions.value)
 
 /**
  * A consumer-supplied right section replaces the default chevron. The fallback is a

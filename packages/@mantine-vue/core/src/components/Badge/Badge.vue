@@ -34,7 +34,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import type { BadgeOwnProps, BadgeSlots } from './Badge.types'
 import classes from './Badge.module.css'
 
@@ -83,8 +91,8 @@ const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSect
 const rightSection = computed(() => resolveNode(props.rightSection, slots.rightSection))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderLeftSection = () => leftSection.value
-const renderRightSection = () => rightSection.value
+const renderLeftSection = () => toMountableNode(leftSection.value)
+const renderRightSection = () => toMountableNode(rightSection.value)
 
 const rootMod = computed(() => [
   {

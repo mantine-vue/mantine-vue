@@ -37,7 +37,14 @@ export { defaultProps, varsResolver }
 import type { RootRefProps } from '../../../core'
 import { computed, ref, useAttrs, watch } from 'vue'
 import { assignRef, useMove, useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useDirection, useProps, useReactiveSlots, useStyles } from '../../../core'
+import {
+  resolveNode,
+  useDirection,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../../core'
 import { provideSliderContext } from '../Slider.context'
 import type { SliderMark } from '../SliderMark'
 import { SliderRoot } from '../SliderRoot/SliderRoot'
@@ -273,7 +280,7 @@ function setThumbRef(node: any) {
 }
 
 const thumbChildren = computed(() => resolveNode(props.thumbChildren, slots.thumbChildren))
-const renderThumbChildren = () => thumbChildren.value
+const renderThumbChildren = () => toMountableNode(thumbChildren.value)
 
 const rootElement = ref<Element | null>(null)
 

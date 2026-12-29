@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
-import { ScrollArea, UnstyledButton } from '@mantine-vue/core'
+import { ScrollArea, UnstyledButton, toMountableNode } from '@mantine-vue/core'
 import type { EmojiPickerEmoji, FlattenedRowItem } from '../../types'
 import { applySkinTone } from '../../utils'
 import { useEmojiPickerContext } from './EmojiPicker.context'
@@ -187,7 +187,7 @@ defineExpose({
       </template>
     </div>
     <div v-else v-bind="ctx.getStyles('empty')">
-      <component :is="() => props.emptyContent" />
+      <component :is="() => toMountableNode(props.emptyContent)" />
     </div>
   </ScrollArea>
 </template>

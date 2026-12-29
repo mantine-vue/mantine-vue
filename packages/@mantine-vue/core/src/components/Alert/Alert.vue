@@ -27,7 +27,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef, useId } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { CloseButton } from '../CloseButton'
 import type { AlertOwnProps, AlertSlots } from './Alert.types'
 import classes from './Alert.module.css'
@@ -83,8 +91,8 @@ const icon = computed(() => resolveNode(props.icon, slots.icon))
 const message = computed(() => slots.default?.())
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderTitle = () => title.value
-const renderIcon = () => icon.value
+const renderTitle = () => toMountableNode(title.value)
+const renderIcon = () => toMountableNode(icon.value)
 
 const id = computed(() => rootId.value || undefined)
 const titleId = computed(() => (hasNode(title.value) && id.value ? `${id.value}-title` : undefined))

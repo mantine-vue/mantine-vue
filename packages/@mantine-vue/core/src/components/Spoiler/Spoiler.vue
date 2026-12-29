@@ -21,7 +21,16 @@ export { defaultProps, varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef, useElementSize, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, hasNode, rem, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  rem,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { Anchor } from '../Anchor'
 import type { SpoilerEmits, SpoilerOwnProps, SpoilerSlots } from './Spoiler.types'
 import classes from './Spoiler.module.css'
@@ -89,7 +98,7 @@ const currentLabel = computed(() =>
 )
 
 /** Stable functional component: `MantineNode` values are arbitrary VNode children. */
-const renderLabel = () => currentLabel.value
+const renderLabel = () => toMountableNode(currentLabel.value)
 
 const maxHeight = computed(() => props.maxHeight ?? defaultProps.maxHeight)
 const hasSpoiler = computed(() => hasNode(currentLabel.value) && maxHeight.value < height.value)

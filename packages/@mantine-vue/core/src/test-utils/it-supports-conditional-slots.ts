@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { h, nextTick, shallowRef } from 'vue'
+import { createSSRApp, h, nextTick, shallowRef } from 'vue'
 import { render } from './render'
+
+createSSRApp({ render: () => null })
 
 interface Options {
   component: any

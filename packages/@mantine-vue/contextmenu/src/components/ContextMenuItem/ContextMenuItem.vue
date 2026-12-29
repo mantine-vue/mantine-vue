@@ -8,6 +8,7 @@ import {
   rgba,
   useMantineTheme,
   useReactiveSlots,
+  toMountableNode,
 } from '@mantine-vue/core'
 import { useMediaQuery, useTimeout } from '@mantine-vue/hooks'
 import ContextMenu from '../ContextMenu/ContextMenu.vue'
@@ -51,9 +52,9 @@ const itemStyle = computed(() => {
 const icon = computed(() => resolveNode(props.icon, slots.icon))
 const title = computed(() => resolveNode(props.title, slots.title))
 const iconRight = computed(() => resolveNode(props.iconRight, slots.iconRight))
-const renderIcon = () => icon.value
-const renderTitle = () => title.value
-const renderIconRight = () => iconRight.value
+const renderIcon = () => toMountableNode(icon.value)
+const renderTitle = () => toMountableNode(title.value)
+const renderIconRight = () => toMountableNode(iconRight.value)
 
 const showSubmenuTimeout = useTimeout(() => {
   if (!button.value) return

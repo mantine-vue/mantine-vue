@@ -1,5 +1,6 @@
 <script lang="ts">
 import type { VNodeChild } from 'vue'
+import { toMountableNode } from '../../../core'
 
 /**
  * The label is arbitrary renderable content or a function returning it, so it is
@@ -7,7 +8,7 @@ import type { VNodeChild } from 'vue'
  * component identity is stable across renders.
  */
 const ThumbLabel = (props: { label: any }): VNodeChild =>
-  typeof props.label === 'function' ? props.label() : props.label
+  toMountableNode(typeof props.label === 'function' ? props.label() : props.label)
 
 ThumbLabel.props = ['label']
 

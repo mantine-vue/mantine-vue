@@ -37,9 +37,9 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { computed, ref, useAttrs, watch } from 'vue'
+import { computed, ref, useAttrs, watch, type VNodeChild } from 'vue'
 import { assignRef, useMove, useUncontrolled } from '@mantine-vue/hooks'
-import { useDirection, useProps, useReactiveSlots, useStyles } from '../../../core'
+import { useDirection, useProps, useReactiveSlots, useStyles, toMountableNode } from '../../../core'
 import { provideSliderContext } from '../Slider.context'
 import type { SliderMark } from '../SliderMark'
 import { SliderRoot } from '../SliderRoot/SliderRoot'
@@ -343,7 +343,11 @@ function labelAt(index: number) {
 
 /** Stable functional component: thumb content is arbitrary renderable content. */
 const renderThumbChildren = (index: number) => () =>
-  props.thumbChildren !== undefined ? props.thumbChildren[index] : slots.thumbChildren?.({ index })
+  toMountableNode(
+    (props.thumbChildren !== undefined
+      ? props.thumbChildren[index]
+      : slots.thumbChildren?.({ index })) as VNodeChild,
+  )
 
 const rootElement = ref<Element | null>(null)
 

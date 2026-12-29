@@ -1,5 +1,5 @@
 import { defineComponent, h, type PropType } from 'vue'
-import { Box, getFontSize, getSize, useStyles } from '../../core'
+import { Box, getFontSize, getSize, useStyles, toMountableNode } from '../../core'
 import { Input } from '../../components/Input'
 import classes from './InlineInput.module.css'
 
@@ -92,7 +92,10 @@ export const InlineInput = defineComponent({
                           ...getStyles('label'),
                           'data-disabled': props.disabled || undefined,
                         },
-                        () => (typeof props.label === 'function' ? props.label() : props.label),
+                        () =>
+                          toMountableNode(
+                            typeof props.label === 'function' ? props.label() : props.label,
+                          ),
                       )
                     : null,
                   props.description
@@ -105,9 +108,11 @@ export const InlineInput = defineComponent({
                           ...getStyles('description'),
                         },
                         () =>
-                          typeof props.description === 'function'
-                            ? props.description()
-                            : props.description,
+                          toMountableNode(
+                            typeof props.description === 'function'
+                              ? props.description()
+                              : props.description,
+                          ),
                       )
                     : null,
                   props.error && typeof props.error !== 'boolean'
@@ -119,7 +124,10 @@ export const InlineInput = defineComponent({
                           __inheritStyles: false,
                           ...getStyles('error'),
                         },
-                        () => (typeof props.error === 'function' ? props.error() : props.error),
+                        () =>
+                          toMountableNode(
+                            typeof props.error === 'function' ? props.error() : props.error,
+                          ),
                       )
                     : null,
                 ],

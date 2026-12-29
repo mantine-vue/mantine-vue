@@ -8,6 +8,7 @@ import {
   resolveNode,
   useProps,
   useReactiveSlots,
+  toMountableNode,
 } from '@mantine-vue/core'
 import { useSpotlightContext } from '../../Spotlight.context'
 import { spotlightActions } from '../../spotlight.store'
@@ -27,8 +28,8 @@ const ctx = useSpotlightContext()
 const stylesApi = computed(() => ({ classNames: props.classNames, styles: props.styles }))
 const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSection))
 const rightSection = computed(() => resolveNode(props.rightSection, slots.rightSection))
-const renderLeftSection = () => leftSection.value
-const renderRightSection = () => rightSection.value
+const renderLeftSection = () => toMountableNode(leftSection.value)
+const renderRightSection = () => toMountableNode(rightSection.value)
 const forwardedAttrs = computed(() => {
   const value = { ...attrs }
   delete value.onClick

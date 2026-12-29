@@ -1,3 +1,4 @@
+import { toMountableNode } from '@mantine-vue/core'
 import type { FunctionalComponent, VNodeChild } from 'vue'
 
 /**
@@ -43,7 +44,7 @@ export const createRenderable = (resolve: () => VNodeChild) => {
  * the re-render.
  */
 export const MVT_RenderNode: FunctionalComponent<{ node?: VNodeChild }> = (props) =>
-  props.node as any
+  toMountableNode(props.node) as any
 
 MVT_RenderNode.props = ['node']
 MVT_RenderNode.inheritAttrs = false

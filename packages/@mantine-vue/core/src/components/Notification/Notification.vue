@@ -16,7 +16,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { CloseButton } from '../CloseButton'
 import { Loader } from '../Loader'
 import type { NotificationOwnProps, NotificationSlots } from './Notification.types'
@@ -61,8 +69,8 @@ const getStyles = useStyles({
 
 const icon = computed(() => resolveNode(props.icon, slots.icon))
 const title = computed(() => resolveNode(props.title, slots.title))
-const renderIcon = () => icon.value
-const renderTitle = () => title.value
+const renderIcon = () => toMountableNode(icon.value)
+const renderTitle = () => toMountableNode(title.value)
 const closeButtonAttrs = computed(() => {
   const { onClick: _onClick, ...rest } = (props.closeButtonProps ?? {}) as Record<string, any>
   return rest

@@ -32,7 +32,14 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import { computed, h, onBeforeUnmount, ref, useAttrs, type VNodeChild } from 'vue'
-import { Box, UnstyledButton, useProps, useReactiveSlots, useStyles } from '@mantine-vue/core'
+import {
+  Box,
+  UnstyledButton,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '@mantine-vue/core'
 import { useDragContext } from '../DragContext'
 import type {
   ScheduleEventEmits,
@@ -238,7 +245,7 @@ const customEvent = computed<VNodeChild>(() => {
   )
 })
 
-const renderCustomEvent = () => customEvent.value
+const renderCustomEvent = () => toMountableNode(customEvent.value)
 </script>
 
 <template>

@@ -24,6 +24,7 @@ import {
   useProps,
   useReactiveSlots,
   useStyles,
+  toMountableNode,
 } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
 import {
@@ -122,7 +123,7 @@ const shouldDisplayControls = computed(
   () => renderedControls.value.length > 0 || props.withExpandButton || props.withCopyButton,
 )
 const lineNumbers = computed(() => normalizedCode.value.split('\n').map((_, index) => index + 1))
-const renderControls = () => renderedControls.value
+const renderControls = () => toMountableNode(renderedControls.value)
 
 provideCodeHighlightContext({
   getStyles,

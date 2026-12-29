@@ -7,6 +7,7 @@ import {
   getThemeColor,
   hasNode,
   resolveNode,
+  toMountableNode,
   omitAttrs,
   useDirection,
   useMantineTheme,
@@ -52,8 +53,8 @@ const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSect
 const rightSection = computed(() => resolveNode(props.rightSection, slots.rightSection))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderLeftSection = () => leftSection.value
-const renderRightSection = () => rightSection.value
+const renderLeftSection = () => toMountableNode(leftSection.value)
+const renderRightSection = () => toMountableNode(rightSection.value)
 
 const stylesApiProps = computed(() => ({
   classNames: props.classNames,

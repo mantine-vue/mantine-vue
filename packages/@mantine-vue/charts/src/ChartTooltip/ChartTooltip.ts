@@ -1,3 +1,4 @@
+import { toMountableNode } from '@mantine-vue/core'
 import { computed, defineComponent, h, type PropType, type SlotsType, type VNodeChild } from 'vue'
 import type { ChartRenderable, ChartSeries, ChartTooltipPayload } from '../types'
 import { resolveColor } from '../internal/colors'
@@ -36,7 +37,7 @@ export const ChartTooltip = defineComponent({
       Object.fromEntries((props.series ?? []).map((item) => [item.name, item.label ?? item.name])),
     )
     return () => {
-      const label = props.label !== undefined ? props.label : slots.label?.()
+      const label = toMountableNode(props.label !== undefined ? props.label : slots.label?.())
       const payload = props.segmentId
         ? props.payload?.filter(
             (item) => item.name === props.segmentId || item.dataKey === props.segmentId,

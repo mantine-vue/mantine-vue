@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, useAttrs, type VNodeChild } from 'vue'
-import { hasNode, omitAttrs, resolveNode, useProps, useReactiveSlots } from '../../core'
+import {
+  hasNode,
+  omitAttrs,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  toMountableNode,
+} from '../../core'
 import { UnstyledButton } from '../UnstyledButton'
 import { useMenuContext } from './Menu.context'
 import { call, isDataDisabled } from './menu-utils'
@@ -84,9 +91,9 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 /** Renderable content cannot be interpolated as text. */
-const renderIndicator = (): VNodeChild => props.indicator
-const renderLeftSection = (): VNodeChild => leftSection.value
-const renderRightSection = (): VNodeChild => rightSection.value
+const renderIndicator = (): VNodeChild => toMountableNode(props.indicator)
+const renderLeftSection = (): VNodeChild => toMountableNode(leftSection.value)
+const renderRightSection = (): VNodeChild => toMountableNode(rightSection.value)
 </script>
 
 <template>

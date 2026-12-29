@@ -63,7 +63,7 @@ export { checked, renderItem }
 </script>
 
 <script setup lang="ts">
-import { useReactiveSlots } from '../../../core'
+import { resolveNode, useReactiveSlots } from '../../../core'
 import { computed } from 'vue'
 import { ScrollAreaAutosize } from '../../ScrollArea'
 import { ComboboxDropdown, ComboboxEmpty, ComboboxOptions } from '../Combobox'
@@ -143,7 +143,7 @@ const renderOptions = (): VNodeChild =>
   data.value.map((item) => renderItem(item, { ...props, renderOption: renderOption.value } as any))
 
 /** `nothingFound` is renderable content, which cannot be interpolated as text. */
-const renderNothingFound = () => nothingFound.value as VNodeChild
+const renderNothingFound = () => resolveNode(nothingFound.value)
 </script>
 
 <template>

@@ -56,7 +56,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import type {
   SemiCircleProgressOwnProps,
   SemiCircleProgressSlots,
@@ -106,7 +114,7 @@ const semiCirclePercentage = computed(
   () => Math.min(100, Math.max(0, props.value)) * (circumference.value / 100),
 )
 const label = computed(() => resolveNode(props.label, slots.label))
-const renderLabel = () => label.value
+const renderLabel = () => toMountableNode(label.value)
 
 const rootElement = ref<Element | null>(null)
 

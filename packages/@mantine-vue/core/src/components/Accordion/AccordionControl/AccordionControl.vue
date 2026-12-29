@@ -26,6 +26,7 @@ import {
   resolveNode,
   useProps,
   useReactiveSlots,
+  toMountableNode,
 } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useAccordionContext } from '../Accordion.context'
@@ -79,8 +80,8 @@ const chevron = computed(() => {
 const icon = computed(() => resolveNode(props.icon, slots.icon))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderChevron = () => chevron.value
-const renderIcon = () => icon.value
+const renderChevron = () => toMountableNode(chevron.value)
+const renderIcon = () => toMountableNode(icon.value)
 
 const stylesApiProps = computed(() => ({
   classNames: props.classNames,

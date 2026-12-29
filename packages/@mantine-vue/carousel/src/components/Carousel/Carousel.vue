@@ -1,5 +1,5 @@
 <script lang="ts">
-import { createVarsResolver, getSpacing, rem } from '@mantine-vue/core'
+import { createVarsResolver, getSpacing, rem, toMountableNode } from '@mantine-vue/core'
 const varsResolver = createVarsResolver<any>((_, { height, controlSize, controlsOffset }) => ({
   root: {
     '--carousel-height': rem(height),
@@ -212,8 +212,8 @@ function nextAttrs() {
     },
   }
 }
-const renderPreviousIcon = () => props.previousControlIcon
-const renderNextIcon = () => props.nextControlIcon
+const renderPreviousIcon = () => toMountableNode(props.previousControlIcon)
+const renderNextIcon = () => toMountableNode(props.nextControlIcon)
 
 watch(
   embla,

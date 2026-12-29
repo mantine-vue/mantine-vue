@@ -1,5 +1,5 @@
 <script lang="ts">
-import { createVarsResolver, getFontSize, getRadius, getSize } from '../../core'
+import { createVarsResolver, getFontSize, getRadius, getSize, toMountableNode } from '../../core'
 
 /** Module scope: created once, not per component instance. */
 const varsResolver = createVarsResolver<any>(
@@ -137,7 +137,7 @@ const renderIcon = () => {
     return h(CheckIcon, iconProps)
   }
 
-  return typeof icon.value === 'function' ? icon.value(iconProps) : icon.value
+  return toMountableNode(typeof icon.value === 'function' ? icon.value(iconProps) : icon.value)
 }
 
 const rootElement = ref<Element | null>(null)

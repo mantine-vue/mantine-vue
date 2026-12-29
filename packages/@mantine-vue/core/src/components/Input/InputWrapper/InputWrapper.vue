@@ -39,7 +39,14 @@ export { defaultOrder, nodePresent, varsResolver }
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box, resolveNode, useProps, useReactiveSlots, useStyles } from '../../../core'
+import {
+  Box,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../../core'
 import { useSlotRevision } from '../../../utils/use-slot-revision'
 import { InputDescription } from '../InputDescription/InputDescription'
 import { InputError } from '../InputError/InputError'
@@ -151,9 +158,9 @@ const descriptionContent = computed(() => resolveNode(props.description, slots.d
 const errorContent = computed(() => resolveNode(props.error, slots.error))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderLabel = () => labelContent.value
-const renderDescription = () => descriptionContent.value
-const renderError = () => errorContent.value
+const renderLabel = () => toMountableNode(labelContent.value)
+const renderDescription = () => toMountableNode(descriptionContent.value)
+const renderError = () => toMountableNode(errorContent.value)
 
 const slotRevision = useSlotRevision()
 

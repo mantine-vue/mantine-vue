@@ -46,6 +46,7 @@ import {
   useProps,
   useReactiveSlots,
   useStyles,
+  toMountableNode,
 } from '../../core'
 import { InlineInput } from '../../utils'
 import { useSwitchGroupContext } from './SwitchGroup/SwitchGroup'
@@ -121,8 +122,9 @@ const onLabel = computed(() => resolveNode(props.onLabel, slots.onLabel))
 const offLabel = computed(() => resolveNode(props.offLabel, slots.offLabel))
 
 /** Stable functional component: `MantineNode` values are arbitrary VNode children. */
-const renderThumbIcon = () => thumbIcon.value
-const renderTrackLabel = () => (currentChecked.value ? onLabel.value : offLabel.value)
+const renderThumbIcon = () => toMountableNode(thumbIcon.value)
+const renderTrackLabel = () =>
+  toMountableNode(currentChecked.value ? onLabel.value : offLabel.value)
 
 const describedBy = computed(() => {
   const descriptionId = description.value ? `${id.value}-description` : undefined

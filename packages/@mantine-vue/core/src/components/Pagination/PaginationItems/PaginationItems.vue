@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { toMountableNode } from '../../../core'
+import { computed, type VNodeChild } from 'vue'
 import { DOTS } from '@mantine-vue/hooks'
 import { PaginationControl } from '../PaginationControl/PaginationControl'
 import { PaginationDots } from '../PaginationDots/PaginationDots'
@@ -22,8 +23,8 @@ const items = computed(() =>
   }),
 )
 
-function renderContent(content: unknown, page: number) {
-  return () => content ?? page
+function renderContent(content: VNodeChild, page: number) {
+  return () => toMountableNode(content ?? page)
 }
 
 function handleClick(

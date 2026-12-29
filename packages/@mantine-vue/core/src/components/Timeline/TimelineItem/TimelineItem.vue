@@ -11,6 +11,7 @@ import {
   useMantineTheme,
   useProps,
   useReactiveSlots,
+  toMountableNode,
 } from '../../../core'
 import { useTimelineContext } from '../Timeline.context'
 import type { TimelineItemOwnProps, TimelineItemSlots } from './TimelineItem.types'
@@ -59,9 +60,9 @@ const title = computed(() => resolveNode(props.title, slots.title))
 const opposite = computed(() => resolveNode(props.opposite, slots.opposite))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderBullet = () => bullet.value
-const renderTitle = () => title.value
-const renderOpposite = () => opposite.value
+const renderBullet = () => toMountableNode(bullet.value)
+const renderTitle = () => toMountableNode(title.value)
+const renderOpposite = () => toMountableNode(opposite.value)
 
 const stylesApiProps = computed(() => ({
   classNames: props.classNames,

@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, useAttrs, watch, type VNodeChild } from 'vue'
-import { getDefaultZIndex, hasNode, resolveNode, useProps, useReactiveSlots } from '../../core'
+import { computed, useAttrs, watch } from 'vue'
+import {
+  getDefaultZIndex,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  toMountableNode,
+} from '../../core'
 import { useModalStackContext } from './Modal.context'
 import {
   ModalBody,
@@ -160,7 +167,7 @@ const title = computed(() => resolveNode(props.title, slots.title))
 const withHeader = computed(() => hasNode(title.value) || props.withCloseButton)
 
 /** The title is renderable content, which cannot be interpolated as text. */
-const renderTitle = () => title.value as VNodeChild
+const renderTitle = () => toMountableNode(title.value)
 </script>
 
 <template>

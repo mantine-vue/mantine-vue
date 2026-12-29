@@ -43,6 +43,7 @@ import {
   useReactiveSlots,
   useSafeMantineTheme,
   useStyles,
+  toMountableNode,
 } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
 import { getLabel } from '../../labels'
@@ -281,7 +282,7 @@ const customHeader = computed<VNodeChild>(() => {
   return slots.header?.(headerPayload.value) ?? props.renderHeader?.(headerPayload.value) ?? null
 })
 
-const renderHeaderContent = () => customHeader.value ?? h(DefaultHeader)
+const renderHeaderContent = () => toMountableNode(customHeader.value ?? h(DefaultHeader))
 
 const listEventProps = (event: ScheduleEventData) => ({
   type: 'button' as const,

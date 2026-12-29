@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import {
   externalInputFill,
   fireEvent,
@@ -1019,6 +1019,27 @@ describe('@mantine-vue/core/TreeSelect', () => {
       expect(input.hasAttribute('aria-controls')).toBe(false)
     }
   })
+
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'renders options each time the dropdown is mounted on demand in server-rendered apps (%s)',
+    async (mode) => {
+      // Enables hydration: a vnode mounted twice would be hydrated instead of rendered.
+      createSSRApp({ render: () => null })
+      renderTreeSelect({ mode, comboboxProps: { keepMounted: false } })
+      const input = combobox()
+
+      for (let i = 0; i < 3; i += 1) {
+        await userEvent.click(input)
+        expect(queryAllByRole('option').map((option) => option.textContent)).toEqual([
+          'Fruits',
+          'Vegetables',
+          'Milk',
+        ])
+        await fireEvent.keyDown(input, { key: 'Escape' })
+        expect(queryAllByRole('option')).toHaveLength(0)
+      }
+    },
+  )
 
   it.each([{ comboboxProps: { disabled: true } }, { readOnly: true }, { disabled: true }])(
     'does not announce an open listbox when the dropdown cannot be displayed: %j',

@@ -31,7 +31,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import type { IndicatorOwnProps, IndicatorSlots } from './Indicator.types'
 import classes from './Indicator.module.css'
 
@@ -72,7 +80,7 @@ const formattedLabel = computed(() =>
     ? `${props.maxValue}+`
     : labelContent.value,
 )
-const renderLabel = () => formattedLabel.value
+const renderLabel = () => toMountableNode(formattedLabel.value)
 
 const rootElement = ref<Element | null>(null)
 

@@ -28,7 +28,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { Comment, ref, computed, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { AccordionChevron } from '../Accordion'
 import { Collapse } from '../Collapse'
 import { UnstyledButton } from '../UnstyledButton'
@@ -96,12 +104,13 @@ const rootAttrs = computed(() => {
   return rest
 })
 
-const renderContent = (content: any) => (typeof content === 'function' ? content() : content)
+const renderContent = (content: any) =>
+  toMountableNode(typeof content === 'function' ? content() : content)
 const renderLeftSection = () => renderContent(leftSection.value)
 const renderRightSection = () => renderContent(rightSection.value)
 const renderLabel = () => renderContent(label.value)
 const renderDescription = () => renderContent(description.value)
-const renderChildren = () => children.value
+const renderChildren = () => toMountableNode(children.value)
 
 function callHandler(handler: any, event: Event) {
   if (Array.isArray(handler)) {

@@ -10,7 +10,7 @@ import {
   watch,
   type CSSProperties,
 } from 'vue'
-import { Notification } from '@mantine-vue/core'
+import { Notification, toMountableNode } from '@mantine-vue/core'
 import { getAutoClose } from '../../get-auto-close/get-auto-close'
 import type {
   NotificationContainerEmits,
@@ -87,7 +87,7 @@ function getNotificationProps() {
 }
 
 function cloneRenderable(value: any): any {
-  if (isVNode(value)) return cloneVNode(value)
+  if (isVNode(value)) return toMountableNode(cloneVNode(value))
   if (Array.isArray(value)) return value.map(cloneRenderable)
   return value
 }

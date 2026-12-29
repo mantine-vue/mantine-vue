@@ -41,7 +41,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import type { BlockquoteOwnProps, BlockquoteSlots } from './Blockquote.types'
 import classes from './Blockquote.module.css'
 
@@ -76,8 +84,8 @@ const getStyles = useStyles({
 
 const icon = computed(() => resolveNode(props.icon, slots.icon))
 const cite = computed(() => resolveNode(props.cite, slots.cite))
-const renderIcon = () => icon.value
-const renderCite = () => cite.value
+const renderIcon = () => toMountableNode(icon.value)
+const renderCite = () => toMountableNode(cite.value)
 
 const rootElement = ref<Element | null>(null)
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, provide } from 'vue'
-import { Modal, getDefaultZIndex } from '@mantine-vue/core'
+import { Modal, getDefaultZIndex, toMountableNode } from '@mantine-vue/core'
 import ConfirmModal from '../ConfirmModal/ConfirmModal.vue'
 import {
   ModalsContextKey,
@@ -124,7 +124,7 @@ const renderContent = () => {
   const current = state.value.current
   if (!current || current.type !== 'content') return null
   const children = current.props.children
-  return typeof children === 'function' ? children() : (children ?? null)
+  return toMountableNode(typeof children === 'function' ? children() : (children ?? null))
 }
 </script>
 

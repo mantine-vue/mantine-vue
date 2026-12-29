@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useAttrs } from 'vue'
-import { getDefaultZIndex, useProps } from '@mantine-vue/core'
+import { getDefaultZIndex, useProps, toMountableNode } from '@mantine-vue/core'
 import SpotlightAction from '../SpotlightAction/SpotlightAction.vue'
 import SpotlightActionsGroup from '../SpotlightActionsGroup/SpotlightActionsGroup.vue'
 import SpotlightActionsList from '../SpotlightActionsList/SpotlightActionsList.vue'
@@ -73,7 +73,9 @@ function actionProps(action: SpotlightActionData) {
 }
 
 const renderNothingFound = () =>
-  typeof props.nothingFound === 'function' ? props.nothingFound() : props.nothingFound
+  toMountableNode(
+    typeof props.nothingFound === 'function' ? props.nothingFound() : props.nothingFound,
+  )
 </script>
 
 <template>

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { VNodeChild } from 'vue'
-import { createVarsResolver, rem } from '../../core'
+import { createVarsResolver, rem, toMountableNode } from '../../core'
 
 const defaultProps = {
   size: 120,
@@ -27,7 +27,7 @@ const varsResolver = createVarsResolver<any>(
  * a child rather than interpolated. Module scope keeps the identity stable.
  */
 const RingLabel = (props: { label: any }): VNodeChild =>
-  typeof props.label === 'function' ? props.label() : props.label
+  toMountableNode(typeof props.label === 'function' ? props.label() : props.label)
 
 RingLabel.props = ['label']
 

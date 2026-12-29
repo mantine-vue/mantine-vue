@@ -1,5 +1,12 @@
 <script lang="ts">
-import { createVarsResolver, getFontSize, getRadius, getSize, rem } from '../../core'
+import {
+  createVarsResolver,
+  getFontSize,
+  getRadius,
+  getSize,
+  rem,
+  toMountableNode,
+} from '../../core'
 import type { InputStylesCtx } from './Input.types'
 
 /** Module scope: created once, not per component instance. */
@@ -22,7 +29,7 @@ const varsResolver = createVarsResolver<any>((_, props, ctx: InputStylesCtx) => 
 
 /** Section content may be a value or a render function. */
 function renderContent(content: any) {
-  return typeof content === 'function' ? content() : content
+  return toMountableNode(typeof content === 'function' ? content() : content)
 }
 
 const defaultProps = {

@@ -268,7 +268,7 @@ const renderRoot = (): VNodeChild => {
   const hasValue = isMulti() ? multiValues.length > 0 : current() != null
   const canClear = props.clearable && hasValue && !disabled && !readOnly
   const nothingFoundSlot = slots.nothingFoundMessage ?? slots.nothingFound
-  const nothingFound =
+  const getNothingFound = () =>
     (nothingFoundSlot ? nothingFoundSlot() : undefined) ?? props.nothingFoundMessage
   const renderNode =
     (slots.renderNode ? (payload: any) => slots.renderNode!(payload) : undefined) ??
@@ -463,7 +463,7 @@ const renderRoot = (): VNodeChild => {
         slots,
       )
 
-  const treeOptions = flat.value.map((flatNode) => {
+  const renderTreeOption = (flatNode: (typeof flat.value)[number]) => {
     const { node, level, hasChildren, expanded: nodeExpanded, isLastChild, lineGuides } = flatNode
     const vals = selectedArray()
 
@@ -498,31 +498,33 @@ const renderRoot = (): VNodeChild => {
       renderNode,
       chevronAriaLabels: props.chevronAriaLabels,
     })
-  })
+  }
 
-  const optionsContent =
-    flat.value.length > 0
-      ? h(
-          'div',
-          {
-            ...props.scrollAreaProps,
-            class: [classes.optionsWrapper, props.scrollAreaProps?.class],
-            style: [
-              {
-                maxHeight:
-                  typeof props.maxDropdownHeight === 'number'
-                    ? `${props.maxDropdownHeight}px`
-                    : props.maxDropdownHeight,
-                overflowY: 'auto',
-              },
-              props.scrollAreaProps?.style,
-            ],
-          },
-          treeOptions,
-        )
-      : nothingFound != null
-        ? h(Combobox.Empty, null, () => nothingFound)
-        : null
+  const renderOptions = () => {
+    if (flat.value.length > 0) {
+      return h(
+        'div',
+        {
+          ...props.scrollAreaProps,
+          class: [classes.optionsWrapper, props.scrollAreaProps?.class],
+          style: [
+            {
+              maxHeight:
+                typeof props.maxDropdownHeight === 'number'
+                  ? `${props.maxDropdownHeight}px`
+                  : props.maxDropdownHeight,
+              overflowY: 'auto',
+            },
+            props.scrollAreaProps?.style,
+          ],
+        },
+        flat.value.map(renderTreeOption),
+      )
+    }
+
+    const nothingFound = getNothingFound()
+    return nothingFound != null ? h(Combobox.Empty, null, () => nothingFound) : null
+  }
 
   const control = h(
     Combobox,
@@ -545,7 +547,7 @@ const renderRoot = (): VNodeChild => {
             () => input,
           ),
       h(Combobox.Dropdown, { hidden: disabled || readOnly }, () =>
-        h(Combobox.Options, null, () => optionsContent),
+        h(Combobox.Options, null, renderOptions),
       ),
     ],
   )

@@ -49,7 +49,15 @@ export { loaderTransition, varsResolver }
 import type { RootRefProps } from '../../core'
 import { computed, ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { Loader } from '../Loader'
 import { Transition as MantineTransitionComponent } from '../Transition'
 import { UnstyledButton } from '../UnstyledButton'
@@ -194,7 +202,7 @@ const loaderStyleProps = computed(() => ({
         v-bind="getStyles('section')"
         :mod="{ position: 'left' }"
       >
-        <component :is="() => leftSection" />
+        <component :is="() => toMountableNode(leftSection)" />
       </Box>
 
       <Box component="span" :mod="{ loading: props.loading }" v-bind="getStyles('label')">
@@ -207,7 +215,7 @@ const loaderStyleProps = computed(() => ({
         v-bind="getStyles('section')"
         :mod="{ position: 'right' }"
       >
-        <component :is="() => rightSection" />
+        <component :is="() => toMountableNode(rightSection)" />
       </Box>
     </span>
   </UnstyledButton>

@@ -69,7 +69,15 @@ export { defaults, varsResolver, one, asElement, REFERENCE_LISTENERS }
 <script setup lang="ts">
 import { cloneVNode, computed, onMounted, useAttrs, watch, watchEffect, type VNodeChild } from 'vue'
 import { mergeRefs } from '@mantine-vue/hooks'
-import { Box, resolveNode, useDirection, useProps, useReactiveSlots, useStyles } from '../../core'
+import {
+  Box,
+  resolveNode,
+  toMountableNode,
+  useDirection,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import {
   FloatingArrow,
   getArrowMergeDropdownStyles,
@@ -89,6 +97,7 @@ defineOptions({
 
 // Intentionally undefined to preserve downstream defaults.
 const rawProps = withDefaults(defineProps<TooltipProps>(), {
+  label: undefined,
   withinPortal: undefined,
   opened: undefined,
   offset: undefined,
@@ -256,7 +265,7 @@ const tooltipStyles = (transitionStyle: any) =>
 const label = computed(() => resolveNode(props.label, slots.label))
 
 /** The label is renderable content, which cannot be interpolated as text. */
-const renderLabel = () => label.value
+const renderLabel = () => toMountableNode(label.value)
 
 const renderReference = Object.assign(
   (slotProps: { nodes?: () => VNodeChild }): VNodeChild => {

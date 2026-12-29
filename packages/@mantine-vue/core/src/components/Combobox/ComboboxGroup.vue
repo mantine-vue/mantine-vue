@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useAttrs, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box, useProps } from '../../core'
+import { Box, useProps, toMountableNode } from '../../core'
 import { useComboboxContext } from './Combobox.context'
 import type { ComboboxGroupProps, ComboboxSlots } from './Combobox.types'
 
@@ -30,7 +30,7 @@ const groupStyles = computed(() =>
 )
 
 /** The label is renderable content, which cannot be interpolated as text. */
-const renderLabel = (): VNodeChild => props.label
+const renderLabel = (): VNodeChild => toMountableNode(props.label)
 </script>
 
 <template>

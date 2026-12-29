@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { cloneVNode, isVNode, useAttrs, type VNodeChild } from 'vue'
-import { useReactiveSlots } from '@mantine-vue/core'
+import { useReactiveSlots, toMountableNode } from '@mantine-vue/core'
 import { useDropzoneContext, type DropzoneContextValue } from '../../Dropzone.context'
 import type { DropzoneStatusProps } from './DropzoneStatus.types'
 
@@ -14,7 +14,7 @@ const renderContent = () => {
   const children = props.children !== undefined ? props.children : slotChildren
   const child: VNodeChild =
     Array.isArray(children) && children.length === 1 ? children[0] : children
-  return isVNode(child) && !Array.isArray(child) ? cloneVNode(child, attrs) : child
+  return toMountableNode(isVNode(child) && !Array.isArray(child) ? cloneVNode(child, attrs) : child)
 }
 </script>
 
