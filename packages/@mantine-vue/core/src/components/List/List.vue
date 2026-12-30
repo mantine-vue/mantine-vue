@@ -11,9 +11,9 @@ const defaultProps = { type: 'unordered' } as const
 </script>
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, useAttrs, useSlots } from 'vue'
+import { ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { Box, hasNode, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import { provideListContext } from './List.context'
 import type { ListOwnProps, ListSlots } from './List.types'
 import classes from './List.module.css'
@@ -37,7 +37,7 @@ const rawProps = withDefaults(defineProps<ListOwnProps & RootRefProps<Element>>(
 })
 defineSlots<ListSlots>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('List', defaultProps, rawProps)
 const getStyles = useStyles({
   name: 'List',

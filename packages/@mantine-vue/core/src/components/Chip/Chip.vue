@@ -1,5 +1,5 @@
 <script lang="ts">
-import { createVarsResolver, getFontSize, getRadius, getSize } from '../../core'
+import { createVarsResolver, getFontSize, getRadius, getSize, toMountableNode } from '../../core'
 
 /** Module scope: created once, not per component instance. */
 const varsResolver = createVarsResolver<any>(
@@ -35,10 +35,17 @@ export { varsResolver, defaultProps }
 </script>
 
 <script setup lang="ts">
-import type { RootRefProps } from '../../core'
-import { ref, computed, h, useAttrs, useSlots } from 'vue'
+import type { Primitive, RootRefProps } from '../../core'
+import { ref, computed, h, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { CheckIcon } from '../Checkbox'
 import { useChipGroupContext } from './ChipGroup/ChipGroup'
 import type { ChipOwnProps, ChipSlots } from './Chip.types'
@@ -56,6 +63,7 @@ const rawProps = withDefaults(defineProps<ChipOwnProps & RootRefProps<Element>>(
   autoContrast: undefined,
   // `icon` is tri-state: `undefined` uses the default check icon, `null`/`false` hides it.
   icon: undefined,
+  value: undefined,
   disabled: false,
   readOnly: false,
   unstyled: false,
@@ -69,7 +77,7 @@ const emit = defineEmits<{
 
 defineSlots<ChipSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Chip', defaultProps, rawProps)
@@ -101,7 +109,13 @@ const getStyles = useStyles({
 })
 
 const id = computed(() => uuid.value || props.id || '')
-const chipValue = computed(() => props.value ?? String(attrs.value ?? ''))
+const chipValue = computed(() => props.value ?? (attrs.value as Primitive) ?? '')
+
+/** Checkboxes of a multiple group keep their own names. */
+const name = computed(
+  () =>
+    (attrs.name as string | undefined) ?? (groupContext?.multiple ? undefined : groupContext?.name),
+)
 
 const checked = computed(() =>
   groupContext ? groupContext.isChipSelected(chipValue.value) : value.value,
@@ -123,7 +137,7 @@ const renderIcon = () => {
     return h(CheckIcon, iconProps)
   }
 
-  return typeof icon.value === 'function' ? icon.value(iconProps) : icon.value
+  return toMountableNode(typeof icon.value === 'function' ? icon.value(iconProps) : icon.value)
 }
 
 const rootElement = ref<Element | null>(null)
@@ -150,7 +164,7 @@ function onChange(event: Event) {
   const nextChecked = (event.currentTarget as HTMLInputElement).checked
 
   if (groupContext) {
-    groupContext.onChange(event)
+    groupContext.onChange(event, chipValue.value)
   }
 
   setValue(nextChecked)
@@ -184,6 +198,7 @@ const inputAttrs = computed(() => splitAttrs.value.rest)
       v-bind="{ ...inputAttrs, ...getStyles('input') }"
       :id="id"
       :type="inputType"
+      :name="name"
       :checked="checked"
       :disabled="props.disabled"
       :readonly="props.readOnly"

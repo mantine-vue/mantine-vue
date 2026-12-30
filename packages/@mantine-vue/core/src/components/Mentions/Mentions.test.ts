@@ -357,6 +357,18 @@ describe('@mantine-vue/core/Mentions', () => {
       })
     })
 
+    it('matches items by id as well as display', async () => {
+      const { container } = await renderWithAct(() =>
+        withUsers({ defaultValue: '' }, {}, [
+          { id: 'heisenberg', display: 'Walter White' },
+          { id: 'jesse', display: 'Jesse Pinkman' },
+        ]),
+      )
+      await typeInto(getTextarea(container), '@heisen')
+      expect(await findByText('Walter White')).toBeTruthy()
+      expect(queryAllByText('Jesse Pinkman')).toHaveLength(0)
+    })
+
     it('allows whitespace in the query with allowSpaceInQuery', async () => {
       const { container } = await renderWithAct(() =>
         withUsers({ defaultValue: '' }, { allowSpaceInQuery: true }, [

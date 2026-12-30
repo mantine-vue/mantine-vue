@@ -19,9 +19,17 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import type { DividerOwnProps, DividerSlots } from './Divider.types'
 import classes from './Divider.module.css'
 
@@ -40,7 +48,7 @@ const rawProps = withDefaults(defineProps<DividerOwnProps & RootRefProps<Element
 defineSlots<DividerSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Divider', defaultProps, rawProps)
 const getStyles = useStyles({
   name: 'Divider',
@@ -54,7 +62,7 @@ const getStyles = useStyles({
   unstyled: props.unstyled,
 })
 const label = computed(() => resolveNode(props.label, slots.label ?? slots.default))
-const renderLabel = () => label.value
+const renderLabel = () => toMountableNode(label.value)
 const rootMod = computed(() => [
   { orientation: props.orientation, withLabel: hasNode(label.value) },
   (attrs as any).mod,

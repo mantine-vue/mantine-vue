@@ -54,4 +54,18 @@ describe('@mantine-vue/hooks/use-debounced-state', () => {
     vi.advanceTimersByTime(100)
     expect(value.value).toBe('test3')
   })
+
+  it('stores a function as the default value without calling it', () => {
+    const initial = vi.fn()
+    const next = vi.fn()
+    const { result } = renderHook(() => useDebouncedState<() => void>(initial, 100))
+    const [value, setValue] = result
+
+    expect(value.value).toBe(initial)
+    setValue(() => next)
+    vi.advanceTimersByTime(100)
+    expect(value.value).toBe(next)
+    expect(initial).not.toHaveBeenCalled()
+    expect(next).not.toHaveBeenCalled()
+  })
 })

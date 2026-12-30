@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useVirtualizer } from '@tanstack/vue-virtual'
-import { ScrollArea, UnstyledButton } from '@mantine-vue/core'
+import { ScrollArea, UnstyledButton, toMountableNode } from '@mantine-vue/core'
 import type { EmojiPickerEmoji, FlattenedRowItem } from '../../types'
 import { applySkinTone } from '../../utils'
 import { useEmojiPickerContext } from './EmojiPicker.context'
@@ -103,6 +103,7 @@ const viewportProps = computed(() => ({
         tabindex: 0,
         'aria-label': ctx.labels.emojis,
         'aria-colcount': props.columns,
+        'aria-rowcount': props.items.length,
         'aria-activedescendant': activeDescendant.value,
         onKeydown: (event: KeyboardEvent) => emit('keydown', event),
         onMousemove: handleMousemove,
@@ -147,6 +148,7 @@ defineExpose({
         <div
           v-if="props.items[virtualItem.index]?.type === 'header'"
           role="row"
+          :aria-rowindex="virtualItem.index + 1"
           v-bind="
             ctx.getStyles('categoryLabel', {
               style: positionStyle(virtualItem.size, virtualItem.start),
@@ -161,6 +163,7 @@ defineExpose({
         <div
           v-else-if="props.items[virtualItem.index]"
           role="row"
+          :aria-rowindex="virtualItem.index + 1"
           v-bind="
             ctx.getStyles('grid', { style: positionStyle(virtualItem.size, virtualItem.start) })
           "
@@ -184,7 +187,7 @@ defineExpose({
       </template>
     </div>
     <div v-else v-bind="ctx.getStyles('empty')">
-      <component :is="() => props.emptyContent" />
+      <component :is="() => toMountableNode(props.emptyContent)" />
     </div>
   </ScrollArea>
 </template>

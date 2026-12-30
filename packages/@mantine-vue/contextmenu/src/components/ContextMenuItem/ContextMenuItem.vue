@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useSlots } from 'vue'
+import { computed, ref } from 'vue'
 import {
   Box,
   UnstyledButton,
@@ -7,6 +7,8 @@ import {
   resolveNode,
   rgba,
   useMantineTheme,
+  useReactiveSlots,
+  toMountableNode,
 } from '@mantine-vue/core'
 import { useMediaQuery, useTimeout } from '@mantine-vue/hooks'
 import ContextMenu from '../ContextMenu/ContextMenu.vue'
@@ -18,7 +20,7 @@ import '../../ContextMenuItem.css'
 defineOptions({ name: 'ContextMenuItem' })
 const props = withDefaults(defineProps<ContextMenuItemProps>(), { disabled: false })
 const emit = defineEmits<ContextMenuItemEmits>()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const button = ref<HTMLElement | null>(null)
 const submenuPosition = ref<{ x: number; y: number } | null>(null)
 const settings = useContextMenuSettings()
@@ -50,9 +52,9 @@ const itemStyle = computed(() => {
 const icon = computed(() => resolveNode(props.icon, slots.icon))
 const title = computed(() => resolveNode(props.title, slots.title))
 const iconRight = computed(() => resolveNode(props.iconRight, slots.iconRight))
-const renderIcon = () => icon.value
-const renderTitle = () => title.value
-const renderIconRight = () => iconRight.value
+const renderIcon = () => toMountableNode(icon.value)
+const renderTitle = () => toMountableNode(title.value)
+const renderIconRight = () => toMountableNode(iconRight.value)
 
 const showSubmenuTimeout = useTimeout(() => {
   if (!button.value) return

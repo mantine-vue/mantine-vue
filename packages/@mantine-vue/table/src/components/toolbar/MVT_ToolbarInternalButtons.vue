@@ -4,7 +4,7 @@ import { Flex } from '@mantine-vue/core'
 import { computed, useAttrs } from 'vue'
 import type { MVT_RowData, MVT_TableInstance } from '../../types'
 import { createRenderable, MVT_RenderNode } from '../../utils/renderable'
-import { parseFromValuesOrFunc } from '../../utils/utils'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import MVT_ShowHideColumnsButton from '../buttons/MVT_ShowHideColumnsButton.vue'
 import MVT_ToggleDensePaddingButton from '../buttons/MVT_ToggleDensePaddingButton.vue'
 import MVT_ToggleFiltersButton from '../buttons/MVT_ToggleFiltersButton.vue'
@@ -17,9 +17,14 @@ defineOptions({ name: 'MVTToolbarInternalButtons', inheritAttrs: false })
 const props = defineProps<{ table: MVT_TableInstance<MVT_RowData> }>()
 
 const attrs = useAttrs()
+const mvtSlots = useMVT_Slots()
 
 const customActions = createRenderable(() =>
-  parseFromValuesOrFunc(props.table.options.renderToolbarInternalActions, { table: props.table }),
+  renderMVT_Renderable(
+    mvtSlots.toolbarInternalActions,
+    props.table.options.renderToolbarInternalActions,
+    { table: props.table },
+  ),
 )
 
 const showGlobalFilterToggle = computed(() => {

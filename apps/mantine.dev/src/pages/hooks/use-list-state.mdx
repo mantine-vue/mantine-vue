@@ -31,7 +31,7 @@ const insert = () => handlers.insert(1, { a: 5 })
 // values.value -> [{ a: 4 }, { a: 5 }, { a: 2 }]
 
 // apply function to each element of the list
-const apply = () => handlers.apply((item, index) => ({ a: item.a * (index ?? 0) }))
+const apply = () => handlers.apply((item, index) => ({ a: item.a * index }))
 // values.value -> [{ a: 0 }, { a: 5 }, { a: 4 }]
 
 // move item from one position to another
@@ -105,10 +105,10 @@ export interface UseListStateHandlers<T> {
   insert: (index: number, ...items: T[]) => void
   pop: () => void
   shift: () => void
-  apply: (fn: (item: T, index?: number) => T) => void
+  apply: (fn: (item: T, index: number) => T) => void
   applyWhere: (
     condition: (item: T, index: number) => boolean,
-    fn: (item: T, index?: number) => T,
+    fn: (item: T, index: number) => T,
   ) => void
   remove: (...indices: number[]) => void
   reorder: (payload: { from: number; to: number }) => void

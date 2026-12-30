@@ -5,9 +5,9 @@ export { defaultProps }
 </script>
 
 <script setup lang="ts">
-import { computed, provide, useAttrs, useSlots } from 'vue'
+import { computed, provide, useAttrs } from 'vue'
 import { useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useProps } from '../../../core'
+import { resolveNode, useProps, useReactiveSlots } from '../../../core'
 import { InputWrapper } from '../../Input'
 import { InputsGroupFieldset } from '../../../utils'
 import { CheckboxGroupContextKey } from './CheckboxGroup.context'
@@ -34,7 +34,7 @@ const emit = defineEmits<{
 
 defineSlots<CheckboxGroupSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('CheckboxGroup', defaultProps, rawProps)

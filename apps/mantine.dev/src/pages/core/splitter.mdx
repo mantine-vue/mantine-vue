@@ -11,6 +11,15 @@ export default Layout(MDX_DATA.Splitter)
 
 <Demo data={SplitterDemos.usage} />
 
+## CSS units
+
+`defaultSize`, `min` and `max` props accept CSS units. A number or `%` string is a flexible size
+that shares the leftover space, a `px` or `rem` string is a fixed size that does not change
+when the container is resized. If fixed panes do not fit into the container, they shrink proportionally.
+Sizes keep the unit they were declared in: a `240px` pane stays `'240px'` in `sizes` and `onSizeChange`.
+
+<Demo data={SplitterDemos.cssUnits} />
+
 ## Vertical orientation
 
 Set `orientation="vertical"` to split panes vertically:

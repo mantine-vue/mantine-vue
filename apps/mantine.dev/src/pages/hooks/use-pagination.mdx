@@ -117,10 +117,10 @@ interface UsePaginationOptions {
   total: number
 
   /** Siblings amount on left/right side of selected page, defaults to 1 */
-  siblings?: number
+  siblings?: MaybeRefOrGetter<number | undefined>
 
   /** Amount of elements visible on left/right edges, defaults to 1 */
-  boundaries?: number
+  boundaries?: MaybeRefOrGetter<number | undefined>
 
   /** Callback fired after change of each page */
   onChange?: (page: number) => void

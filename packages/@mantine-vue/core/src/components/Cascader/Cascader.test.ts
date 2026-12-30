@@ -3,6 +3,7 @@ import { h, nextTick } from 'vue'
 import {
   externalInputFill,
   fireEvent,
+  flush,
   getByLabelText,
   getByRole,
   getByText,
@@ -769,5 +770,43 @@ describe('@mantine-vue/core/Cascader', () => {
     await nextTick()
 
     expect(wrapper.text()).toContain('Vue 3')
+  })
+
+  it('keeps content width when selecting consecutive leaves in searchable columns mode', async () => {
+    // The target width is measured when the dropdown opens, before the target can be queried.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, 0, 400, 30))
+    renderUi(() =>
+      h(Cascader, {
+        data: [
+          { value: 'a', label: 'Apple' },
+          { value: 'b', label: 'Banana' },
+        ],
+        searchable: true,
+        dropdownOpened: true,
+        w: 400,
+      }),
+    )
+    await flush()
+    const input = textbox()
+    const dropdown = document.querySelector<HTMLElement>('.mantine-Cascader-dropdown')!
+
+    await userEvent.click(option('Apple'))
+    await userEvent.click(option('Banana'))
+    await flush()
+    expect(input.value).toBe('Banana')
+    expect(dropdown.style.width).toBe('max-content')
+
+    await userEvent.clear(input)
+    await userEvent.type(input, 'App')
+    await flush()
+    expect(dropdown.style.width).toBe('400px')
+
+    await userEvent.click(option('Apple'))
+    await flush()
+    expect(input.value).toBe('Apple')
+    expect(dropdown.style.width).toBe('max-content')
+    rect.mockRestore()
   })
 })

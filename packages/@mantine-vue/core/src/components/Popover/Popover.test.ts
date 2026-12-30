@@ -106,6 +106,38 @@ describe('@mantine-vue/core/Popover', () => {
     expect(getByText('test-dropdown')).toBeTruthy()
   })
 
+  it('shows a mounted dropdown when its target scrolls into view after opening', async () => {
+    try {
+      vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(768)
+      vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1024)
+      renderUi(
+        () =>
+          h(TestContainer, { keepMounted: true, keepMountedMode: 'display-none', width: 'target' }),
+        undefined,
+        { env: 'default' },
+      )
+      const target = getByRole('button')
+      const dropdown = document.querySelector<HTMLElement>('.mantine-Popover-dropdown')!
+      const rect = vi
+        .spyOn(target, 'getBoundingClientRect')
+        .mockReturnValue(new DOMRect(80, 900, 160, 30))
+
+      await userEvent.click(target)
+      expect(target.getAttribute('aria-expanded')).toBe('true')
+      await vi.waitFor(() => expect(dropdown.style.display).toBe('none'))
+
+      rect.mockReturnValue(new DOMRect(80, 738, 160, 30))
+      window.dispatchEvent(new Event('scroll'))
+      await vi.waitFor(() => {
+        expect(dropdown.style.display).not.toBe('none')
+        expect(dropdown.style.visibility).not.toBe('hidden')
+        expect(dropdown.style.left).not.toBe('0px')
+      })
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+
   it('calls onOpen and onClose functions when dropdown state changes', async () => {
     const onOpen = vi.fn()
     const onClose = vi.fn()

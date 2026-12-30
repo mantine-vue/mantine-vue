@@ -5,6 +5,7 @@ import {
   isEmail,
   isInRange,
   isNotEmpty,
+  isNotEmptyHtml,
   matches,
   setPath,
   useForm,
@@ -324,5 +325,257 @@ describe('@mantine-vue/form 9.8.x fixes', () => {
     form.replaceListItem('rows', 0, { name: 'changed' })
     form.resetField('rows.0')
     expect(form.isDirty()).toBe(false)
+  })
+
+  describe.each(['controlled', 'uncontrolled'] as const)('dirty state (%s)', (mode) => {
+    it('honors explicit dirty flags for nested fields and list items', () => {
+      const form = useForm<any>({
+        mode,
+        initialValues: { user: { name: 'A' }, rows: [{ id: 1 }] },
+        initialDirty: { 'user.name': true },
+      })
+      expect(form.isDirty('user.name')).toBe(true)
+      form.setFieldValue('user.name', 'B')
+      form.setDirty({ 'user.name': false, 'rows.0.id': true })
+      expect(form.isDirty('user.name')).toBe(false)
+      expect(form.isDirty('rows.0.id')).toBe(true)
+      form.setFieldValue('rows', [{ id: 1 }])
+      expect(form.isDirty('rows.0.id')).toBe(false)
+    })
+
+    it.each(['setInitialValues', 'initialize'] as const)(
+      'checks edited fields against the new snapshot after %s',
+      (method) => {
+        const form = useForm({ mode, initialValues: { user: { name: 'A' } } })
+        form.setFieldValue('user.name', 'B')
+        expect(form.isDirty('user.name')).toBe(true)
+        form[method]({ user: { name: 'B' } })
+        expect(form.isDirty('user.name')).toBe(false)
+        expect(form.isDirty()).toBe(false)
+      },
+    )
+
+    it('tracks a replacement file after loading and clearing an image', () => {
+      const options = { type: 'image/svg+xml', lastModified: 1 }
+      const image = new File(['first'], 'image.svg', options)
+      const replacement = new File(['other'], 'image.svg', options)
+      const form = useForm<{ image: File | null }>({ mode, initialValues: { image: null } })
+
+      form.setValues({ image })
+      form.resetDirty({ image })
+      expect(form.isDirty()).toBe(false)
+      expect(form.getValues().image).toBe(image)
+
+      form.setFieldValue('image', null)
+      expect(form.isDirty()).toBe(true)
+      form.setFieldValue('image', replacement)
+      expect(form.isDirty('image')).toBe(true)
+      expect(form.isDirty()).toBe(true)
+      form.setFieldValue('image', image)
+      expect(form.isDirty()).toBe(false)
+    })
+
+    it('compares blobs consistently after setValues and snapshot changes', () => {
+      const image = new Blob(['first'], { type: 'image/png' })
+      const replacement = new Blob(['other'], { type: 'image/png' })
+      const form = useForm({ mode, initialValues: { image } })
+
+      form.setValues({ image: replacement })
+      expect(form.isDirty('image')).toBe(true)
+      expect(form.isDirty()).toBe(true)
+      form.setInitialValues({ image: replacement })
+      expect(form.isDirty()).toBe(false)
+      form.setInitialValues({ image })
+      expect(form.isDirty()).toBe(true)
+      form.resetDirty()
+      expect(form.isDirty()).toBe(false)
+    })
+
+    it('tracks changed files in nested arrays with and without cached dirty flags', () => {
+      const original = new File(['old'], 'file.txt')
+      const replacement = new File(['new'], 'file.txt')
+      const form = useForm({ mode, initialValues: { upload: { files: [original] } } })
+
+      form.setFieldValue('upload.files', [replacement])
+      expect(form.isDirty('upload')).toBe(true)
+      expect(form.isDirty('upload.files')).toBe(true)
+      expect(form.isDirty('upload.files.0')).toBe(true)
+      expect(form.isDirty()).toBe(true)
+      form.setDirty({})
+      expect(form.isDirty()).toBe(true)
+      form.setFieldValue('upload.files', [original])
+      expect(form.isDirty()).toBe(false)
+    })
+
+    it('retains explicit overrides but refreshes calculated fields after a functional update', () => {
+      const form = useForm({ mode, initialValues: { user: { name: 'A' }, flag: true, count: 1 } })
+
+      form.setFieldValue('user.name', 'B')
+      form.setDirty((prev) => ({ ...prev, flag: false }))
+      form.setInitialValues({ user: { name: 'B' }, flag: false, count: 1 })
+      expect(form.isDirty('flag')).toBe(false)
+      expect(form.isDirty('user.name')).toBe(false)
+      expect(form.isDirty()).toBe(false)
+      form.setInitialValues({ user: { name: 'B' }, flag: false, count: 2 })
+      expect(form.isDirty('count')).toBe(true)
+      expect(form.isDirty()).toBe(true)
+    })
+
+    it('treats clearing an optional field as restoring its missing initial value', () => {
+      const form = useForm<{ opt?: string }>({ mode, initialValues: {} })
+      form.setFieldValue('opt', 'a')
+      form.setFieldValue('opt', undefined)
+      expect(form.isDirty()).toBe(false)
+    })
+
+    it('keeps dates in values and compares them by time', () => {
+      const form = useForm({ mode, initialValues: { date: new Date(2024, 0, 1), name: '' } })
+      form.setFieldValue('name', 'a')
+      expect(form.getValues().date).toEqual(new Date(2024, 0, 1))
+      form.setFieldValue('date', new Date(2025, 0, 1))
+      expect(form.isDirty('date')).toBe(true)
+      form.setFieldValue('date', new Date(2024, 0, 1))
+      expect(form.isDirty('date')).toBe(false)
+    })
+  })
+
+  describe('list items state', () => {
+    const items = () => ({ a: [{ b: 1 }, { b: 2 }, { b: 3 }] })
+
+    it('keeps touched state with its list item when an item is removed', () => {
+      const form = useForm({ initialValues: items() })
+      form.getInputProps('a.2.b').onFocus()
+      form.removeListItem('a', 0)
+      expect(form.getTouched()).toStrictEqual({ 'a.1.b': true })
+      expect(form.isTouched('a.1.b')).toBe(true)
+      expect(form.isTouched('a.2.b')).toBe(false)
+    })
+
+    it('clears touched state of the removed list item', () => {
+      const form = useForm({ initialValues: items() })
+      form.getInputProps('a.0.b').onFocus()
+      form.removeListItem('a', 0)
+      expect(form.getTouched()).toStrictEqual({})
+      expect(form.isTouched('a')).toBe(false)
+    })
+
+    it('keeps touched state with its list item when an item is inserted', () => {
+      const form = useForm({ initialValues: items() })
+      form.getInputProps('a.0.b').onFocus()
+      form.insertListItem('a', { b: 4 })
+      expect(form.getTouched()).toStrictEqual({ 'a.0.b': true })
+      form.insertListItem('a', { b: 0 }, 0)
+      expect(form.getTouched()).toStrictEqual({ 'a.1.b': true })
+    })
+
+    it('keeps errors and touched state when inserting at a negative index', () => {
+      const form = useForm({ initialValues: { a: ['x', 'y', 'z'] } })
+      form.setTouched({ 'a.0': true, 'a.2': true })
+      form.setErrors({ 'a.2': 'error' })
+      form.insertListItem('a', 'new', -1)
+      expect(form.getValues().a).toEqual(['x', 'y', 'new', 'z'])
+      expect(form.getTouched()).toStrictEqual({ 'a.0': true, 'a.3': true })
+      expect(form.errors.value).toStrictEqual({ 'a.3': 'error' })
+    })
+
+    it('keeps touched state on the last item when moving past the end of a list', () => {
+      const form = useForm({ initialValues: { a: ['x', 'y', 'z'] } })
+      form.getInputProps('a.0').onFocus()
+      form.reorderListItem('a', { from: 0, to: 3 })
+      expect(form.getValues().a).toEqual(['y', 'z', 'x'])
+      expect(form.getTouched()).toStrictEqual({ 'a.2': true })
+    })
+
+    it('ignores changes of missing list items', () => {
+      const form = useForm({ initialValues: { a: ['x', 'y'] } })
+      form.getInputProps('a.0').onFocus()
+      form.setErrors({ 'a.1': 'error' })
+      form.reorderListItem('a', { from: 2, to: 0 })
+      form.removeListItem('a', -1)
+      form.removeListItem('a', 2)
+      expect(form.getValues().a).toEqual(['x', 'y'])
+      expect(form.getTouched()).toStrictEqual({ 'a.0': true })
+      expect(form.errors.value).toStrictEqual({ 'a.1': 'error' })
+    })
+
+    it('moves touched state only inside the changed nested list', () => {
+      const form = useForm({
+        initialValues: {
+          a: [{ b: [{ c: 1 }, { c: 2 }] }, { b: [{ c: 3 }, { c: 4 }] }],
+          d: 'value',
+        },
+      })
+      form.getInputProps('a.0.b.1.c').onFocus()
+      form.getInputProps('a.1.b.1.c').onFocus()
+      form.getInputProps('d').onFocus()
+      form.removeListItem('a.1.b', 0)
+      expect(form.getTouched()).toStrictEqual({ 'a.0.b.1.c': true, 'a.1.b.0.c': true, d: true })
+    })
+  })
+
+  describe('submitting', () => {
+    it('is active until all submissions are finished', async () => {
+      const form = useForm({ initialValues: { name: '' } })
+      const resolvers: Array<() => void> = []
+      const submit = form.onSubmit(() => new Promise<void>((resolve) => resolvers.push(resolve)))
+
+      submit()
+      submit()
+      expect(form.submitting.value).toBe(true)
+      resolvers[0]()
+      await Promise.resolve().then(() => null)
+      expect(form.submitting.value).toBe(true)
+      resolvers[1]()
+      await vi.waitFor(() => expect(form.submitting.value).toBe(false))
+    })
+
+    it('is cleared on reset and is not changed by the abandoned submission', async () => {
+      const form = useForm({ initialValues: { name: '' } })
+      let resolve!: () => void
+      form.onSubmit(() => new Promise<void>((done) => (resolve = done)))()
+      form.reset()
+      expect(form.submitting.value).toBe(false)
+
+      form.setSubmitting(true)
+      resolve()
+      await new Promise((done) => setTimeout(done))
+      expect(form.submitting.value).toBe(true)
+    })
+
+    it('is cleared when validation fails or the handler throws', () => {
+      const failed = useForm({ initialValues: { name: '' }, validate: { name: isNotEmpty() } })
+      failed.onSubmit(() => null)()
+      expect(failed.submitting.value).toBe(false)
+
+      const thrown = useForm({ initialValues: { name: '' } })
+      const submit = thrown.onSubmit(() => {
+        throw new Error('failed')
+      })
+      expect(() => submit()).toThrow('failed')
+      expect(thrown.submitting.value).toBe(false)
+    })
+  })
+
+  describe('isNotEmptyHtml', () => {
+    it.each(['&nbsp;&nbsp;', '&NonBreakingSpace;', '&#160;', '&#0160;', '&#xA0;', '&#X00a0;'])(
+      'treats %s as whitespace in rich text',
+      (space) => {
+        const validator = isNotEmptyHtml('Required')
+        expect(validator(`<p>${space} <strong>${space}</strong></p>`)).toBe('Required')
+        expect(validator(`<p>${space}text${space}</p>`)).toBe(null)
+      },
+    )
+
+    it.each(['&NBSP;', '&amp;nbsp;', '&nb<b>sp;</b>', '&#1600;', '&#xA01;'])(
+      'preserves visible content in %s',
+      (text) => {
+        expect(isNotEmptyHtml()(`<p>${text}</p>`)).toBe(null)
+      },
+    )
+
+    it('returns error if value is not a string', () => {
+      expect(isNotEmptyHtml('Required')(undefined as any)).toBe('Required')
+      expect(isNotEmptyHtml('Required')(null as any)).toBe('Required')
+    })
   })
 })

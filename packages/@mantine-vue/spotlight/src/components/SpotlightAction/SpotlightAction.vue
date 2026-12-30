@@ -1,6 +1,15 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
-import { Box, Highlight, UnstyledButton, hasNode, resolveNode, useProps } from '@mantine-vue/core'
+import { computed, useAttrs } from 'vue'
+import {
+  Box,
+  Highlight,
+  UnstyledButton,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  toMountableNode,
+} from '@mantine-vue/core'
 import { useSpotlightContext } from '../../Spotlight.context'
 import { spotlightActions } from '../../spotlight.store'
 import type { SpotlightActionProps, SpotlightActionSlots } from './SpotlightAction.types'
@@ -13,14 +22,14 @@ const rawProps = withDefaults(defineProps<SpotlightActionProps>(), {
 })
 defineSlots<SpotlightActionSlots>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('SpotlightAction', null, rawProps)
 const ctx = useSpotlightContext()
 const stylesApi = computed(() => ({ classNames: props.classNames, styles: props.styles }))
 const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSection))
 const rightSection = computed(() => resolveNode(props.rightSection, slots.rightSection))
-const renderLeftSection = () => leftSection.value
-const renderRightSection = () => rightSection.value
+const renderLeftSection = () => toMountableNode(leftSection.value)
+const renderRightSection = () => toMountableNode(rightSection.value)
 const forwardedAttrs = computed(() => {
   const value = { ...attrs }
   delete value.onClick

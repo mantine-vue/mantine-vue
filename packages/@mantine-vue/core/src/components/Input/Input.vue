@@ -1,5 +1,12 @@
 <script lang="ts">
-import { createVarsResolver, getFontSize, getRadius, getSize, rem } from '../../core'
+import {
+  createVarsResolver,
+  getFontSize,
+  getRadius,
+  getSize,
+  rem,
+  toMountableNode,
+} from '../../core'
 import type { InputStylesCtx } from './Input.types'
 
 /** Module scope: created once, not per component instance. */
@@ -22,7 +29,7 @@ const varsResolver = createVarsResolver<any>((_, props, ctx: InputStylesCtx) => 
 
 /** Section content may be a value or a render function. */
 function renderContent(content: any) {
-  return typeof content === 'function' ? content() : content
+  return toMountableNode(typeof content === 'function' ? content() : content)
 }
 
 const defaultProps = {
@@ -41,9 +48,17 @@ export { varsResolver, renderContent, defaultProps }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, h, nextTick, reactive, ref, useAttrs, useSlots, watchEffect } from 'vue'
+import { computed, h, nextTick, reactive, ref, useAttrs, watchEffect } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { Loader } from '../Loader'
 import { InputClearSection } from './InputClearSection/InputClearSection'
 import { provideInputContext } from './Input.context'
@@ -81,7 +96,7 @@ const emit = defineEmits<{
 
 defineSlots<InputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Input', defaultProps, rawProps)

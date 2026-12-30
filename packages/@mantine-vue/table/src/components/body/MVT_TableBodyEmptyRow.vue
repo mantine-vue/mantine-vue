@@ -14,6 +14,7 @@ import {
   type MVT_TableInstance,
 } from '../../types'
 import MVT_ExpandButton from '../buttons/MVT_ExpandButton.vue'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import MVT_TableBodyRow from './MVT_TableBodyRow.vue'
 import classes from './MVT_TableBody.module.css'
 import { MVT_RenderNode } from '../../utils/renderable'
@@ -29,6 +30,8 @@ const props = withDefaults(
   }>(),
   { columnVirtualizer: undefined, numRows: undefined },
 )
+
+const mvtSlots = useMVT_Slots()
 
 const emptyRow = createRow(
   props.table as any,
@@ -61,9 +64,14 @@ const emptyMessage = computed(() => {
     : localization.noRecordsToDisplay
 })
 
-const hasCustomFallback = () => !!props.table.options.renderEmptyRowsFallback
+// `table.options` is not reactive, so these stay plain functions.
+const hasDetailPanel = () => !!(mvtSlots.detailPanel || props.table.options.renderDetailPanel)
+const hasCustomFallback = () =>
+  !!(mvtSlots.emptyRowsFallback || props.table.options.renderEmptyRowsFallback)
 const renderCustomFallback = () =>
-  props.table.options.renderEmptyRowsFallback?.({ table: props.table })
+  renderMVT_Renderable(mvtSlots.emptyRowsFallback, props.table.options.renderEmptyRowsFallback, {
+    table: props.table,
+  })
 </script>
 
 <template>
@@ -77,7 +85,7 @@ const renderCustomFallback = () =>
     :tableProps="tableProps"
     :virtualRow="undefined"
   >
-    <TableTd v-if="table.options.renderDetailPanel" :class="cellClass" :colspan="1">
+    <TableTd v-if="hasDetailPanel()" :class="cellClass" :colspan="1">
       <MVT_ExpandButton :row="emptyRow" :table="table" />
     </TableTd>
     <td :class="cellClass" :colspan="table.getVisibleLeafColumns().length">

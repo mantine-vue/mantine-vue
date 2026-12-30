@@ -83,9 +83,17 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, nextTick, useAttrs, useSlots } from 'vue'
+import { ref, computed, nextTick, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { InlineInput } from '../../utils'
 import { CheckboxIcon } from './CheckIcon'
 import { useCheckboxGroupContext } from './CheckboxGroup/CheckboxGroup'
@@ -119,7 +127,7 @@ const emit = defineEmits<{
 
 defineSlots<CheckboxSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Checkbox', defaultProps, rawProps)

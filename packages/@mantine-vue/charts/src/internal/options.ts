@@ -808,9 +808,9 @@ export function heatmapOption(props: Props): EChartsOption {
   const data = Object.entries(input).map(([date, value]) => [date, value])
   const values = Object.values(input)
   const date = (value: unknown, fallback: string) =>
-    value instanceof Date
+    value instanceof Date && !Number.isNaN(value.getTime())
       ? value.toISOString().slice(0, 10)
-      : typeof value === 'string'
+      : typeof value === 'string' && !Number.isNaN(new Date(value).getTime())
         ? value
         : fallback
   const start = date(props.startDate, String(data[0]?.[0] ?? new Date().toISOString().slice(0, 10)))

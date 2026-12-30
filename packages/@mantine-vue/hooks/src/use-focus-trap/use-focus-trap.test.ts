@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { defineComponent, h, nextTick } from 'vue'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, nextTick, onMounted, ref, type VNode } from 'vue'
 import { mount } from '@vue/test-utils'
 import { findTabbableDescendants } from './tabbable'
 import { scopeTab, useFocusTrap } from './use-focus-trap'
@@ -157,5 +157,101 @@ describe('@mantine-vue/hooks/use-focus-trap', () => {
 
     expect(document.activeElement?.id).toBe('outside')
     wrapper.unmount()
+  })
+
+  describe('initial focus', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    function renderTrap(attrs: Record<string, any>, children: () => VNode[], initialActive = true) {
+      const active = ref(initialActive)
+      const wrapper = mount(
+        defineComponent({
+          setup() {
+            const trapRef = useFocusTrap(active)
+            return () => h('div', { ref: trapRef, id: 'trap', ...attrs }, children())
+          },
+        }),
+        { attachTo: document.body },
+      )
+      return { active, wrapper }
+    }
+
+    const focusedId = () => document.activeElement?.id
+
+    it('focuses the trap itself when it is focusable and has data-autofocus', () => {
+      renderTrap({ tabindex: -1, 'data-autofocus': true }, () => [h('input')])
+      vi.runOnlyPendingTimers()
+      expect(focusedId()).toBe('trap')
+    })
+
+    it('prefers tabbable children over a focusable trap by default', () => {
+      renderTrap({ tabindex: -1 }, () => [
+        h('button', { tabindex: -1, id: 'skip' }),
+        h('input', { id: 'input' }),
+      ])
+      vi.runOnlyPendingTimers()
+      expect(focusedId()).toBe('input')
+    })
+
+    it('respects descendant autofocus when the marked trap cannot receive focus', () => {
+      renderTrap({ 'data-autofocus': true }, () => [
+        h('button', { id: 'skip' }),
+        h('input', { id: 'input', 'data-autofocus': true }),
+      ])
+      vi.runOnlyPendingTimers()
+      expect(focusedId()).toBe('input')
+    })
+
+    it('does not reset focus after tabbing away from the initial target', () => {
+      renderTrap({}, () => [
+        h('input', { id: 'input', 'data-autofocus': true }),
+        h('button', { id: 'next' }),
+      ])
+      const input = document.getElementById('input')!
+      input.addEventListener('focus', () => document.dispatchEvent(tab()), { once: true })
+      vi.runAllTimers()
+      expect(focusedId()).toBe('next')
+    })
+
+    it('preserves focus moved into the trap before initial focus runs', () => {
+      renderTrap({}, () => [
+        h('input', { id: 'input', 'data-autofocus': true }),
+        h('button', { id: 'next' }),
+      ])
+      document.getElementById('next')!.focus()
+      vi.runOnlyPendingTimers()
+      expect(focusedId()).toBe('next')
+    })
+
+    it('preserves focus moved into the trap by a mounted child', () => {
+      const Child = defineComponent({
+        setup() {
+          onMounted(() => document.getElementById('next')!.focus())
+          return () => h('button', { id: 'next' })
+        },
+      })
+      renderTrap({}, () => [h('input', { id: 'input', 'data-autofocus': true }), h(Child)])
+      vi.runOnlyPendingTimers()
+      expect(focusedId()).toBe('next')
+    })
+
+    it('honors data-autofocus when focus was already inside the trap at activation', async () => {
+      const { active } = renderTrap({}, () => [h('button', { id: 'edit' })], false)
+      document.getElementById('edit')!.focus()
+      active.value = true
+      await nextTick()
+      const input = document.createElement('input')
+      input.id = 'input'
+      input.setAttribute('data-autofocus', 'true')
+      document.getElementById('trap')!.append(input)
+      vi.runOnlyPendingTimers()
+      expect(focusedId()).toBe('input')
+    })
   })
 })

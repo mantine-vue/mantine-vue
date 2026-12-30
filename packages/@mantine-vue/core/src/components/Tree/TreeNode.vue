@@ -103,7 +103,7 @@ export { getValuesRange, visible }
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Box, useDirection } from '../../core'
+import { Box, toMountableNode, useDirection } from '../../core'
 import { Loader } from '../Loader'
 import { useTreeNodeDragDrop } from './use-tree-node-drag-drop'
 
@@ -277,7 +277,7 @@ const payload = computed(() => ({
 const renderLabel = () => (props.renderNode ? props.renderNode(payload.value) : null)
 
 const renderNodeLabel = () =>
-  typeof props.node.label === 'function' ? props.node.label() : props.node.label
+  toMountableNode(typeof props.node.label === 'function' ? props.node.label() : props.node.label)
 
 const nodeStyles = computed(() =>
   props.getStyles('node', {

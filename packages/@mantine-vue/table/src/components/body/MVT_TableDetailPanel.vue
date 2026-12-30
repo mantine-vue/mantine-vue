@@ -55,7 +55,8 @@ const rowProps = (): any => {
   }) ?? {}) as Record<string, any>
 
   return {
-    'data-index': table.options.renderDetailPanel ? renderedRowIndex * 2 + 1 : renderedRowIndex,
+    // Panels take the odd indexes, see `data-index` in MVT_TableBodyRow.
+    'data-index': renderedRowIndex * 2 + 1,
     'data-striped': striped,
     ref: setRowRef,
     ...tableRowProps,

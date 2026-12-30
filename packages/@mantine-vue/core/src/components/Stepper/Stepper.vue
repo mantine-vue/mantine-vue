@@ -64,8 +64,8 @@ export { defaultProps, varsResolver, getSlotContent, flattenChildren }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, cloneVNode, h, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { Box, useProps, useStyles } from '../../core'
+import { computed, cloneVNode, h, useAttrs, type VNodeChild } from 'vue'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { provideStepperContext } from './Stepper.context'
 import { StepperCompleted } from './StepperCompleted/StepperCompleted'
 import type { StepperStepSlots } from './StepperStep/StepperStep'
@@ -95,7 +95,7 @@ defineSlots<StepperSlots>()
 
 const emit = defineEmits<StepperEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('Stepper', defaultProps, rawProps)
 

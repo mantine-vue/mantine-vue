@@ -38,19 +38,21 @@ const animateToIndex = computed(() => {
 
 const direction = computed(() => (digitIndex.value >= previousDigitIndex.value ? 'up' : 'down'))
 
-const columnStyles = computed(() => props.getStyles('digitColumn'))
-
-const columnStyle = computed(() => ({
-  ...columnStyles.value.style,
-  top: `${-digitIndex.value}em`,
-  '--rn-roll-from': `translateY(${digitIndex.value - previousDigitIndex.value}em)`,
-  '--rn-roll-to': `translateY(${digitIndex.value - animateToIndex.value}em)`,
-}))
+const columnStyles = computed(() =>
+  props.getStyles('digitColumn', {
+    style: {
+      // `0 - index` rather than `-index`, which is `-0` for the first digit.
+      '--rn-digit-offset': `${0 - digitIndex.value}`,
+      '--rn-roll-from': `${digitIndex.value - previousDigitIndex.value}`,
+      '--rn-roll-to': `${digitIndex.value - animateToIndex.value}`,
+    },
+  }),
+)
 </script>
 
 <template>
   <span v-bind="props.getStyles('digit')" :data-empty="props.empty || undefined" aria-hidden="true">
-    <span :key="props.digit" v-bind="columnStyles" :style="columnStyle" :data-direction="direction">
+    <span :key="props.digit" v-bind="columnStyles" :data-direction="direction">
       <span v-for="(cell, index) in STRIP_CELLS" :key="index">{{ cell }}</span>
     </span>
   </span>

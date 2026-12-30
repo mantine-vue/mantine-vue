@@ -35,9 +35,16 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { computed, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, ref, useAttrs, watch } from 'vue'
 import { assignRef, useMove, useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useDirection, useProps, useStyles } from '../../../core'
+import {
+  resolveNode,
+  useDirection,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../../core'
 import { provideSliderContext } from '../Slider.context'
 import type { SliderMark } from '../SliderMark'
 import { SliderRoot } from '../SliderRoot/SliderRoot'
@@ -79,7 +86,7 @@ const emit = defineEmits<SliderEmits>()
 
 defineSlots<SliderSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Slider', defaultProps as any, rawProps) as any
@@ -109,12 +116,21 @@ watch(current, (value) => {
 })
 
 const largeStepValue = computed(() => props.largeStep ?? props.step * 10)
-const precision = computed(
-  () => props.precision ?? Math.max(getPrecision(props.step), getPrecision(largeStepValue.value)),
-)
 const domain = computed(() => props.domain ?? ([props.min, props.max] as [number, number]))
 const minValue = computed(() => Math.max(props.min, domain.value[0]))
 const maxValue = computed(() => Math.min(props.max, domain.value[1]))
+const precision = computed(
+  () =>
+    props.precision ??
+    getPrecision(
+      props.step,
+      props.largeStep ?? 0,
+      minValue.value,
+      maxValue.value,
+      domain.value[0],
+      domain.value[1],
+    ),
+)
 
 const getStyles = useStyles({
   name: 'Slider',
@@ -264,7 +280,7 @@ function setThumbRef(node: any) {
 }
 
 const thumbChildren = computed(() => resolveNode(props.thumbChildren, slots.thumbChildren))
-const renderThumbChildren = () => thumbChildren.value
+const renderThumbChildren = () => toMountableNode(thumbChildren.value)
 
 const rootElement = ref<Element | null>(null)
 

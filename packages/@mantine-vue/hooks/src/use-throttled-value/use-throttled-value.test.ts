@@ -60,4 +60,24 @@ describe('@mantine-vue/hooks/use-throttled-value', () => {
     expect(result.value).toBe('updated')
     expect(clearTimeoutSpy).toHaveBeenCalledTimes(1)
   })
+
+  it('throttles function values without calling them', async () => {
+    const initial = vi.fn()
+    const next = vi.fn()
+    const trailing = vi.fn()
+    const { source, result } = renderHook<() => void>(initial, 1000)
+
+    expect(result.value).toBe(initial)
+    source.value = next
+    await nextTick()
+    expect(result.value).toBe(next)
+    source.value = trailing
+    await nextTick()
+    expect(result.value).toBe(next)
+    vi.advanceTimersByTime(1000)
+    expect(result.value).toBe(trailing)
+    expect(initial).not.toHaveBeenCalled()
+    expect(next).not.toHaveBeenCalled()
+    expect(trailing).not.toHaveBeenCalled()
+  })
 })

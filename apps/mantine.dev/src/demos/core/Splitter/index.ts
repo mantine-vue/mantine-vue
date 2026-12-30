@@ -8,6 +8,8 @@ import { redistribute } from './Splitter.demo.redistribute'
 import { lineSize } from './Splitter.demo.lineSize'
 import { withHandle } from './Splitter.demo.withHandle'
 import { createVueDemo } from '@/demo'
+import CssUnitsDemo from './Splitter.demo.cssUnits.vue'
+import cssUnitsCode from './Splitter.demo.cssUnits.vue?raw'
 import HandlePropsDemo from './Splitter.demo.handleProps.vue'
 import handlePropsCode from './Splitter.demo.handleProps.vue?raw'
 
@@ -21,5 +23,6 @@ export const SplitterDemos = {
   redistribute,
   lineSize,
   withHandle,
+  cssUnits: createVueDemo(CssUnitsDemo, cssUnitsCode),
   handleProps: createVueDemo(HandlePropsDemo, handlePropsCode),
 }

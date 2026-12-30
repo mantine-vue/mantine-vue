@@ -22,7 +22,15 @@ export { varsResolver }
 import type { RootRefProps } from '../../core'
 import { ref, computed, useAttrs } from 'vue'
 import { assignRef, useScroller } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { AccordionChevron } from '../Accordion'
 import { UnstyledButton } from '../UnstyledButton'
 import type { ScrollerOwnProps, ScrollerSlots } from './Scroller.types'
@@ -47,7 +55,9 @@ const rawProps = withDefaults(defineProps<ScrollerOwnProps & RootRefProps<Elemen
   vars: undefined,
   unstyled: false,
 })
-const slots = defineSlots<ScrollerSlots>()
+defineSlots<ScrollerSlots>()
+
+const slots = useReactiveSlots<ScrollerSlots>()
 const attrs = useAttrs()
 const props = useProps('Scroller', defaultProps, rawProps)
 const scroller = useScroller({
@@ -70,8 +80,8 @@ const showStart = computed(() => props.showStartControl || scroller.canScrollSta
 const showEnd = computed(() => props.showEndControl || scroller.canScrollEnd.value)
 const startIcon = computed(() => resolveNode(props.startControlIcon, slots.startControlIcon))
 const endIcon = computed(() => resolveNode(props.endControlIcon, slots.endControlIcon))
-const renderStartIcon = () => startIcon.value
-const renderEndIcon = () => endIcon.value
+const renderStartIcon = () => toMountableNode(startIcon.value)
+const renderEndIcon = () => toMountableNode(endIcon.value)
 
 const rootElement = ref<Element | null>(null)
 

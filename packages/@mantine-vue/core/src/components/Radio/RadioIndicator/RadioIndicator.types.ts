@@ -81,6 +81,7 @@ export type RadioIndicatorCssVariables = {
     | '--radio-color'
     | '--radio-icon-color'
     | '--radio-icon-size'
+    | '--radio-icon-padding'
     | '--radio-bg'
 }
 

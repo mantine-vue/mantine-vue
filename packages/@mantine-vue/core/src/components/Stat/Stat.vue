@@ -1,5 +1,5 @@
 <script lang="ts">
-import { Comment, Fragment, isVNode, Text, type VNode } from 'vue'
+import { Comment, Fragment, isVNode, Text, type VNode, type VNodeChild } from 'vue'
 import { createVarsResolver, getSize } from '../../core'
 
 const defaultProps = {
@@ -64,9 +64,9 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { h, ref, useAttrs, useSlots } from 'vue'
+import { h, ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles, toMountableNode } from '../../core'
 import { NumberFormatter } from '../NumberFormatter'
 import { RollingNumber } from '../RollingNumber'
 import { Skeleton } from '../Skeleton'
@@ -110,7 +110,7 @@ const rawProps = withDefaults(defineProps<StatOwnProps & RootRefProps<Element>>(
 defineSlots<StatSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Stat', defaultProps, rawProps)
 
 const getStyles = useStyles({
@@ -157,7 +157,7 @@ const renderValue = () => {
   }
 
   if (!isFormattableValue(value)) {
-    return value
+    return toMountableNode(value as VNodeChild)
   }
 
   const formatProps = {
@@ -178,7 +178,8 @@ const renderValue = () => {
   return h(NumberFormatter, { value, ...formatProps })
 }
 
-const renderContent = (content: unknown) => (isVNode(content) ? content : String(content))
+const renderContent = (content: unknown) =>
+  isVNode(content) ? toMountableNode(content) : String(content)
 
 const renderStat = () => {
   const parts = slots.default ? collectStatParts(slots.default()) : null

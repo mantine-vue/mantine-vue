@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { UnstyledButton } from '@mantine-vue/core'
+import { UnstyledButton, toMountableNode } from '@mantine-vue/core'
 import classes from '../../Dates.module.css'
 import type { PresetsListPreset } from './PresetsList.types'
 
@@ -47,7 +47,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
       @focus="tabIndex = index"
       @keydown="onKeydown($event, index)"
       @mousedown.prevent
-      ><component :is="() => preset.label"
+      ><component :is="() => toMountableNode(preset.label)"
     /></UnstyledButton>
   </div>
 </template>

@@ -1,4 +1,5 @@
 <script lang="ts">
+import { isNumberLike } from '@mantine-vue/utils'
 import {
   createVarsResolver,
   getAutoContrastValue,
@@ -51,6 +52,7 @@ const varsResolver = createVarsResolver<any>(
               ? getContrastColor({ color, theme, autoContrast })
               : undefined,
         '--radio-icon-size': getSize(size, 'radio-icon-size'),
+        '--radio-icon-padding': isNumberLike(size) ? '0px' : getSize(size, 'radio-icon-padding'),
       },
     }
   },
@@ -75,9 +77,18 @@ export { mergedClasses, varsResolver, defaultProps, DEFAULT_SIZE }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, nextTick, useAttrs, useSlots } from 'vue'
+import { ref, computed, nextTick, useAttrs } from 'vue'
 import { assignRef, useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, extractStyleProps, omitAttrs, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  extractStyleProps,
+  omitAttrs,
+  resolveNode,
+  useMantineIsHeadless,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { InlineInput } from '../../utils'
 import { RadioIcon } from './RadioIcon'
 import { useRadioGroupContext } from './RadioGroup/RadioGroup'
@@ -110,7 +121,7 @@ const emit = defineEmits<{
 
 defineSlots<RadioSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Radio', defaultProps, rawProps)
@@ -154,9 +165,8 @@ const describedBy = computed(() => {
   return [descriptionId, errorId, attrs['aria-describedby']].filter(Boolean).join(' ') || undefined
 })
 
-const value = computed(() => String(attrs.value ?? ''))
 const checked = computed(() =>
-  groupContext ? groupContext.value === value.value : localChecked.value,
+  groupContext ? (groupContext.rawValue ?? groupContext.value) === attrs.value : localChecked.value,
 )
 const disabled = computed(() => groupContext?.disabled || props.disabled)
 const name = computed(() => groupContext?.name ?? attrs.name)
@@ -165,6 +175,10 @@ const size = computed(() => props.size ?? groupContext?.size ?? DEFAULT_SIZE)
 
 const iconStyles = computed(() => getStyles('icon'))
 const IconComponent = computed(() => props.icon || RadioIcon)
+const headless = useMantineIsHeadless()
+
+/** The default icon is centered with a wrapper, custom icons are positioned on their own. */
+const withDot = computed(() => IconComponent.value === RadioIcon && !props.unstyled && !headless)
 
 const rootElement = ref<Element | null>(null)
 
@@ -195,7 +209,7 @@ function onInputChange(event: Event) {
   }
 
   const input = event.currentTarget as HTMLInputElement
-  groupContext?.onChange(event)
+  groupContext?.onChange(event, attrs.value)
   setLocalChecked(input.checked)
 
   // The DOM state follows the resolved value: a controlled or
@@ -210,9 +224,10 @@ function onInputChange(event: Event) {
           radio.checked = radio.value === groupValue
         }
       })
-    } else {
-      input.checked = Boolean(checked.value)
     }
+
+    // Values of different types (`0` and `'0'`) have the same DOM value
+    input.checked = Boolean(checked.value)
   })
 }
 
@@ -269,7 +284,10 @@ const inputAttrs = computed(() => splitAttrs.value.rest)
       />
 
       <slot name="icon" v-bind="iconStyles">
-        <component :is="IconComponent" v-bind="iconStyles" />
+        <span v-if="withDot" data-radio-dot>
+          <RadioIcon v-bind="iconStyles" />
+        </span>
+        <component :is="IconComponent" v-else v-bind="iconStyles" />
       </slot>
     </Box>
   </InlineInput>

@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import clsx from 'clsx'
-import { ActionIcon, Alert, Badge, Button, Collapse, Flex, Stack } from '@mantine-vue/core'
-import { computed, h, useAttrs, useSlots, type VNodeChild } from 'vue'
+import {
+  ActionIcon,
+  Alert,
+  Badge,
+  Button,
+  Collapse,
+  Flex,
+  Stack,
+  useReactiveSlots,
+} from '@mantine-vue/core'
+import { computed, h, useAttrs, type VNodeChild } from 'vue'
 import type { MVT_RowData, MVT_TableInstance } from '../../types'
 import { MVT_SERVER_GROUPING_ROOT_PATH_ID } from '../../server-grouping/serverGrouping.types'
 import { getMVT_SelectAllHandler } from '../../utils/row.utils'
 import { createRenderable, MVT_RenderNode } from '../../utils/renderable'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import MVT_SelectCheckbox from '../inputs/MVT_SelectCheckbox.vue'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import classes from './MVT_ToolbarAlertBanner.module.css'
 
 defineOptions({ name: 'MVTToolbarAlertBanner', inheritAttrs: false })
@@ -29,7 +39,8 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
+const mvtSlots = useMVT_Slots()
 
 // Rebuilt per render rather than cached: a memoized props object is value-equal
 // across renders, and Vue would then skip updating this wrapper along with the
@@ -194,7 +205,14 @@ const collapseProps = () => {
 
 const customContent = createRenderable(() => {
   const context = { groupedAlert: buildGroupedAlert(), selectedAlert, table: props.table }
-  return slots.default?.(context) ?? props.table.options.renderToolbarAlertBannerContent?.(context)
+  return (
+    slots.default?.(context) ??
+    renderMVT_Renderable(
+      mvtSlots.toolbarAlertBannerContent,
+      props.table.options.renderToolbarAlertBannerContent,
+      context,
+    )
+  )
 })
 
 const renderAlertChildren = () => alertProps().children

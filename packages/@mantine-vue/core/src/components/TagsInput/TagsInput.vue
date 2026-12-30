@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, h, nextTick, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, h, nextTick, ref, useAttrs, type VNodeChild } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { useProps } from '../../core'
+import { useProps, useReactiveSlots } from '../../core'
 import {
   Combobox,
   ComboboxClearButton,
@@ -17,6 +17,7 @@ import {
 import { Pill, PillGroup } from '../Pill'
 import { PillsInput, PillsInputField } from '../PillsInput'
 import { getComboboxLabelId } from '../Combobox/get-combobox-label-id'
+import { filterPickedTags } from './filter-picked-tags'
 import { getSplittedTags } from './get-splitted-tags'
 import type { TagsInputOption, TagsInputProps, TagsInputSlots } from './TagsInput.types'
 
@@ -60,12 +61,13 @@ const emit = defineEmits<{
 
 defineSlots<TagsInputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const id = useId((attrs as any).id)
 
 const parsed = computed(() => getParsedComboboxData(props.data))
 const lockup = computed(() => getOptionsLockup(parsed.value))
+const availableOptions = computed(() => filterPickedTags({ data: parsed.value, value: valuesOf() }))
 
 const internal = ref([...props.defaultValue])
 
@@ -220,9 +222,16 @@ const labelId = computed(() =>
   }),
 )
 
-/** A dropdown option carries a label; the tag stored is that label, not the value. */
-function onOptionSubmit(raw: string) {
-  submit(lockup.value[raw]?.label ?? raw)
+/** The tag stored is the option value, the same value that `renderPill` receives. */
+function onOptionSubmit(value: string) {
+  emit('option-submit', value)
+  setSearch('')
+
+  if (valuesOf().length >= props.maxTags) {
+    emit('max-tags', value)
+  } else {
+    setValue([...valuesOf(), value])
+  }
 }
 
 function onFieldInput(event: Event) {
@@ -389,7 +398,7 @@ const hiddenWhenEmpty = computed(
     </ComboboxDropdownTarget>
 
     <OptionsDropdown
-      :data="parsed as any"
+      :data="availableOptions as any"
       :hidden="disabled || readOnly"
       :search="search()"
       :filter="props.filter as any"

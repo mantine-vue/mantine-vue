@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick } from 'vue'
 import { queryAllByText, render, tests, waitFor } from '@mantine-vue-tests/core'
 import { OverflowList } from './OverflowList'
 
@@ -10,7 +10,6 @@ const defaultProps = {
 }
 
 const ROOT_CLASS = 'ol-test-root'
-const CONTAINER_WIDTH = 100
 const ROW_HEIGHT = 20
 const OVERFLOW_WIDTH = 20
 const ITEM_WIDTHS: Record<string, number> = { A: 10, B: 10, C: 10, D: 10, LONG: 95 }
@@ -48,9 +47,10 @@ function isMockedRoot(el: HTMLElement | null): boolean {
   )
 }
 
-function simulatedRect(el: HTMLElement): DOMRect {
+function simulatedRect(el: HTMLElement, containerWidth: number): DOMRect {
   if (isMockedRoot(el)) {
-    return makeRect(0, 0, CONTAINER_WIDTH, ROW_HEIGHT)
+    const height = el.lastElementChild?.getBoundingClientRect().bottom ?? ROW_HEIGHT
+    return makeRect(0, 0, containerWidth, height)
   }
 
   const parent = el.parentElement
@@ -65,7 +65,7 @@ function simulatedRect(el: HTMLElement): DOMRect {
 
   for (const child of children) {
     const w = widthOf(child)
-    if (x > 0 && x + w > CONTAINER_WIDTH) {
+    if (x > 0 && x + w > containerWidth && !parent!.hasAttribute('data-single-row')) {
       row += 1
       x = 0
     }
@@ -128,17 +128,95 @@ describe('@mantine-vue/core/OverflowList', () => {
     expect(renderItem.mock.calls).toContainEqual(['3', 2])
   })
 
-  describe('recompute on data change', () => {
+  describe('layout measurement', () => {
+    let containerWidth: number
+
     beforeEach(() => {
+      containerWidth = 100
       vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
         function getRect(this: HTMLElement) {
-          return simulatedRect(this)
+          return simulatedRect(this, containerWidth)
         },
       )
     })
 
     afterEach(() => {
       vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    })
+
+    it.each([1, 2])(
+      'updates the indicator before the next frame when the container is resized with maxRows=%i',
+      async (maxRows) => {
+        vi.useFakeTimers()
+        let callback: ResizeObserverCallback
+        const observer = { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }
+        vi.stubGlobal(
+          'ResizeObserver',
+          vi.fn(function ResizeObserverMock(cb: ResizeObserverCallback) {
+            callback = cb
+            return observer
+          }),
+        )
+        const settle = async () => {
+          for (let i = 0; i < 20; i += 1) {
+            await nextTick()
+          }
+        }
+
+        const firstRow = maxRows === 2 ? ['LONG'] : []
+        const { container } = render(() =>
+          h(OverflowList, {
+            ...defaultProps,
+            class: ROOT_CLASS,
+            gap: 0,
+            maxRows,
+            data: [...firstRow, 'A', 'B', 'C', 'D', 'LONG'],
+          }),
+        )
+        await settle()
+        const root = container.querySelector(`.${ROOT_CLASS}`)!
+        const indicator = root.lastElementChild
+        const notify = () =>
+          callback([{ target: root } as unknown as ResizeObserverEntry], observer as any)
+        expect(root.textContent).toBe(`${firstRow.join('')}ABCD+1`)
+        expect(root.hasAttribute('data-single-row')).toBe(maxRows === 1)
+        observer.observe.mockClear()
+        observer.disconnect.mockClear()
+
+        containerWidth = 50
+        notify()
+        await settle()
+        expect(root.textContent).toBe(`${firstRow.join('')}ABC+2`)
+        expect(root.lastElementChild).toBe(indicator)
+        expect(root.getBoundingClientRect().height).toBe(ROW_HEIGHT * maxRows)
+
+        expect(observer.disconnect).toHaveBeenCalled()
+        expect(observer.observe).not.toHaveBeenCalled()
+        vi.advanceTimersToNextFrame()
+        expect(observer.observe).toHaveBeenCalledWith(root)
+
+        observer.disconnect.mockClear()
+        notify()
+        await settle()
+        expect(observer.disconnect).not.toHaveBeenCalled()
+      },
+    )
+
+    it('recomputes when maxVisibleItems changes', async () => {
+      const list = (maxVisibleItems: number) => () =>
+        h(OverflowList, {
+          ...defaultProps,
+          class: ROOT_CLASS,
+          gap: 0,
+          maxVisibleItems,
+          data: ['A', 'B', 'C', 'D'],
+        })
+      const { rerender } = render(list(2))
+      await findByText('+2')
+      await rerender(list(3))
+      await findByText('+1')
     })
 
     it('recomputes the visible/overflow split when string data is reordered at the same length', async () => {

@@ -15,6 +15,7 @@ import {
   itSupportsSharedInputDefaults,
 } from './inputs'
 import { itFollowsParentChildren } from './it-follows-parent-children'
+import { itSupportsConditionalSlots } from './it-supports-conditional-slots'
 import { itSupportsSystemProps } from './it-supports-system-props'
 import { itSupportsVModel } from './it-supports-v-model'
 import {
@@ -51,6 +52,7 @@ import {
 
 export const tests = {
   itFollowsParentChildren,
+  itSupportsConditionalSlots,
   itSupportsVModel,
   itIsPolymorphic,
   itRendersChildren,

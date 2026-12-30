@@ -7,7 +7,19 @@ const varsResolver = createVarsResolver<any>((_, { radius, fontSize, indentWidth
     '--jv-indent': indentWidth !== undefined ? rem(indentWidth) : undefined,
   },
 }))
-export { varsResolver }
+
+function getEntryName(count: number, type: 'object' | 'array') {
+  const name = type === 'array' ? 'item' : 'key'
+  return count === 1 ? name : `${name}s`
+}
+
+/** Resolved by `useProps`: `withDefaults` would call function defaults as prop factories. */
+const defaultProps = {
+  sizeLabel: (count: number, type: 'object' | 'array') => `${count} ${getEntryName(count, type)}`,
+  truncatedLabel: (hiddenCount: number, type: 'object' | 'array') =>
+    `... ${hiddenCount} more ${getEntryName(hiddenCount, type)}`,
+}
+export { varsResolver, defaultProps }
 </script>
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useAttrs, watch } from 'vue'
@@ -37,6 +49,8 @@ const rawProps = withDefaults(defineProps<JsonViewerOwnProps>(), {
   withBorder: false,
   copyLabel: 'Copy',
   copiedLabel: 'Copied',
+  showMoreLabel: 'show more',
+  showLessLabel: 'show less',
   expandAllLabel: 'Expand all',
   collapseAllLabel: 'Collapse all',
   withControls: false,
@@ -51,7 +65,7 @@ const emit = defineEmits<{
   valueSelect: [path: string[], value: any]
 }>()
 const attrs = useAttrs()
-const props = useProps('JsonViewer', null, rawProps)
+const props = useProps('JsonViewer', defaultProps, rawProps)
 const initial = getExpandablePaths(props.value, {
   depth: props.defaultExpandDepth,
   groupArraysAfterLength: props.groupArraysAfterLength,
@@ -130,7 +144,9 @@ onBeforeUnmount(() => observer?.disconnect())
     >
       <UnstyledButton
         v-bind="getStyles('copyAllButton')"
-        :aria-label="copied ? props.copiedLabel : `${props.copyLabel} JSON`"
+        :aria-label="
+          copied ? props.copiedLabel : (props.copyAllAriaLabel ?? `${props.copyLabel} JSON`)
+        "
         @click="copyToClipboard(safeStringify(props.value))"
       >
         <svg
@@ -203,6 +219,10 @@ onBeforeUnmount(() => observer?.disconnect())
             :group-arrays-after-length="props.groupArraysAfterLength"
             :copy-label="props.copyLabel"
             :copied-label="props.copiedLabel"
+            :size-label="props.sizeLabel!"
+            :truncated-label="props.truncatedLabel!"
+            :show-more-label="props.showMoreLabel"
+            :show-less-label="props.showLessLabel"
             :on-value-select="(path, value) => emit('valueSelect', path, value)"
             :highlight-items="props.highlightItems"
             :all-expanded="props.allExpanded"

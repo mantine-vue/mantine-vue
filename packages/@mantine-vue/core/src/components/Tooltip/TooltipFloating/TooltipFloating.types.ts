@@ -22,7 +22,7 @@ export interface TooltipFloatingSlots {
  */
 export interface TooltipFloatingProps {
   /** Content of the tooltip. Can also be set with the `label` slot – the slot takes precedence. */
-  label: MantineNode
+  label?: MantineNode
 
   /**
    * Distance between the cursor and the tooltip in px.

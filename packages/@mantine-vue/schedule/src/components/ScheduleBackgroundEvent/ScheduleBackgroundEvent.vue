@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, ref, useAttrs, useSlots } from 'vue'
-import { Box, UnstyledButton, useMantineTheme } from '@mantine-vue/core'
+import { computed, h, onBeforeUnmount, ref, useAttrs } from 'vue'
+import { Box, UnstyledButton, useMantineTheme, useReactiveSlots } from '@mantine-vue/core'
 import type {
   ScheduleBackgroundEventEmits,
   ScheduleBackgroundEventOwnProps,
@@ -22,7 +22,7 @@ const emit = defineEmits<ScheduleBackgroundEventEmits>()
 defineSlots<ScheduleBackgroundEventSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const theme = useMantineTheme()
 const dragPassthrough = ref(false)
 

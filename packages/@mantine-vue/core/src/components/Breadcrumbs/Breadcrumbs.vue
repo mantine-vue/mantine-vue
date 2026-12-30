@@ -10,9 +10,9 @@ const defaultProps = { separator: '/' } as const
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, cloneVNode, Comment, Fragment, h, Text, useAttrs, useSlots, type VNode } from 'vue'
+import { ref, cloneVNode, Comment, Fragment, h, Text, useAttrs, type VNode } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, resolveNode, useProps, useStyles } from '../../core'
+import { Box, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import type { BreadcrumbsOwnProps, BreadcrumbsSlots } from './Breadcrumbs.types'
 import classes from './Breadcrumbs.module.css'
 
@@ -29,7 +29,7 @@ const rawProps = withDefaults(defineProps<BreadcrumbsOwnProps & RootRefProps<Ele
 defineSlots<BreadcrumbsSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Breadcrumbs', defaultProps, rawProps)
 const getStyles = useStyles({
   name: 'Breadcrumbs',

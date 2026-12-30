@@ -23,8 +23,8 @@ export { defaultProps, DRAWER_OWN_PROPS }
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, useSlots, watch, type CSSProperties } from 'vue'
-import { Drawer, useProps, useStyles } from '@mantine-vue/core'
+import { computed, nextTick, ref, useAttrs, watch, type CSSProperties } from 'vue'
+import { Drawer, useProps, useReactiveSlots, useStyles } from '@mantine-vue/core'
 import { useWhatsAppInboxConfig } from '../../WhatsAppInbox.context'
 import type { WhatsAppConversationSlots } from '../../component-props'
 import { getContactDisplayName } from '../../utils'
@@ -89,7 +89,7 @@ const emit = defineEmits<{
 
 defineSlots<WhatsAppConversationSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('WhatsAppInboxDrawer', defaultProps, rawProps)
 const config = useWhatsAppInboxConfig(() => props.labels)

@@ -39,7 +39,7 @@ export interface TooltipSlots {
 /** Props shared by `Tooltip` and `Tooltip.Floating`. */
 export interface TooltipBaseProps {
   /** Content of the tooltip. Can also be set with the `label` slot – the slot takes precedence. */
-  label: MantineNode
+  label?: MantineNode
 
   /**
    * Side the tooltip is rendered on.

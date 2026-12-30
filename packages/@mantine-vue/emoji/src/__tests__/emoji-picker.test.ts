@@ -5,6 +5,7 @@ import { DirectionProvider, MantineProvider, rem } from '@mantine-vue/core'
 import { EmojiPicker, EmojiPickerInput, EmojiPickerPopover, type EmojiPickerData } from '../index'
 
 const mockScrollToIndex = vi.fn()
+let mockFirstRow = 0
 
 vi.mock('@tanstack/vue-virtual', async () => {
   const { computed, unref } = await import('vue')
@@ -20,7 +21,7 @@ vi.mock('@tanstack/vue-virtual', async () => {
               start: index * estimateSize(index),
               size: estimateSize(index),
               key: index,
-            })),
+            })).slice(mockFirstRow),
           scrollToIndex: (...args: any[]) => mockScrollToIndex(...args),
           measure: () => {},
         }
@@ -60,6 +61,7 @@ function render(component: any, props: Record<string, any> = {}, slots: Record<s
 }
 
 afterEach(() => {
+  mockFirstRow = 0
   wrappers.splice(0).forEach((wrapper) => wrapper.unmount())
   document.body.innerHTML = ''
 })
@@ -90,6 +92,27 @@ describe('@mantine-vue/emoji/EmojiPicker', () => {
     expect(document.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(
       'Emoji preview',
     )
+  })
+
+  it('reports the full grid size and absolute row indices when scrolled', async () => {
+    mockFirstRow = 2
+    render(EmojiPicker)
+    await flush()
+    const grid = document.querySelector('[role="grid"]')!
+    const rows = Array.from(grid.querySelectorAll('[role="row"]'))
+    expect(grid.getAttribute('aria-rowcount')).toBe('4')
+    expect(rows.map((row) => row.getAttribute('aria-rowindex'))).toEqual(['3', '4'])
+    expect(rows[0].textContent).toBe('Animals & Nature')
+  })
+
+  it('updates the row count and indices when filtering the grid', async () => {
+    render(EmojiPicker)
+    await flush()
+    await typeSearch('dog')
+    const grid = document.querySelector('[role="grid"]')!
+    const rows = Array.from(grid.querySelectorAll('[role="row"]'))
+    expect(grid.getAttribute('aria-rowcount')).toBe('2')
+    expect(rows.map((row) => row.getAttribute('aria-rowindex'))).toEqual(['1', '2'])
   })
 
   it('hides optional parts', async () => {

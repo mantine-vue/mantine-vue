@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { VNodeChild } from 'vue'
-import { createVarsResolver, rem } from '../../core'
+import { createVarsResolver, rem, toMountableNode } from '../../core'
 
 const defaultProps = {
   size: 120,
@@ -27,7 +27,7 @@ const varsResolver = createVarsResolver<any>(
  * a child rather than interpolated. Module scope keeps the identity stable.
  */
 const RingLabel = (props: { label: any }): VNodeChild =>
-  typeof props.label === 'function' ? props.label() : props.label
+  toMountableNode(typeof props.label === 'function' ? props.label() : props.label)
 
 RingLabel.props = ['label']
 
@@ -41,9 +41,9 @@ export { defaultProps, varsResolver, RingLabel, getClampedThickness }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { Curve } from './Curve/Curve'
 import { getCurves } from './get-curves/get-curves'
 import type {
@@ -67,7 +67,7 @@ const rawProps = withDefaults(defineProps<RingProgressOwnProps & RootRefProps<El
 
 defineSlots<RingProgressSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('RingProgress', defaultProps, rawProps)
 

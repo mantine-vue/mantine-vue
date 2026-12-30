@@ -36,9 +36,9 @@ export { roundValueTo, clamp, defaultProps, varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, ref, useAttrs } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, useDirection, useProps, useStyles } from '../../core'
+import { Box, useDirection, useProps, useReactiveSlots, useStyles } from '../../core'
 import { provideRatingContext } from './Rating.context'
 import { RatingItem } from './RatingItem/RatingItem'
 import type { RatingOwnProps, RatingSlots } from './Rating.types'
@@ -68,7 +68,7 @@ const emit = defineEmits<{
 
 defineSlots<RatingSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('Rating', defaultProps, rawProps)
 

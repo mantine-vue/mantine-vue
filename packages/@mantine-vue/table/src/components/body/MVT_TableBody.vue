@@ -16,6 +16,7 @@ import {
 } from '../../types'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import MVT_ServerGroupingBody from '../../server-grouping/MVT_ServerGroupingBody.vue'
+import { useMVT_Slots } from '../MVT_TableSlots'
 import MVT_TableBodyEmptyRow from './MVT_TableBodyEmptyRow.vue'
 import MVT_TableBodyRow from './MVT_TableBodyRow.vue'
 import classes from './MVT_TableBody.module.css'
@@ -33,6 +34,7 @@ const props = withDefaults(
 )
 
 const attrs = useAttrs()
+const mvtSlots = useMVT_Slots()
 
 const rows = useMVT_Rows(props.table)
 const rowVirtualizerRef = useMVT_RowVirtualizer(props.table, rows)
@@ -137,13 +139,13 @@ const pinnedRowIds = computed(() => {
 const renderedRows = computed(() => {
   const virtualizer = rowVirtualizer.value
   const currentRows = rows.value
-  const { renderDetailPanel } = props.table.options
+  const hasDetailPanel = !!(mvtSlots.detailPanel || props.table.options.renderDetailPanel)
 
   return ((virtualizer?.virtualRows ?? currentRows) as unknown[])
     .map((rowOrVirtualRow, renderedRowIndex) => {
       let index = renderedRowIndex
       if (virtualizer) {
-        if (renderDetailPanel) {
+        if (hasDetailPanel) {
           if ((rowOrVirtualRow as MVT_VirtualItem).index % 2 === 1) return null
           index = (rowOrVirtualRow as MVT_VirtualItem).index / 2
         } else {

@@ -4447,6 +4447,7 @@ export const RadioStylesApi: StylesApiData<
     root: {
       '--radio-color': 'Controls checked radio `background-color`',
       '--radio-icon-color': 'Controls radio icon `color`',
+      '--radio-icon-padding': 'Controls radio icon `padding`',
       '--radio-icon-size': 'Controls radio icon `width` and `height`',
       '--radio-radius': 'Controls radio `border-radius`',
       '--radio-size': 'Controls radio `width` and `height`',
@@ -4513,6 +4514,7 @@ export const RadioIndicatorStylesApi: StylesApiData<'icon' | 'indicator'> = {
     indicator: {
       '--radio-color': 'Controls checked radio `background-color`',
       '--radio-icon-color': 'Controls radio icon `color`',
+      '--radio-icon-padding': 'Controls radio icon `padding`',
       '--radio-icon-size': 'Controls radio icon `width` and `height`',
       '--radio-radius': 'Controls radio `border-radius`',
       '--radio-size': 'Controls radio `width` and `height`',

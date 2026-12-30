@@ -89,4 +89,21 @@ describe('@mantine-vue/core/RadioIndicator', () => {
       'var(--mantine-color-red-filled)',
     )
   })
+
+  it('sets data-radio-dot only for the default icon', () => {
+    const { container } = render(() => [
+      h(RadioIndicator),
+      h(RadioIndicator, { icon: () => h('i') } as any),
+      h(RadioIndicator, null, { icon: () => h('i') }),
+    ])
+    const dots = Array.from(container.querySelectorAll('.mantine-RadioIndicator-indicator')).map(
+      (node) => node.hasAttribute('data-radio-dot'),
+    )
+    expect(dots).toEqual([true, false, false])
+  })
+
+  it('scales icon padding with numeric size', () => {
+    const { container } = render(() => h(RadioIndicator, { size: 40 }))
+    expect(indicator(container).style.getPropertyValue('--radio-icon-padding')).toContain('* 0.3)')
+  })
 })

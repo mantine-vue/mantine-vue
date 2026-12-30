@@ -78,6 +78,51 @@ describe('@mantine-vue/core/Highlight/highlighter', () => {
   })
 
   describe('accentInsensitive option', () => {
+    it.each([
+      ['कमल की किताब', 'की'],
+      ['เด็กดี', 'ดี'],
+      ['கொ கெ', 'கெ'],
+      ['바난 바나', '바나'],
+    ])('distinguishes vowel signs and syllables in %s', (text, term) => {
+      expect(highlighter(text, term).filter((part) => part.highlighted)).toEqual([
+        { chunk: term, highlighted: true },
+      ])
+    })
+
+    it('matches the longest complete alternative and preserves decomposed source text', () => {
+      const decomposed = '사과'.normalize('NFD')
+      expect(highlighter(`사관 ${decomposed}`, ['사과', '사'])).toEqual([
+        { chunk: '사', highlighted: true },
+        { chunk: '관 ', highlighted: false },
+        { chunk: decomposed, highlighted: true },
+      ])
+    })
+
+    it('does not split characters with a multi-code-point NFC representation', () => {
+      const letter = '\u0F42\u0FB7'.normalize('NFD')
+      const composed = '\u0F43'
+      expect(highlighter(`X${composed}`, `X${letter[0]}`)).toEqual([
+        { chunk: `X${composed}`, highlighted: false },
+      ])
+      expect(highlighter(`X${composed}`, [`X${letter[0]}`, 'X', letter[1]!])).toEqual([
+        { chunk: 'X', highlighted: true },
+        { chunk: composed, highlighted: false },
+      ])
+    })
+
+    it('preserves source offsets for combining marks with a different canonical order', () => {
+      expect(highlighter('\u0F40\u0F72\u0F71', '\u0F72')).toEqual([
+        { chunk: '\u0F40', highlighted: false },
+        { chunk: '\u0F72', highlighted: true },
+        { chunk: '\u0F71', highlighted: false },
+      ])
+    })
+
+    it('ignores accents without ignoring vowel signs', () => {
+      expect(highlighter('أحمد', 'احمد')).toEqual([{ chunk: 'أحمد', highlighted: true }])
+      expect(highlighter('हिंदी', 'हिदी')).toEqual([{ chunk: 'हिंदी', highlighted: false }])
+    })
+
     it('matches accented characters when searching with unaccented term', () => {
       expect(highlighter('I love café', 'cafe', { accentInsensitive: true })).toStrictEqual([
         { chunk: 'I love ', highlighted: false },
@@ -194,6 +239,26 @@ describe('@mantine-vue/core/Highlight/highlighter', () => {
   })
 
   describe('wholeWord option', () => {
+    it.each(['❤️', '#️⃣', '\u{1D158}\u{1D165}'])(
+      'allows a word after a symbol with combining marks: %s',
+      (symbol) => {
+        for (const accentInsensitive of [true, false]) {
+          expect(
+            highlighter(`${symbol}hello`, 'hello', { wholeWord: true, accentInsensitive }),
+          ).toEqual([
+            { chunk: symbol, highlighted: false },
+            { chunk: 'hello', highlighted: true },
+          ])
+        }
+      },
+    )
+
+    it('treats vowel signs as part of a word', () => {
+      expect(highlighter('किताब', 'ताब', { wholeWord: true })).toEqual([
+        { chunk: 'किताब', highlighted: false },
+      ])
+    })
+
     it('matches whole words only when wholeWord is true', () => {
       const text = 'the theme is there'
       expect(highlighter(text, 'the', { wholeWord: true })).toStrictEqual([

@@ -5,7 +5,7 @@ import { Flex, Tooltip } from '@mantine-vue/core'
 import MVT_ExpandAllButton from '../../components/buttons/MVT_ExpandAllButton.vue'
 import MVT_ExpandButton from '../../components/buttons/MVT_ExpandButton.vue'
 import { type MVT_ColumnDef, type MVT_RowData, type MVT_StatefulTableOptions } from '../../types'
-import { defaultDisplayColumnProps } from '../../utils/displayColumn.utils'
+import { defaultDisplayColumnProps, hasDetailPanel } from '../../utils/displayColumn.utils'
 
 export const getMVT_RowExpandColumnDef = <TData extends MVT_RowData>(
   tableOptions: MVT_StatefulTableOptions<TData>,
@@ -15,7 +15,6 @@ export const getMVT_RowExpandColumnDef = <TData extends MVT_RowData>(
     enableExpandAll,
     groupedColumnMode,
     positionExpandColumn,
-    renderDetailPanel,
     state: { grouping },
   } = tableOptions
 
@@ -70,7 +69,7 @@ export const getMVT_RowExpandColumnDef = <TData extends MVT_RowData>(
       size:
         groupedColumnMode === 'remove'
           ? (defaultColumn?.size ?? 180)
-          : renderDetailPanel
+          : hasDetailPanel(tableOptions)
             ? enableExpandAll
               ? 60
               : 70

@@ -23,7 +23,7 @@ export { DEFAULT_VIEWS }
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue'
-import { Box, NativeSelect, useProps, useStyles } from '@mantine-vue/core'
+import { Box, NativeSelect, useProps, useStyles, toMountableNode } from '@mantine-vue/core'
 import { getLabel } from '../../labels'
 import { ScheduleHeader } from './ScheduleHeader'
 import type {
@@ -86,7 +86,7 @@ const compactData = computed(() =>
 
 const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
 
-const renderTitle = () => props.control.title
+const renderTitle = () => toMountableNode(props.control.title)
 </script>
 
 <template>

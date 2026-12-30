@@ -31,8 +31,15 @@ export { defaultProps, varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, h, onBeforeUnmount, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { Box, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import { computed, h, onBeforeUnmount, ref, useAttrs, type VNodeChild } from 'vue'
+import {
+  Box,
+  UnstyledButton,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '@mantine-vue/core'
 import { useDragContext } from '../DragContext'
 import type {
   ScheduleEventEmits,
@@ -63,7 +70,7 @@ defineSlots<ScheduleEventSlots>()
 
 const emit = defineEmits<ScheduleEventEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const dragContext = useDragContext()
@@ -238,7 +245,7 @@ const customEvent = computed<VNodeChild>(() => {
   )
 })
 
-const renderCustomEvent = () => customEvent.value
+const renderCustomEvent = () => toMountableNode(customEvent.value)
 </script>
 
 <template>

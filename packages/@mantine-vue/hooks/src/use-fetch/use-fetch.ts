@@ -28,6 +28,14 @@ export function useFetch<T>(
 
     const requestController = new AbortController()
     controller = requestController
+    const callerSignal = options.signal
+    const abortFromCaller = () => requestController.abort(callerSignal?.reason)
+
+    if (callerSignal?.aborted) {
+      abortFromCaller()
+    } else {
+      callerSignal?.addEventListener('abort', abortFromCaller)
+    }
 
     loading.value = true
 
@@ -58,6 +66,7 @@ export function useFetch<T>(
 
         return err
       })
+      .finally(() => callerSignal?.removeEventListener('abort', abortFromCaller))
   }
 
   const abort = () => {

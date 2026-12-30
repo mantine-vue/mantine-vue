@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, isVNode, useAttrs, useSlots } from 'vue'
+import { ref, computed, isVNode, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { getThemeColor, useMantineTheme, useProps } from '../../../core'
+import {
+  getThemeColor,
+  useMantineTheme,
+  useProps,
+  useReactiveSlots,
+  toMountableNode,
+} from '../../../core'
 import { CheckIcon } from '../../Checkbox'
 import { Loader } from '../../Loader'
 import { Transition as MantineTransition } from '../../Transition'
@@ -42,7 +48,7 @@ const rawProps = withDefaults(defineProps<StepperStepOwnProps & RootRefProps<Ele
 defineSlots<StepperStepSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps(
   'StepperStep',
   { withIcon: true, allowStepClick: true, iconPosition: 'left' } as const,
@@ -115,10 +121,10 @@ const rootStyle = computed(() => [
   attrs.style,
 ])
 
-const renderCurrentIcon = () => currentIcon.value
-const renderCompleted = () => completed.value
-const renderLabel = () => labelNode.value
-const renderDescription = () => descriptionNode.value
+const renderCurrentIcon = () => toMountableNode(currentIcon.value)
+const renderCompleted = () => toMountableNode(completed.value)
+const renderLabel = () => toMountableNode(labelNode.value)
+const renderDescription = () => toMountableNode(descriptionNode.value)
 
 const rootElement = ref<Element | null>(null)
 

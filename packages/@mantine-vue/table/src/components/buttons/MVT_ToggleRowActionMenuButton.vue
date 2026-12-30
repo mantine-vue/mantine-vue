@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ActionIcon, Tooltip } from '@mantine-vue/core'
-import { computed, useSlots } from 'vue'
+import { ActionIcon, Tooltip, useReactiveSlots } from '@mantine-vue/core'
+import { computed } from 'vue'
 import type { MVT_Cell, MVT_Row, MVT_RowData, MVT_TableInstance } from '../../types'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import MVT_RowActionMenu from '../menus/MVT_RowActionMenu.vue'
@@ -12,6 +12,7 @@ defineOptions({ name: 'MVTToggleRowActionMenuButton' })
 
 const props = defineProps<{
   cell: MVT_Cell<MVT_RowData>
+  renderedRowIndex?: number
   row: MVT_Row<MVT_RowData>
   table: MVT_TableInstance<MVT_RowData>
 }>()
@@ -19,16 +20,17 @@ const props = defineProps<{
 defineSlots<{
   default?: (arg: {
     cell: MVT_Cell<MVT_RowData>
+    renderedRowIndex?: number
     row: MVT_Row<MVT_RowData>
     table: MVT_TableInstance<MVT_RowData>
   }) => any
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const mvtSlots = useMVT_Slots()
 
-// Slot-derived predicates stay plain functions: neither the local nor the
-// injected slots object is reactive, so caching them would go stale.
+// These predicates stay plain functions: `table.options` is not reactive, so
+// caching them would go stale.
 const hasRowActions = () =>
   !!(slots.default || mvtSlots.rowActions || props.table.options.renderRowActions)
 
@@ -50,8 +52,8 @@ const startEdit = (event: MouseEvent) => {
 
 /** Stable functional component so `<component :is>` patches instead of remounting. */
 const renderRowActions = () => {
-  const { cell, row, table } = props
-  const arg = { cell, row, table }
+  const { cell, renderedRowIndex, row, table } = props
+  const arg = { cell, renderedRowIndex, row, table }
   return slots.default?.(arg) ?? (mvtSlots.rowActions ?? table.options.renderRowActions)?.(arg)
 }
 
@@ -88,6 +90,7 @@ const editButtonDisabled = computed(() => {
   <MVT_RowActionMenu
     v-else-if="hasRowActionMenuItems()"
     :handleEdit="startEdit"
+    :renderedRowIndex="renderedRowIndex"
     :row="row"
     :table="table"
   />

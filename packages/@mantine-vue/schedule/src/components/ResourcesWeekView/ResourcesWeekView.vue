@@ -48,12 +48,13 @@ export { defaultProps, varsResolver, RESOURCE_VIEWS }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, nextTick, onMounted, ref, shallowRef, useAttrs, useSlots } from 'vue'
+import { computed, nextTick, onMounted, ref, shallowRef, useAttrs } from 'vue'
 import {
   Box,
   ScrollArea,
   UnstyledButton,
   useProps,
+  useReactiveSlots,
   useSafeMantineTheme,
   useStyles,
 } from '@mantine-vue/core'
@@ -171,7 +172,7 @@ defineSlots<ResourcesWeekViewSlots>()
 
 const emit = defineEmits<ResourcesWeekViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const theme = useSafeMantineTheme()
 
@@ -259,6 +260,7 @@ const weekEvents = computed(() =>
   }),
 )
 
+const isValidDate = computed(() => dayjs(props.date).isValid())
 const now = computed(() => dayjs(props.getCurrentTime?.() ?? new Date()))
 
 const todayIndex = computed(() =>
@@ -899,7 +901,7 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
 
 <template>
   <ResourcesMonthView
-    v-if="props.layout === 'days'"
+    v-if="isValidDate && props.layout === 'days'"
     v-bind="{ ...attrs, ...dayGridProps }"
     :date="props.date"
     :resources="props.resources"
@@ -927,7 +929,7 @@ const changeView = (view: ScheduleViewLevel) => emit('viewChange', view)
     </template>
   </ResourcesMonthView>
   <Box
-    v-else
+    v-else-if="isValidDate"
     v-bind="{ ...attrs, ...getStyles('resourcesWeekView') }"
     data-layout="time"
     :root-ref="setRootElement"

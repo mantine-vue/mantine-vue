@@ -1,11 +1,39 @@
 import {
+  nextTick,
   onBeforeUnmount,
   onMounted,
   readonly,
   ref,
+  watch,
   type ComponentPublicInstance,
   type Ref,
 } from 'vue'
+
+let activeDrags = 0
+let restoreSelection: () => void
+
+/** Text selection is disabled while at least one window is dragged, body styles are restored after */
+function lockSelection(signal: AbortSignal) {
+  if (activeDrags === 0) {
+    const { style } = document.body
+    const { userSelect, webkitUserSelect } = style
+    const priority = style.getPropertyPriority('user-select')
+    restoreSelection = () => {
+      style.webkitUserSelect = webkitUserSelect
+      style.setProperty('user-select', userSelect, priority)
+    }
+    style.userSelect = 'none'
+    style.webkitUserSelect = 'none'
+  }
+
+  activeDrags += 1
+  signal.addEventListener('abort', () => {
+    activeDrags -= 1
+    if (activeDrags === 0) {
+      restoreSelection()
+    }
+  })
+}
 
 export interface FloatingWindowPositionConfig {
   top?: number
@@ -96,9 +124,12 @@ export function useFloatingWindow<T extends HTMLElement>(options: UseFloatingWin
   let position = { x: 0, y: 0 }
   let pointerOffset = { x: 0, y: 0 }
   let observer: ResizeObserver | undefined
+  let drag: AbortController | undefined
+  let initialized = false
 
   const applyPosition = (next: FloatingWindowPosition, notify = true) => {
     if (!element.value) return
+    if (notify) initialized = true
     position = constrain(element.value, next, options)
     element.value.style.left = `${position.x}px`
     element.value.style.top = `${position.y}px`
@@ -121,50 +152,53 @@ export function useFloatingWindow<T extends HTMLElement>(options: UseFloatingWin
     })
   }
 
+  /** The position is calculated once per element, it needs layout and therefore a connected node */
+  const initializePosition = () => {
+    const node = element.value
+    if (!node || initialized) return
+    initialized = node.isConnected
+    position = calculateInitialPosition(node, options)
+    applyPosition(position, false)
+  }
+
   const end = () => {
-    if (!isDragging.value) return
+    if (!drag) return
+    drag.abort()
+    drag = undefined
     isDragging.value = false
-    document.body.style.userSelect = ''
-    document.body.style.webkitUserSelect = ''
     options.onDragEnd?.()
-    document.removeEventListener('mousemove', move)
-    document.removeEventListener('mouseup', end)
-    document.removeEventListener('touchmove', move)
-    document.removeEventListener('touchend', end)
-    document.removeEventListener('touchcancel', end)
   }
 
   const move = (event: MouseEvent | TouchEvent) => {
-    if (!isDragging.value || !element.value) return
     const point = 'touches' in event ? event.touches[0] : event
-    event.preventDefault()
-    const next = constrain(
-      element.value,
-      { x: point.clientX - pointerOffset.x, y: point.clientY - pointerOffset.y },
-      options,
-    )
+    if (!element.value || !point) return
+    if (event.cancelable) event.preventDefault()
     applyPosition({
-      x: options.axis === 'y' ? position.x : next.x,
-      y: options.axis === 'x' ? position.y : next.y,
+      x: options.axis === 'y' ? position.x : point.clientX - pointerOffset.x,
+      y: options.axis === 'x' ? position.y : point.clientY - pointerOffset.y,
     })
   }
 
   const start = (event: MouseEvent | TouchEvent) => {
     const node = element.value
-    if (!node || options.enabled === false || !isHandle(node, event.target, options)) return
-    if ('button' in event && event.button !== 0) return
     const point = 'touches' in event ? event.touches[0] : event
+    if (!node || drag || !point || options.enabled === false) return
+    if ('button' in event && event.button !== 0) return
+    if (!isHandle(node, event.target, options)) return
+
+    drag = new AbortController()
+    const { signal } = drag
+    isDragging.value = true
+    lockSelection(signal)
+
     const rect = node.getBoundingClientRect()
     pointerOffset = { x: point.clientX - rect.left, y: point.clientY - rect.top }
-    isDragging.value = true
-    document.body.style.userSelect = 'none'
-    document.body.style.webkitUserSelect = 'none'
+    document.addEventListener('mousemove', move, { signal })
+    document.addEventListener('mouseup', end, { signal })
+    document.addEventListener('touchmove', move, { signal, passive: false })
+    document.addEventListener('touchend', end, { signal })
+    document.addEventListener('touchcancel', end, { signal })
     options.onDragStart?.()
-    document.addEventListener('mousemove', move)
-    document.addEventListener('mouseup', end)
-    document.addEventListener('touchmove', move, { passive: false })
-    document.addEventListener('touchend', end)
-    document.addEventListener('touchcancel', end)
   }
 
   const setRef = (node: Element | ComponentPublicInstance | null) => {
@@ -174,6 +208,7 @@ export function useFloatingWindow<T extends HTMLElement>(options: UseFloatingWin
       return
     }
 
+    end()
     if (element.value) {
       element.value.removeEventListener('mousedown', start)
       element.value.removeEventListener('touchstart', start)
@@ -181,11 +216,12 @@ export function useFloatingWindow<T extends HTMLElement>(options: UseFloatingWin
     observer?.disconnect()
     observer = undefined
     element.value = safeNode
+    initialized = false
     if (safeNode) {
       safeNode.addEventListener('mousedown', start)
       safeNode.addEventListener('touchstart', start, { passive: false })
-      position = calculateInitialPosition(safeNode, options)
-      applyPosition(position, false)
+      initializePosition()
+      if (!initialized) nextTick(initializePosition)
       if (typeof ResizeObserver !== 'undefined') {
         observer = new ResizeObserver(() => applyPosition(position, false))
         observer.observe(safeNode)
@@ -193,9 +229,17 @@ export function useFloatingWindow<T extends HTMLElement>(options: UseFloatingWin
     }
   }
 
-  onMounted(
-    () => element.value && applyPosition(calculateInitialPosition(element.value, options), false),
+  onMounted(initializePosition)
+
+  watch(
+    () => options.enabled,
+    (enabled) => enabled === false && end(),
   )
+  watch(
+    () => [options.constrainToViewport, options.constrainOffset],
+    () => applyPosition(position, false),
+  )
+
   onBeforeUnmount(() => {
     end()
     observer?.disconnect()

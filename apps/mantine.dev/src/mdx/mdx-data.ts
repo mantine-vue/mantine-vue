@@ -2048,10 +2048,10 @@ export const MDX_DATA: Record<string, Frontmatter> = {
     title: 'use-field',
     package: '@mantine-vue/form',
     slug: '/form/use-field',
-    description: 'Create a field-level API from a form instance and path',
+    description: 'Manage state of a single input or bind a field to a form',
     source: '@mantine-vue/form/src/use-field.ts',
     docs: 'form/use-field.mdx',
-    searchTags: 'useField, field, value, error, touched, dirty',
+    searchTags: 'useField, field, value, error, touched, dirty, async validation',
   },
   createFormContext: {
     title: 'createFormContext',

@@ -37,9 +37,9 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { computed, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, ref, useAttrs, watch, type VNodeChild } from 'vue'
 import { assignRef, useMove, useUncontrolled } from '@mantine-vue/hooks'
-import { useDirection, useProps, useStyles } from '../../../core'
+import { useDirection, useProps, useReactiveSlots, useStyles, toMountableNode } from '../../../core'
 import { provideSliderContext } from '../Slider.context'
 import type { SliderMark } from '../SliderMark'
 import { SliderRoot } from '../SliderRoot/SliderRoot'
@@ -91,7 +91,7 @@ function getThumbLabel(index: number) {
 
 defineSlots<RangeSliderSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('RangeSlider', defaultProps as any, rawProps) as any
@@ -118,12 +118,23 @@ watch(current, (value) => {
 })
 
 const largeStepValue = computed(() => props.largeStep ?? props.step * 10)
-const precision = computed(
-  () => props.precision ?? Math.max(getPrecision(props.step), getPrecision(largeStepValue.value)),
-)
 const domain = computed(() => props.domain ?? ([props.min, props.max] as RangeSliderValue))
 const minValue = computed(() => Math.max(props.min, domain.value[0]))
 const maxValue = computed(() => Math.min(props.max, domain.value[1]))
+const precision = computed(
+  () =>
+    props.precision ??
+    getPrecision(
+      props.step,
+      props.largeStep ?? 0,
+      minValue.value,
+      maxValue.value,
+      domain.value[0],
+      domain.value[1],
+      props.minRange,
+      props.maxRange,
+    ),
+)
 
 const getStyles = useStyles({
   name: 'RangeSlider',
@@ -139,19 +150,12 @@ const getStyles = useStyles({
 
 provideSliderContext({ getStyles })
 
-function setAt(raw: number, index: number, end = false) {
+function setRangedValue(value: number, index: number, end = false) {
   if (props.disabled) {
     return
   }
 
   const next = [...valueRef.value] as RangeSliderValue
-  const value = getChangeValue({
-    value: raw,
-    min: domain.value[0],
-    max: domain.value[1],
-    step: props.step,
-    precision: precision.value,
-  })
 
   if (props.restrictToMarks && props.marks?.length) {
     const marks = props.marks as SliderMark[]
@@ -175,38 +179,48 @@ function setAt(raw: number, index: number, end = false) {
           : getNextMarkValue(closest, marks)
     }
   } else {
-    const clampedValue = clamp(value, minValue.value, maxValue.value)
+    const { minRange, maxRange } = props
+    const otherValue = next[1 - index]
+    const rangeLimit = otherValue + (index === 0 ? -maxRange : maxRange)
+    const tolerance = Number.EPSILON * Math.max(Math.abs(value), Math.abs(otherValue))
+    const clampedValue = clamp(
+      Math.abs(value - rangeLimit) <= tolerance ? rangeLimit : value,
+      minValue.value,
+      maxValue.value,
+    )
+    const roundedRange = getFloatingValue(minRange, precision.value)
+    const pushRange = roundedRange < minRange ? roundedRange + 10 ** -precision.value : roundedRange
     next[index] = clampedValue
 
     // `pushOnOverlap` moves the other thumb out of the way; otherwise this one stops.
     if (index === 0) {
-      if (clampedValue > next[1] - (props.minRange - 0.000000001)) {
-        if (props.pushOnOverlap) next[1] = Math.min(clampedValue + props.minRange, maxValue.value)
-        else next[index] = valueRef.value[index]
+      if (clampedValue > next[1] - (minRange - 0.000000001)) {
+        if (props.pushOnOverlap) {
+          next[1] = Math.min(clampedValue + pushRange, maxValue.value)
+          next[0] = Math.max(minValue.value, next[1] - pushRange)
+        } else {
+          next[index] = valueRef.value[index]
+        }
       }
 
-      if (clampedValue > (maxValue.value - (props.minRange - 0.000000001) || minValue.value)) {
-        next[index] = valueRef.value[index]
-      }
-
-      if (next[1] - clampedValue > props.maxRange) {
-        if (props.pushOnOverlap) next[1] = clampedValue + props.maxRange
+      if (clampedValue < rangeLimit) {
+        if (props.pushOnOverlap) next[1] = clampedValue + maxRange
         else next[index] = valueRef.value[index]
       }
     }
 
     if (index === 1) {
-      if (clampedValue < next[0] + props.minRange) {
-        if (props.pushOnOverlap) next[0] = Math.max(clampedValue - props.minRange, minValue.value)
-        else next[index] = valueRef.value[index]
+      if (clampedValue < next[0] + minRange) {
+        if (props.pushOnOverlap) {
+          next[0] = Math.max(clampedValue - pushRange, minValue.value)
+          next[1] = Math.min(maxValue.value, next[0] + pushRange)
+        } else {
+          next[index] = valueRef.value[index]
+        }
       }
 
-      if (clampedValue < next[0] + props.minRange) {
-        next[index] = valueRef.value[index]
-      }
-
-      if (clampedValue - next[0] > props.maxRange) {
-        if (props.pushOnOverlap) next[0] = clampedValue - props.maxRange
+      if (clampedValue > rangeLimit) {
+        if (props.pushOnOverlap) next[0] = clampedValue - maxRange
         else next[index] = valueRef.value[index]
       }
     }
@@ -224,19 +238,37 @@ function setAt(raw: number, index: number, end = false) {
   }
 }
 
+/** Snaps a pointer position, given as a fraction of the track, to the step grid. */
+function setFromPosition(position: number) {
+  const value = getChangeValue({
+    value: position,
+    min: domain.value[0],
+    max: domain.value[1],
+    step: props.step,
+    precision: precision.value,
+  })
+  setRangedValue(value, activeThumb.value)
+}
+
 const move = useMove<HTMLDivElement>(
-  ({ x, y }) => setAt(props.orientation === 'vertical' ? 1 - y : x, activeThumb.value),
-  { onScrubEnd: () => emit('change-end', valueRef.value) },
+  ({ x, y }) => setFromPosition(props.orientation === 'vertical' ? 1 - y : x),
+  { onScrubEnd: () => !props.disabled && emit('change-end', valueRef.value) },
   direction.dir.value,
 )
 
 function onThumbKeydown(index: number, event: KeyboardEvent) {
   const isPageKey = event.key === 'PageUp' || event.key === 'PageDown'
-  const increase = event.key === 'ArrowUp' || event.key === 'ArrowRight' || event.key === 'PageUp'
+  const isRtl = direction.dir.value === 'rtl'
+  const increase =
+    event.key === 'ArrowUp' ||
+    event.key === 'PageUp' ||
+    event.key === (isRtl ? 'ArrowLeft' : 'ArrowRight')
   const decrease =
-    event.key === 'ArrowDown' || event.key === 'ArrowLeft' || event.key === 'PageDown'
+    event.key === 'ArrowDown' ||
+    event.key === 'PageDown' ||
+    event.key === (isRtl ? 'ArrowRight' : 'ArrowLeft')
 
-  if (!increase && !decrease) {
+  if (props.disabled || (!increase && !decrease)) {
     return
   }
 
@@ -250,7 +282,9 @@ function onThumbKeydown(index: number, event: KeyboardEvent) {
     : currentValue +
       (increase ? 1 : -1) * (isPageKey || event.shiftKey ? largeStepValue.value : props.step)
 
-  setAt((next - domain.value[0]) / (domain.value[1] - domain.value[0]), index, true)
+  // Keyboard steps are added to the current value as is, without snapping it to the step grid.
+  const value = getFloatingValue(clamp(next, minValue.value, maxValue.value), precision.value)
+  setRangedValue(value, index, true)
 }
 
 const positions = computed(
@@ -261,16 +295,16 @@ const positions = computed(
 )
 
 /** Picks the thumb nearest the press so dragging starts from the expected one. */
-function onTrackMousedownCapture(event: MouseEvent) {
+function onTrackPressCapture(event: MouseEvent | TouchEvent) {
   const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  const ratio =
+  const { clientX, clientY } = 'touches' in event ? event.touches[0] : event
+  const trackPosition =
     props.orientation === 'vertical'
-      ? (rect.bottom - event.clientY) / rect.height
-      : (event.clientX - rect.left) / rect.width
-  const value = domain.value[0] + clamp(ratio, 0, 1) * (domain.value[1] - domain.value[0])
+      ? (rect.bottom - clientY) / rect.height
+      : (direction.dir.value === 'rtl' ? rect.right - clientX : clientX - rect.left) / rect.width
 
-  activeThumb.value =
-    Math.abs(current.value[0] - value) > Math.abs(current.value[1] - value) ? 1 : 0
+  const midpoint = (positions.value[0] + positions.value[1]) / 2
+  activeThumb.value = trackPosition * 100 > midpoint ? 1 : 0
 }
 
 const containerProps = computed(() => ({
@@ -281,7 +315,8 @@ const containerProps = computed(() => ({
   onMouseleave: () => {
     hovered.value = false
   },
-  onMousedownCapture: onTrackMousedownCapture,
+  onMousedownCapture: onTrackPressCapture,
+  onTouchstartCapture: onTrackPressCapture,
 }))
 
 function scaledAt(index: number) {
@@ -308,7 +343,11 @@ function labelAt(index: number) {
 
 /** Stable functional component: thumb content is arbitrary renderable content. */
 const renderThumbChildren = (index: number) => () =>
-  props.thumbChildren !== undefined ? props.thumbChildren[index] : slots.thumbChildren?.({ index })
+  toMountableNode(
+    (props.thumbChildren !== undefined
+      ? props.thumbChildren[index]
+      : slots.thumbChildren?.({ index })) as VNodeChild,
+  )
 
 const rootElement = ref<Element | null>(null)
 

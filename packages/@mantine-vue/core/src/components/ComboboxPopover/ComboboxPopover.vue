@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, h, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, h, useAttrs, type VNodeChild } from 'vue'
 import { useUncontrolled } from '@mantine-vue/hooks'
-import { hasNode, resolveNode, type Primitive } from '../../core'
+import { hasNode, resolveNode, toMountableNode, type Primitive, useReactiveSlots } from '../../core'
 import {
   Combobox,
   ComboboxDropdown,
@@ -59,7 +59,7 @@ const emit = defineEmits<{
 
 defineSlots<ComboboxPopoverSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const parsedData = computed(() => getParsedComboboxData(props.data))
@@ -194,7 +194,10 @@ const renderSearchableDropdown = (): VNodeChild => {
     renderOption: resolvedRenderOption.value,
   }
 
-  const options = filteredData.map((item, index) => renderPopoverOption(item, optionOpts, index))
+  // Called from the slot: the dropdown is unmounted when closed with `keepMounted: false`, and
+  // vnodes created outside of the slot would be mounted a second time when it reopens.
+  const renderOptions = () =>
+    filteredData.map((item, index) => renderPopoverOption(item, optionOpts, index))
 
   return h(ComboboxDropdown, { 'data-composed': true }, () => [
     h(ComboboxSearch, {
@@ -204,7 +207,7 @@ const renderSearchableDropdown = (): VNodeChild => {
     }),
     h(ComboboxOptions, null, () => [
       props.withScrollArea === false
-        ? options
+        ? renderOptions()
         : h(
             ScrollAreaAutosize,
             {
@@ -214,10 +217,10 @@ const renderSearchableDropdown = (): VNodeChild => {
               offsetScrollbars: 'y',
               ...props.scrollAreaProps,
             } as Record<string, any>,
-            () => options,
+            renderOptions,
           ),
       isEmpty && hasNode(nothingFound.value)
-        ? h(ComboboxEmpty, null, () => nothingFound.value)
+        ? h(ComboboxEmpty, null, () => toMountableNode(nothingFound.value))
         : null,
     ]),
   ])

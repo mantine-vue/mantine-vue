@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { h, ref } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { getAllByRole, getByRole, render, tests, userEvent, flush } from '@mantine-vue-tests/core'
 import { Switch } from '../Switch'
-import { SwitchGroup } from './SwitchGroup'
+import { SwitchGroup, useSwitchGroupContext } from './SwitchGroup'
 
 const defaultProps = {
   label: 'test-label',
@@ -142,5 +142,33 @@ describe('@mantine-vue/core/SwitchGroup', () => {
       )
       expect(container.querySelector('.mantine-Switch-root')!.getAttribute('data-size')).toBe('xl')
     })
+  })
+
+  it('toggles numbers and serializes the selected values for form submission', async () => {
+    const onChange = vi.fn()
+    const Selection = defineComponent(() => {
+      const group = useSwitchGroupContext()!
+      return () => h('output', JSON.stringify(group.value.filter((v) => !group.isDisabled?.(v))))
+    })
+    const { container } = render(() =>
+      h(SwitchGroup, { name: 'choice', defaultValue: [1], maxSelectedValues: 2, onChange }, () => [
+        h(Switch, { value: 1 } as any),
+        h(Switch, { value: 2 } as any),
+        h(Switch, { value: 3 } as any),
+        h(Switch, { value: '2' }),
+        h(Selection),
+      ]),
+    )
+    await userEvent.click(switches()[1])
+    expect(onChange).toHaveBeenLastCalledWith([1, 2])
+    expect(switches()[1].checked).toBe(true)
+    expect(switches()[2].disabled).toBe(true)
+    expect(switches()[3].disabled).toBe(true)
+    expect(switches()[3].checked).toBe(false)
+    expect(container.querySelector<HTMLInputElement>('input[type="hidden"]')!.value).toBe('1,2')
+    expect(document.querySelector('output')!.textContent).toBe('["1","2"]')
+    await userEvent.click(switches()[1])
+    expect(onChange).toHaveBeenLastCalledWith([1])
+    expect(switches()[2].disabled).toBe(false)
   })
 })

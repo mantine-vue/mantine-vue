@@ -163,6 +163,27 @@ describe('@mantine-vue/core/Splitter', () => {
     expect(paneStyle('Right').flexBasis).toBe('70%')
   })
 
+  it('renders fixed panes with their unit and flexible neighbors with flex-grow', () => {
+    render(() => h(Splitter, null, panes(['240px', 60], ['Sidebar', 'Content'])))
+    expect(paneStyle('Sidebar').flexGrow).toBe('0')
+    expect(paneStyle('Sidebar').flexBasis).toBe('240px')
+    expect(paneStyle('Content').flexGrow).toBe('60')
+
+    render(() => h(Splitter, null, panes(['15rem', 60], ['Rem sidebar', 'Rem content'])))
+    expect(paneStyle('Rem sidebar').flexGrow).toBe('0')
+    expect(paneStyle('Rem sidebar').flexBasis).toBe('15rem')
+  })
+
+  it('uses pixel-mode flex styles when only step or min uses a fixed unit', () => {
+    render(() => h(Splitter, { step: '10px' }, panes([1, 1], ['Step left', 'Step right'])))
+    expect(paneStyle('Step left').flexGrow).toBe('1')
+    expect(paneStyle('Step right').flexGrow).toBe('1')
+
+    render(() => h(Splitter, null, panes([1, 1], ['Min left', 'Min right'], [{ min: '100px' }])))
+    expect(paneStyle('Min left').flexGrow).toBe('1')
+    expect(paneStyle('Min right').flexGrow).toBe('1')
+  })
+
   it('resets adjacent panes to their default ratio when their handle is double-clicked', async () => {
     const splitterRef = ref<UseSplitterReturnValue | null>(null)
     render(() => h(Splitter, { splitterRef }, panes([20, 30, 50], ['A', 'B', 'C'])))
@@ -190,6 +211,26 @@ describe('@mantine-vue/core/Splitter', () => {
   })
 
   describe('Vue-specific behavior', () => {
+    it('supports static template attributes on panes', async () => {
+      const splitterRef = ref<UseSplitterReturnValue | null>(null)
+      render(() =>
+        h(Splitter, { splitterRef }, () => [
+          h(Splitter.Pane, { 'default-size': '30', collapsible: '' } as any, () => 'Static left'),
+          h(Splitter.Pane, { 'default-size': '70', min: '10' } as any, () => 'Static right'),
+        ]),
+      )
+      expect(splitterRef.value!.sizes).toEqual([30, 70])
+      expect(paneStyle('Static left').flexBasis).toBe('30%')
+      splitterRef.value!.collapse(0)
+      await nextTick()
+      expect(splitterRef.value!.sizes).toEqual([0, 100])
+    })
+
+    it('keeps handle values in sync with panes on the first render', () => {
+      render(() => h(Splitter, null, panes([30, 70], ['A', 'B'])))
+      expect(getByRole('separator').getAttribute('aria-valuenow')).toBe('30')
+    })
+
     it('supports keyboard resizing with regular and shifted steps', async () => {
       const onSizeChange = vi.fn()
       const splitterRef = ref<UseSplitterReturnValue | null>(null)
@@ -251,4 +292,173 @@ describe('@mantine-vue/core/Splitter', () => {
       expect(container.querySelector('.prop-handle')).toBe(null)
     })
   })
+
+  describe.each(['nearest', 'equal'] as const)(
+    'collapse with %s redistribution',
+    (redistribute) => {
+      function setup(paneProps: Record<string, any>[], step?: number) {
+        const onCollapseChange = vi.fn()
+        const onSizeChange = vi.fn()
+        const { container } = render(() =>
+          h(Splitter, { step, redistribute, onSizeChange, onCollapseChange, id: 'splitter' }, () =>
+            paneProps.map((pane, index) => h(Splitter.Pane, { ...pane, key: index } as any)),
+          ),
+        )
+        vi.spyOn(container.querySelector('#splitter')!, 'getBoundingClientRect').mockReturnValue(
+          new DOMRect(0, 0, 1000, 600),
+        )
+
+        const press = (index: number, key: string) =>
+          fireEvent.keyDown(separators()[index], { key })
+        const dragTo = async (clientX: number) => {
+          separators()[0].dispatchEvent(
+            new MouseEvent('pointerdown', { bubbles: true, clientX: 300 }),
+          )
+          document.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, clientX }))
+          await nextTick()
+        }
+        return { press, dragTo, onSizeChange, onCollapseChange }
+      }
+
+      it('snaps a pane to zero when dragged below its minimum', async () => {
+        const { dragTo, onSizeChange, onCollapseChange } = setup([
+          { defaultSize: 30, min: 15, collapsible: true },
+          { defaultSize: 70 },
+        ])
+        await dragTo(100)
+        expect(onSizeChange).toHaveBeenLastCalledWith([0, 100])
+        expect(onCollapseChange).toHaveBeenCalledWith(0, true)
+      })
+
+      it('continues borrowing from farther panes after collapse', async () => {
+        const { press, onSizeChange } = setup(
+          [
+            { defaultSize: 30 },
+            { defaultSize: 20, min: 15, collapsible: true },
+            { defaultSize: 50, min: 10 },
+          ],
+          40,
+        )
+        await press(0, 'ArrowRight')
+        expect(onSizeChange).toHaveBeenLastCalledWith([70, 0, 30])
+        await press(0, 'ArrowRight')
+        expect(onSizeChange).toHaveBeenLastCalledWith([90, 0, 10])
+      })
+
+      it('does not collapse when the growing pane cannot absorb the freed space', async () => {
+        const { press, onSizeChange } = setup(
+          [
+            { defaultSize: 70, max: 95 },
+            { defaultSize: 30, min: 15, collapsible: true },
+          ],
+          20,
+        )
+        await press(0, 'ArrowRight')
+        expect(onSizeChange).toHaveBeenLastCalledWith([85, 15])
+      })
+
+      it('keeps the pane open at the exact collapse threshold', async () => {
+        const { dragTo, onSizeChange } = setup([
+          { defaultSize: 30, min: 16, collapsible: true },
+          { defaultSize: 70 },
+        ])
+        await dragTo(160)
+        expect(onSizeChange).toHaveBeenLastCalledWith([16, 84])
+      })
+
+      it('reopens a collapsed pane at its minimum', async () => {
+        const { press, onSizeChange } = setup(
+          [{ defaultSize: 85 }, { defaultSize: 15, min: 15, collapsible: true }],
+          1,
+        )
+        await press(0, 'ArrowRight')
+        expect(onSizeChange).toHaveBeenLastCalledWith([100, 0])
+        await press(0, 'ArrowLeft')
+        expect(onSizeChange).toHaveBeenLastCalledWith([85, 15])
+      })
+
+      it('restores the middle pane from the side that grew', async () => {
+        const { press, onSizeChange } = setup(
+          [
+            { defaultSize: 40, min: 35 },
+            { defaultSize: 20, min: 15, collapsible: true },
+            { defaultSize: 40 },
+          ],
+          12,
+        )
+        await press(1, 'ArrowLeft')
+        expect(onSizeChange).toHaveBeenLastCalledWith([40, 0, 60])
+        await press(1, 'Enter')
+        expect(onSizeChange).toHaveBeenLastCalledWith([40, 20, 40])
+      })
+
+      it('restores a distant donor when the intervening pane is at its minimum', async () => {
+        const { press, onSizeChange } = setup(
+          [
+            { defaultSize: 20, collapsible: true },
+            { defaultSize: 10, min: 10 },
+            { defaultSize: 70 },
+          ],
+          20,
+        )
+        await press(1, 'ArrowLeft')
+        expect(onSizeChange).toHaveBeenLastCalledWith([0, 10, 90])
+        await press(0, 'Enter')
+        expect(onSizeChange).toHaveBeenLastCalledWith([20, 10, 70])
+      })
+
+      it('can draw from a farther pane when reopening at the minimum', async () => {
+        const { press, onSizeChange } = setup(
+          [
+            { defaultSize: 40 },
+            { defaultSize: 0, min: 20, collapsible: true },
+            { defaultSize: 10, min: 10, collapsible: true },
+            { defaultSize: 50, min: 40 },
+          ],
+          20,
+        )
+        await press(1, 'ArrowRight')
+        expect(onSizeChange).toHaveBeenLastCalledWith([40, 20, 0, 40])
+      })
+
+      it('remembers the size of each collapsed pane independently', async () => {
+        const { press, dragTo, onSizeChange } = setup(
+          [
+            { defaultSize: 20, collapsible: true },
+            { defaultSize: 40 },
+            { defaultSize: 20, min: 10 },
+            { defaultSize: 20, collapsible: true },
+          ],
+          30,
+        )
+        await dragTo(400)
+        await press(0, 'Enter')
+        await press(1, 'ArrowRight')
+        await press(0, 'Enter')
+        expect(onSizeChange).toHaveBeenLastCalledWith([30, 60, 10, 0])
+      })
+
+      it('takes the remainder from the farther pane when dragging beyond collapse', async () => {
+        const { dragTo, onSizeChange } = setup([
+          { defaultSize: 30, max: 60 },
+          { defaultSize: 20, min: 15, collapsible: true },
+          { defaultSize: 50 },
+        ])
+        await dragTo(510)
+        expect(onSizeChange).toHaveBeenLastCalledWith([51, 0, 49])
+      })
+
+      it('collapses fractional sizes when the receiving pane can grow to 100%', async () => {
+        const { press, onSizeChange } = setup(
+          [
+            { defaultSize: 30.1, min: 15, collapsible: true },
+            { defaultSize: 69.9, max: 100 },
+          ],
+          15.2,
+        )
+        await press(0, 'ArrowLeft')
+        expect(onSizeChange).toHaveBeenLastCalledWith([0, 100])
+      })
+    },
+  )
 })

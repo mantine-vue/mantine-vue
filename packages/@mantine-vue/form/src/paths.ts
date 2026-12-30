@@ -1,3 +1,5 @@
+import { clone } from './clone'
+
 const UNSAFE_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype'])
 
 function getSplittedPath(path: PropertyKey) {
@@ -22,7 +24,7 @@ export function setPath(path: PropertyKey, value: any, values: Record<PropertyKe
     return values
   }
 
-  const result = JSON.parse(JSON.stringify(values))
+  const result = clone(values)
   let cursor: any = result
 
   for (const key of keys.slice(0, -1)) {

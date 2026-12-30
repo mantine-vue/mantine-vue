@@ -1,5 +1,5 @@
 import { afterEach } from 'vitest'
-import { nextTick, shallowRef, type VNodeChild } from 'vue'
+import { markRaw, nextTick, shallowRef, type VNodeChild } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import {
   MantineProvider,
@@ -45,8 +45,9 @@ export function render(
   document.body.appendChild(host)
 
   // Keep the provider instance and its theme stable when only the test slot changes.
+  const theme = themeOverride && markRaw(themeOverride)
   const wrapper = mount(MantineProvider, {
-    props: { theme: themeOverride, env: 'test', ...providerProps },
+    props: { theme, env: 'test', ...providerProps },
     slots: { default: () => resolve(current.value) },
     attachTo: host,
   })

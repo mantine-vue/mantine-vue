@@ -55,13 +55,14 @@ export {
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, ref, shallowRef, useAttrs, useSlots } from 'vue'
+import { computed, ref, shallowRef, useAttrs } from 'vue'
 import {
   Box,
   ScrollArea,
   UnstyledButton,
   useDirection,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '@mantine-vue/core'
 import type {
@@ -145,7 +146,7 @@ defineSlots<MonthViewSlots>()
 
 const emit = defineEmits<MonthViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('MonthView', defaultProps, rawProps)
@@ -212,8 +213,10 @@ const firstFocusableDayIndex = computed(() =>
 const expandedEvents = computed(() =>
   getExpandedEvents(
     props.events,
-    weeks.value[0][0],
-    dayjs(weeks.value.at(-1)!.at(-1)!).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+    weeks.value[0]?.[0] ?? '',
+    dayjs(weeks.value.at(-1)?.at(-1) ?? null)
+      .endOf('day')
+      .format('YYYY-MM-DD HH:mm:ss'),
     props.recurrenceExpansionLimit!,
   ),
 )
@@ -458,6 +461,7 @@ const isDraggableEvent = (event: ScheduleEventData) =>
 
 <template>
   <Box
+    v-if="weeks.length > 0"
     v-bind="{ ...attrs, ...getStyles('monthView') }"
     :mod="[
       {

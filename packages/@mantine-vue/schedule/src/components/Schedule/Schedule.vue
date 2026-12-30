@@ -13,8 +13,8 @@ export { defaultProps }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, useAttrs, useSlots } from 'vue'
-import { Box, useProps, useStyles } from '@mantine-vue/core'
+import { computed, useAttrs } from 'vue'
+import { Box, useProps, useReactiveSlots, useStyles } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
 import type { DateStringValue, ScheduleViewLevel } from '../../types'
 import { toDateString } from '../../utils'
@@ -67,7 +67,7 @@ defineSlots<ScheduleSlots>()
 
 const emit = defineEmits<ScheduleEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('Schedule', defaultProps, rawProps)

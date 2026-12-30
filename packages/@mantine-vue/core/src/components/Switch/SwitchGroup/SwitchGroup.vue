@@ -5,11 +5,12 @@ export { defaultProps }
 </script>
 
 <script setup lang="ts">
-import { computed, provide, useAttrs, useSlots } from 'vue'
+import { computed, provide, useAttrs } from 'vue'
 import { useUncontrolled } from '@mantine-vue/hooks'
-import { resolveNode, useProps } from '../../../core'
+import { resolveNode, useProps, type Primitive, useReactiveSlots } from '../../../core'
 import { InputWrapper } from '../../Input'
 import { InputsGroupFieldset } from '../../../utils'
+import { getGroupInputValue } from '../../../utils/get-group-input-value'
 import { SwitchGroupContextKey } from './SwitchGroup.context'
 import type { SwitchGroupOwnProps, SwitchGroupSlots } from './SwitchGroup.types'
 
@@ -28,18 +29,18 @@ const rawProps = withDefaults(defineProps<SwitchGroupOwnProps>(), {
 })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string[]]
-  change: [value: string[]]
+  'update:modelValue': [value: any[]]
+  change: [value: any[]]
 }>()
 
 defineSlots<SwitchGroupSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('SwitchGroup', defaultProps, rawProps)
 
-const [value, setValue] = useUncontrolled<string[]>({
+const [value, setValue] = useUncontrolled<Primitive[]>({
   value: () => props.modelValue,
   defaultValue: props.defaultValue,
   finalValue: [],
@@ -49,15 +50,12 @@ const [value, setValue] = useUncontrolled<string[]>({
   },
 })
 
-function handleChange(eventOrValue: Event | string) {
+function handleChange(eventOrValue: Event | string, inputValue?: unknown) {
   if (props.readOnly) {
     return
   }
 
-  const itemValue =
-    typeof eventOrValue === 'string'
-      ? eventOrValue
-      : String((eventOrValue.currentTarget as HTMLInputElement | null)?.value ?? '')
+  const itemValue = getGroupInputValue(eventOrValue, inputValue)
   const isCurrentlySelected = value.value.includes(itemValue)
 
   if (
@@ -75,7 +73,10 @@ function handleChange(eventOrValue: Event | string) {
   )
 }
 
-function isDisabled(switchValue: string) {
+const isStringValue = computed(() => value.value.every((item) => typeof item === 'string'))
+const serialized = computed(() => value.value.map(String))
+
+function isDisabled(switchValue: string, selected?: boolean) {
   if (props.disabled) {
     return true
   }
@@ -84,7 +85,7 @@ function isDisabled(switchValue: string) {
     return false
   }
 
-  const isCurrentlySelected = value.value.includes(switchValue)
+  const isCurrentlySelected = selected ?? serialized.value.includes(switchValue)
   const hasReachedLimit = value.value.length >= props.maxSelectedValues
   return !isCurrentlySelected && hasReachedLimit
 }
@@ -92,7 +93,10 @@ function isDisabled(switchValue: string) {
 /** Getters keep the provided object reactive without changing the shape consumers read. */
 provide(SwitchGroupContextKey, {
   get value() {
-    return value.value
+    return serialized.value
+  },
+  get rawValue() {
+    return isStringValue.value ? undefined : value.value
   },
   onChange: handleChange,
   get size() {
@@ -105,7 +109,7 @@ const label = computed(() => resolveNode(props.label, slots.label))
 const description = computed(() => resolveNode(props.description, slots.description))
 const error = computed(() => resolveNode(props.error, slots.error))
 
-const hiddenInputValue = computed(() => value.value.join(props.hiddenInputValuesSeparator))
+const hiddenInputValue = computed(() => serialized.value.join(props.hiddenInputValuesSeparator))
 </script>
 
 <template>

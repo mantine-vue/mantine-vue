@@ -19,9 +19,16 @@ export { mergedClasses, varsResolver, defaultProps }
 </script>
 
 <script setup lang="ts">
-import { computed, h, ref, useAttrs, useSlots } from 'vue'
+import { computed, h, ref, useAttrs } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { extractStyleProps, omitAttrs, useMantineTheme, useProps, useStyles } from '../../core'
+import {
+  extractStyleProps,
+  omitAttrs,
+  useMantineTheme,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../core'
 import { ActionIcon } from '../ActionIcon'
 import { Input } from '../Input'
 import PasswordInputField from './PasswordInputField.vue'
@@ -58,7 +65,7 @@ const emit = defineEmits<{
 
 defineSlots<PasswordInputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('PasswordInput', defaultProps, rawProps)

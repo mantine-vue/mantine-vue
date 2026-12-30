@@ -1,6 +1,13 @@
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
-import { getDefaultZIndex, hasNode, resolveNode, useProps } from '../../core'
+import { computed, useAttrs, watch } from 'vue'
+import {
+  getDefaultZIndex,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  toMountableNode,
+} from '../../core'
 import { useDrawerStackContext } from './Drawer.context'
 import {
   DrawerBody,
@@ -45,7 +52,7 @@ defineSlots<DrawerSlots>()
 
 const emit = defineEmits<{ close: [] }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** Theme `defaultProps` of `Drawer`; explicit props and attributes take precedence. */
@@ -160,7 +167,7 @@ const title = computed(() => resolveNode(props.title, slots.title))
 const withHeader = computed(() => hasNode(title.value) || props.withCloseButton)
 
 /** The title is renderable content, which cannot be interpolated as text. */
-const renderTitle = () => title.value as VNodeChild
+const renderTitle = () => toMountableNode(title.value)
 </script>
 
 <template>

@@ -62,4 +62,60 @@ describe('@mantine-vue/hooks/use-fetch', () => {
     expect(result.error.value).toBe(null)
     expect(result.loading.value).toBe(false)
   })
+
+  describe('caller signal', () => {
+    function mockFetch() {
+      const signals: AbortSignal[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (_url: string, init: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              const signal = init.signal!
+              signals.push(signal)
+              if (signal.aborted) {
+                reject(signal.reason)
+              } else {
+                signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+              }
+            }),
+        ),
+      )
+      return signals
+    }
+
+    it.each([true, false])('honors the caller signal (already aborted: %s)', async (preAborted) => {
+      const caller = new AbortController()
+      if (preAborted) caller.abort()
+
+      const signals = mockFetch()
+      const { result } = renderHook(() =>
+        useFetch('/api', { autoInvoke: false, signal: caller.signal }),
+      )
+      const request = result.refetch()
+      if (!preAborted) caller.abort()
+
+      expect(signals[0].aborted).toBe(true)
+      await request
+      expect(result.loading.value).toBe(false)
+      expect(result.data.value).toBe(null)
+      expect(result.error.value).toBe(null)
+    })
+
+    it('keeps abort() working when a signal is passed', async () => {
+      const signals = mockFetch()
+      const caller = new AbortController()
+      const { result } = renderHook(() =>
+        useFetch('/api', { autoInvoke: false, signal: caller.signal }),
+      )
+      const request = result.refetch()
+      result.abort()
+
+      expect(signals[0].aborted).toBe(true)
+      expect(caller.signal.aborted).toBe(false)
+      await request
+      expect(result.loading.value).toBe(false)
+      expect(result.error.value).toBe(null)
+    })
+  })
 })

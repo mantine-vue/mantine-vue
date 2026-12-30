@@ -36,8 +36,15 @@ export { defaultProps, varsResolver }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, nextTick, onMounted, ref, shallowRef, useAttrs, useSlots } from 'vue'
-import { Box, ScrollArea, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import { computed, nextTick, onMounted, ref, shallowRef, useAttrs } from 'vue'
+import {
+  Box,
+  ScrollArea,
+  UnstyledButton,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '@mantine-vue/core'
 import { useEventResize } from '../../hooks/use-event-resize'
 import { getLabel } from '../../labels'
 import type { DateTimeStringValue, DayOfWeek, ScheduleEventData } from '../../types'
@@ -127,7 +134,7 @@ defineSlots<DayViewSlots>()
 
 const emit = defineEmits<DayViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('DayView', defaultProps, rawProps)

@@ -46,8 +46,16 @@ export { defaultProps, varsResolver, ALL_DAY_ROW_HEIGHT }
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computed, nextTick, onMounted, ref, shallowRef, useAttrs, useSlots } from 'vue'
-import { Box, ScrollArea, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import { computed, nextTick, onMounted, ref, shallowRef, useAttrs } from 'vue'
+import {
+  Box,
+  ScrollArea,
+  UnstyledButton,
+  useDirection,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '@mantine-vue/core'
 import { useEventResize } from '../../hooks/use-event-resize'
 import { getLabel } from '../../labels'
 import type {
@@ -150,7 +158,7 @@ defineSlots<WeekViewSlots>()
 
 const emit = defineEmits<WeekViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('WeekView', defaultProps, rawProps)
@@ -203,6 +211,8 @@ const isStatic = computed(() => props.mode === 'static')
 const withWeekNumber = computed(() => props.withWeekNumbers ?? props.withWeekNumber)
 const withAllDaySlots = computed(() => props.withAllDaySlot ?? props.withAllDaySlots)
 
+const { dir } = useDirection()
+
 const days = computed(() =>
   getWeekDays({
     week: props.date,
@@ -227,8 +237,12 @@ const currentWeekdayIndex = computed(() => {
 const expandedEvents = computed(() =>
   getExpandedEvents(
     props.events,
-    dayjs(days.value[0]).startOf('day').format('YYYY-MM-DD HH:mm:ss'),
-    dayjs(days.value.at(-1)).endOf('day').format('YYYY-MM-DD HH:mm:ss'),
+    dayjs(days.value[0] ?? null)
+      .startOf('day')
+      .format('YYYY-MM-DD HH:mm:ss'),
+    dayjs(days.value.at(-1) ?? null)
+      .endOf('day')
+      .format('YYYY-MM-DD HH:mm:ss'),
     props.recurrenceExpansionLimit!,
   ),
 )
@@ -472,15 +486,17 @@ const focusWeekControl = (nativeEvent: KeyboardEvent, selector: string) => {
   control.focus()
 }
 
-const handleDayLabelKeydown = (nativeEvent: KeyboardEvent, dayIndex: number) => {
-  const next =
-    nativeEvent.key === 'ArrowRight'
-      ? dayIndex + 1
-      : nativeEvent.key === 'ArrowLeft'
-        ? dayIndex - 1
-        : -1
+/** Days are laid out from right to left in RTL, so the horizontal arrow keys are mirrored. */
+const getHorizontalOffset = (key: string) => {
+  if (key !== 'ArrowRight' && key !== 'ArrowLeft') return 0
+  return (key === 'ArrowRight') === (dir.value === 'ltr') ? 1 : -1
+}
 
-  if (next >= 0 && next < days.value.length) {
+const handleDayLabelKeydown = (nativeEvent: KeyboardEvent, dayIndex: number) => {
+  const offset = getHorizontalOffset(nativeEvent.key)
+  const next = dayIndex + offset
+
+  if (offset !== 0 && next >= 0 && next < days.value.length) {
     focusWeekControl(nativeEvent, `[data-weekday-index="${next}"]`)
   }
 }
@@ -491,14 +507,10 @@ const handleAllDaySlotKeydown = (nativeEvent: KeyboardEvent, dayIndex: number) =
     return
   }
 
-  const next =
-    nativeEvent.key === 'ArrowRight'
-      ? dayIndex + 1
-      : nativeEvent.key === 'ArrowLeft'
-        ? dayIndex - 1
-        : -1
+  const offset = getHorizontalOffset(nativeEvent.key)
+  const next = dayIndex + offset
 
-  if (next >= 0 && next < days.value.length) {
+  if (offset !== 0 && next >= 0 && next < days.value.length) {
     focusWeekControl(nativeEvent, `[data-all-day-index="${next}"]`)
   }
 }
@@ -509,12 +521,7 @@ const handleTimeSlotKeydown = (nativeEvent: KeyboardEvent, dayIndex: number, slo
     return
   }
 
-  const nextDay =
-    nativeEvent.key === 'ArrowRight'
-      ? dayIndex + 1
-      : nativeEvent.key === 'ArrowLeft'
-        ? dayIndex - 1
-        : dayIndex
+  const nextDay = dayIndex + getHorizontalOffset(nativeEvent.key)
   const nextSlot =
     nativeEvent.key === 'ArrowDown'
       ? slotIndex + 1
@@ -739,6 +746,7 @@ const isDraggableEvent = (event: ScheduleEventData) =>
 
 <template>
   <Box
+    v-if="dayjs(props.date).isValid()"
     v-bind="{ ...attrs, ...getStyles('weekView') }"
     :mod="[{ static: isStatic, 'slot-dragging': slotDragSelect.isDragging() }, (attrs as any).mod]"
   >

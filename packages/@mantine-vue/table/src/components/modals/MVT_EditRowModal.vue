@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Flex, Modal, Stack } from '@mantine-vue/core'
-import { computed, h, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { Flex, Modal, Stack, useReactiveSlots } from '@mantine-vue/core'
+import { computed, h, useAttrs, type VNodeChild } from 'vue'
 import type { MVT_Row, MVT_RowData, MVT_TableInstance } from '../../types'
 import { parseFromValuesOrFunc } from '../../utils/utils'
 import { useMVT_Slots } from '../MVT_TableSlots'
@@ -39,7 +39,7 @@ defineSlots<{
 }>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const mvtSlots = useMVT_Slots()
 
 const isCreating = computed(() => !!props.table.getState().creatingRow)

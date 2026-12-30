@@ -65,8 +65,16 @@ export { defaultProps, varsResolver, getBuiltInView }
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, useAttrs, useSlots, watch, type ComputedRef } from 'vue'
-import { Box, Drawer, Splitter, Text, useProps, useStyles } from '@mantine-vue/core'
+import { computed, onMounted, useAttrs, watch, type ComputedRef } from 'vue'
+import {
+  Box,
+  Drawer,
+  Splitter,
+  Text,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '@mantine-vue/core'
 import { getHotkeyHandler, useResizeObserver } from '@mantine-vue/hooks'
 import { useDropzone } from '@mantine-vue/dropzone'
 import {
@@ -162,7 +170,7 @@ const rawProps = withDefaults(defineProps<FileManagerOwnProps>(), {
 const emit = defineEmits<FileManagerEmits>()
 defineSlots<FileManagerSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('FileManager', defaultProps, rawProps)
 

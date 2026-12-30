@@ -16,7 +16,7 @@ export { PassThrough }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import {
   Box,
@@ -25,6 +25,8 @@ import {
   omitAttrs,
   resolveNode,
   useProps,
+  useReactiveSlots,
+  toMountableNode,
 } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useAccordionContext } from '../Accordion.context'
@@ -54,7 +56,7 @@ const emit = defineEmits<{
   keydown: [KeyboardEvent]
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('AccordionControl', null, rawProps)
@@ -78,8 +80,8 @@ const chevron = computed(() => {
 const icon = computed(() => resolveNode(props.icon, slots.icon))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderChevron = () => chevron.value
-const renderIcon = () => icon.value
+const renderChevron = () => toMountableNode(chevron.value)
+const renderIcon = () => toMountableNode(icon.value)
 
 const stylesApiProps = computed(() => ({
   classNames: props.classNames,

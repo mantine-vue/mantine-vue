@@ -29,7 +29,7 @@ export { mergedClasses, defaultProps }
 <script setup lang="ts">
 import { computed, h, nextTick, ref, useAttrs, watch } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { omitAttrs, useProps, useStyles } from '../../core'
+import { omitAttrs, resolveNode, useProps, useReactiveSlots, useStyles } from '../../core'
 import {
   Combobox,
   ComboboxChevron,
@@ -81,7 +81,9 @@ const rawProps = withDefaults(defineProps<PhoneInputOwnProps>(), {
   unstyled: false,
 })
 const emit = defineEmits<PhoneInputEmits>()
-const slots = defineSlots<PhoneInputSlots>()
+defineSlots<PhoneInputSlots>()
+
+const slots = useReactiveSlots<PhoneInputSlots>()
 const attrs = useAttrs()
 const props = useProps('PhoneInput', defaultProps, rawProps)
 
@@ -653,6 +655,8 @@ const countryButtonLabel = computed(() =>
     : props.selectCountryLabel,
 )
 
+const renderNothingFoundMessage = () => resolveNode(props.nothingFoundMessage)
+
 const hasFlagRenderer = computed(() => !!slots.flag || !!props.renderFlag)
 const renderFlag = (country: PhoneInputCountryData | null) =>
   slots.flag ? slots.flag({ country }) : props.renderFlag?.(country)
@@ -796,7 +800,7 @@ defineExpose({ inputElement })
           </ComboboxOption>
 
           <ComboboxEmpty v-if="showNothingFound">
-            <slot name="nothingFound"><component :is="() => props.nothingFoundMessage" /></slot>
+            <slot name="nothingFound"><component :is="renderNothingFoundMessage" /></slot>
           </ComboboxEmpty>
         </ScrollAreaAutosize>
       </ComboboxOptions>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { cloneVNode, h, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { useDirection } from '../../core'
+import { cloneVNode, h, useAttrs, type VNodeChild } from 'vue'
+import { useDirection, useReactiveSlots } from '../../core'
 import { PopoverTarget } from '../Popover'
 import { useMenuContext } from './Menu.context'
 import { focusFirstSubItem } from './menu-utils'
@@ -18,10 +18,13 @@ const props = withDefaults(defineProps<MenuSubTargetProps>(), {
 
 defineSlots<MenuSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const ctx = useMenuContext()
 const { dir } = useDirection()
+
+const isItemDisabled = (event: Event) =>
+  (event.currentTarget as HTMLElement).hasAttribute('data-disabled')
 
 /** Clones the child with the submenu trigger handlers merged in. */
 function renderChild(): VNodeChild {
@@ -31,11 +34,15 @@ function renderChild(): VNodeChild {
     child,
     {
       // `cloneVNode(..., true)` merges these with the child's own listeners, which run first.
-      onClick: () => ctx.toggleDropdown(),
+      onClick: (event: MouseEvent) => {
+        if (!isItemDisabled(event)) {
+          ctx.toggleDropdown()
+        }
+      },
       onMouseenter: ctx.openDropdown,
       onMouseleave: ctx.closeDropdown,
       onKeydown: (event: KeyboardEvent) => {
-        if (event.defaultPrevented) {
+        if (event.defaultPrevented || isItemDisabled(event)) {
           return
         }
 

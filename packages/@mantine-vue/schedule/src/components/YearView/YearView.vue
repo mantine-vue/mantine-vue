@@ -33,7 +33,7 @@ export { defaultProps, varsResolver, COLUMNS, MAX_DAY_INDICATORS }
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import { computed, ref, useAttrs } from 'vue'
-import { Box, UnstyledButton, useProps, useStyles } from '@mantine-vue/core'
+import { Box, UnstyledButton, useDirection, useProps, useStyles } from '@mantine-vue/core'
 import type { DateStringValue, DayOfWeek, ScheduleEventData } from '../../types'
 import {
   formatDate,
@@ -127,6 +127,7 @@ const yearGrid = ref<HTMLElement | null>(null)
 
 const isStatic = computed(() => props.mode === 'static')
 
+const { dir } = useDirection()
 const year = computed(() => dayjs(props.date).startOf('year'))
 
 const expandedEvents = computed(() =>
@@ -220,6 +221,7 @@ const handleDayKeydown = (nativeEvent: KeyboardEvent, gridIndex: number) => {
     index: gridIndex,
     columns: columnsCount.value,
     total: totalYearGridCells.value,
+    dir: dir.value,
     getControl: (index) => {
       const control =
         yearGrid.value?.querySelector<HTMLButtonElement>(`[data-year-grid-index="${index}"]`) ??

@@ -45,21 +45,13 @@ export { defaultProps, varsResolver, clampMaxRows, RESOURCE_VIEWS, MORE_EVENTS_H
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import {
-  computed,
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  ref,
-  shallowRef,
-  useAttrs,
-  useSlots,
-} from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useAttrs } from 'vue'
 import {
   Box,
   ScrollArea,
   UnstyledButton,
   useProps,
+  useReactiveSlots,
   useSafeMantineTheme,
   useStyles,
 } from '@mantine-vue/core'
@@ -156,7 +148,7 @@ defineSlots<ResourcesMonthViewSlots>()
 
 const emit = defineEmits<ResourcesMonthViewEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('ResourcesMonthView', defaultProps, rawProps)

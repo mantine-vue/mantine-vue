@@ -8,6 +8,7 @@ import clsx from 'clsx'
 import { type MVT_RowData, type MVT_TableInstance } from '../../types'
 import { createRenderable, MVT_RenderNode } from '../../utils/renderable'
 import { parseFromValuesOrFunc } from '../../utils/utils'
+import { renderMVT_Renderable, useMVT_Slots } from '../MVT_TableSlots'
 import MVT_BottomToolbar from '../toolbar/MVT_BottomToolbar.vue'
 import MVT_TopToolbar from '../toolbar/MVT_TopToolbar.vue'
 import MVT_TableContainer from './MVT_TableContainer.vue'
@@ -19,6 +20,7 @@ const props = defineProps<{ table: MVT_TableInstance<MVT_RowData> }>()
 
 const attrs = useAttrs()
 const theme = useMantineTheme()
+const mvtSlots = useMVT_Slots()
 
 const isFullScreen = computed(() => props.table.getState().isFullScreen)
 
@@ -86,10 +88,14 @@ const paperProps = () => {
 }
 
 const customTopToolbar = createRenderable(() =>
-  parseFromValuesOrFunc(props.table.options.renderTopToolbar, { table: props.table }),
+  renderMVT_Renderable(mvtSlots.topToolbar, props.table.options.renderTopToolbar, {
+    table: props.table,
+  }),
 )
 const customBottomToolbar = createRenderable(() =>
-  parseFromValuesOrFunc(props.table.options.renderBottomToolbar, { table: props.table }),
+  renderMVT_Renderable(mvtSlots.bottomToolbar, props.table.options.renderBottomToolbar, {
+    table: props.table,
+  }),
 )
 </script>
 

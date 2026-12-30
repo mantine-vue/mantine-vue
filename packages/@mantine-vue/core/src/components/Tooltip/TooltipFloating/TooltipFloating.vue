@@ -48,9 +48,16 @@ export { defaults, varsResolver, one, asElement }
 
 <script setup lang="ts">
 import { shift, useFloating } from '@floating-ui/vue'
-import { cloneVNode, computed, ref, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { cloneVNode, computed, ref, useAttrs, type VNodeChild } from 'vue'
 import { mergeRefs } from '@mantine-vue/hooks'
-import { Box, resolveNode, useProps, useStyles } from '../../../core'
+import {
+  Box,
+  resolveNode,
+  toMountableNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+} from '../../../core'
 import { OptionalPortal } from '../../Portal'
 import type { TooltipFloatingProps, TooltipFloatingSlots } from './TooltipFloating.types'
 import classes from '../Tooltip.module.css'
@@ -62,6 +69,7 @@ defineOptions({
 
 // Intentionally undefined to preserve downstream defaults.
 const rawProps = withDefaults(defineProps<TooltipFloatingProps>(), {
+  label: undefined,
   withinPortal: undefined,
   disabled: false,
   defaultOpened: false,
@@ -71,7 +79,7 @@ const rawProps = withDefaults(defineProps<TooltipFloatingProps>(), {
 
 defineSlots<TooltipFloatingSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('TooltipFloating', defaults, rawProps)
 
@@ -157,7 +165,7 @@ const tooltipStyle = computed(() => [
 const label = computed(() => resolveNode(props.label, slots.label))
 
 /** The label is renderable content, which cannot be interpolated as text. */
-const renderLabel = () => label.value
+const renderLabel = () => toMountableNode(label.value)
 
 /**
  * Rendered through `<component :is>`: the child has to be cloned so the boundary ref and

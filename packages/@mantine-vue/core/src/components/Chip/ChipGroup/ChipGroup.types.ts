@@ -1,17 +1,21 @@
 import type { VNodeChild } from 'vue'
+import type { Primitive } from '../../../core'
 
 /** Value held by a `Chip.Group`: an array in `multiple` mode, a single value otherwise. */
-export type ChipGroupValue = string | null | string[]
+export type ChipGroupValue = Primitive | Primitive[]
 
 export interface ChipGroupContextValue {
   /** Reports whether a given chip value is currently selected. */
-  isChipSelected: (value: string) => boolean
+  isChipSelected: (value: any) => boolean
 
-  /** Called with a chip's change event when it is toggled. */
-  onChange: (event: Event) => void
+  /** Called with a chip's change event and its original value when it is toggled. */
+  onChange: (event: Event, inputValue?: unknown) => void
 
   /** Whether more than one chip can be selected at a time. */
   multiple?: boolean
+
+  /** `name` shared by chips of a single-select group. */
+  name?: string
 }
 
 export interface ChipGroupSlots {
@@ -28,9 +32,12 @@ export interface ChipGroupProps {
    */
   multiple?: boolean
 
+  /** Form field name for single-select groups. Generated when omitted. */
+  name?: string
+
   /** Selected value, bound with `v-model`. */
-  modelValue?: string | string[] | null
+  modelValue?: Primitive | Primitive[]
 
   /** Uncontrolled initial selected value. */
-  defaultValue?: string | string[] | null
+  defaultValue?: Primitive | Primitive[]
 }

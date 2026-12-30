@@ -422,6 +422,29 @@ describe('@mantine-vue/core/Tour', () => {
     expect(top).toBeLessThanOrEqual(792)
   })
 
+  it('updates the tooltip width when maxWidth changes while the tour is open', async () => {
+    vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1000)
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800)
+    stubRect(document.getElementById('target-1')!, {
+      top: 100,
+      left: 480,
+      width: 40,
+      height: 20,
+      right: 520,
+      bottom: 120,
+    })
+
+    const result = await renderTour(() => defaultTour({ maxWidth: 360 }))
+    await vi.waitFor(() => expect(dialog().style.width).toBe('360px'))
+    const tooltip = dialog()
+
+    for (const maxWidth of [460, 300]) {
+      await rerenderTour(result, () => defaultTour({ maxWidth }))
+      await vi.waitFor(() => expect(tooltip.style.width).toBe(`${maxWidth}px`))
+      expect(dialog()).toBe(tooltip)
+    }
+  })
+
   describe('centered steps', () => {
     it('uses maxWidth for a centered step after a targeted step was constrained', async () => {
       stubRect(document.getElementById('target-1')!, {

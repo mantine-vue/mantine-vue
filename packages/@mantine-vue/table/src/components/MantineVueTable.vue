@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { useAttrs, useSlots, type Slots } from 'vue'
+import { useAttrs, type Slots } from 'vue'
+import { useReactiveSlots } from '@mantine-vue/core'
 
 import { useMantineVueTable } from '../hooks/useMantineVueTable'
 import { type MVT_RowData, type MVT_TableInstance, type MVT_TableOptions } from '../types'
@@ -13,7 +14,7 @@ const props = withDefaults(defineProps<{ table?: object }>(), { table: undefined
 defineSlots<MVT_TableSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 
 const table =
   (props.table as MVT_TableInstance<MVT_RowData> | undefined) ??

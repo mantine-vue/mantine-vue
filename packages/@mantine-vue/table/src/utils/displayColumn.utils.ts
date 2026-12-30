@@ -43,23 +43,22 @@ export const showRowDragColumn = <TData extends MVT_RowData>(
   return !!(enableRowDragging || enableRowOrdering)
 }
 
+/** A detail panel comes from either the `renderDetailPanel` option or the `detailPanel` slot. */
+export const hasDetailPanel = <TData extends MVT_RowData>(
+  tableOptions: MVT_StatefulTableOptions<TData>,
+): boolean =>
+  !!(tableOptions.renderDetailPanel || (tableOptions as any)._mvtSlots?.value?.detailPanel)
+
 export const showRowExpandColumn = <TData extends MVT_RowData>(
   tableOptions: MVT_StatefulTableOptions<TData>,
 ): boolean => {
   const {
     enableExpanding,
     enableGrouping,
-    renderDetailPanel,
     state: { grouping },
   } = tableOptions
 
-  const hasDetailPanelSlot = !!(tableOptions as any)._mvtSlots?.value?.detailPanel
-  return !!(
-    enableExpanding ||
-    (enableGrouping && grouping?.length) ||
-    renderDetailPanel ||
-    hasDetailPanelSlot
-  )
+  return !!(enableExpanding || (enableGrouping && grouping?.length) || hasDetailPanel(tableOptions))
 }
 
 export const showRowActionsColumn = <TData extends MVT_RowData>(

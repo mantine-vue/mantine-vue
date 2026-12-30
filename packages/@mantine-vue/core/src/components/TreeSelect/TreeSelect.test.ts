@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, ref } from 'vue'
+import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import {
   externalInputFill,
   fireEvent,
@@ -62,7 +62,7 @@ const defaultProps = {
 const renderTreeSelect = (props: Record<string, any> = {}) =>
   render(() => h(TreeSelect, { ...defaultProps, ...props }))
 
-const textbox = () => getByRole('textbox') as HTMLInputElement
+const combobox = () => getByRole('combobox') as HTMLInputElement
 const option = (name: string) => getByRole('option', { name })
 const hasOption = (name: string) => queryAllByRole('option', { name }).length > 0
 const listboxOpened = () => queryAllByRole('listbox').length > 0
@@ -103,16 +103,16 @@ describe('@mantine-vue/core/TreeSelect', () => {
   it('opens/closes dropdown on input click', async () => {
     renderTreeSelect()
     expect(listboxOpened()).toBe(false)
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(listboxOpened()).toBe(true)
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(listboxOpened()).toBe(false)
   })
 
   it('does not open the dropdown when readOnly is set', async () => {
     const onDropdownOpen = vi.fn()
     renderTreeSelect({ searchable: true, readOnly: true, onDropdownOpen })
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(listboxOpened()).toBe(false)
     expect(onDropdownOpen).not.toHaveBeenCalled()
   })
@@ -120,18 +120,18 @@ describe('@mantine-vue/core/TreeSelect', () => {
   it('allows controlling dropdown state with dropdownOpened prop', async () => {
     const { rerender } = renderTreeSelect({ dropdownOpened: true })
     expect(listboxOpened()).toBe(true)
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(listboxOpened()).toBe(true)
 
     await rerender(() => h(TreeSelect, { ...defaultProps, dropdownOpened: false }))
     expect(listboxOpened()).toBe(false)
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(listboxOpened()).toBe(false)
   })
 
   it('renders tree nodes when dropdown is opened', async () => {
     renderTreeSelect()
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(option('Fruits')).toBeTruthy()
     expect(option('Vegetables')).toBeTruthy()
     expect(option('Milk')).toBeTruthy()
@@ -139,7 +139,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
   it('shows children when parent is expanded', async () => {
     renderTreeSelect({ defaultExpandedValues: ['fruits'] })
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(option('Apple')).toBeTruthy()
     expect(option('Banana')).toBeTruthy()
     expect(hasOption('Carrot')).toBe(false)
@@ -147,7 +147,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
   it('expands all nodes when defaultExpandAll is true', async () => {
     renderTreeSelect({ defaultExpandAll: true })
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(option('Apple')).toBeTruthy()
     expect(option('Banana')).toBeTruthy()
     expect(option('Carrot')).toBeTruthy()
@@ -156,7 +156,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
   it('does not show children when parent is collapsed', async () => {
     renderTreeSelect()
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(hasOption('Apple')).toBe(false)
     expect(hasOption('Banana')).toBe(false)
   })
@@ -164,45 +164,45 @@ describe('@mantine-vue/core/TreeSelect', () => {
   describe('single mode', () => {
     it('supports uncontrolled state', async () => {
       renderTreeSelect()
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Milk'))
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
     })
 
     it('supports controlled state', async () => {
       const spy = vi.fn()
       renderTreeSelect({ modelValue: 'milk', onChange: spy })
-      expect(textbox().value).toBe('Milk')
-      await userEvent.click(textbox())
+      expect(combobox().value).toBe('Milk')
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
       expect(spy).toHaveBeenCalledWith('fruits')
     })
 
     it('allows deselecting option by default', async () => {
       renderTreeSelect({ defaultValue: 'milk' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Milk'))
-      expect(textbox().value).toBe('')
+      expect(combobox().value).toBe('')
     })
 
     it('does not allow to deselect option if allowDeselect is false', async () => {
       renderTreeSelect({ defaultValue: 'milk', allowDeselect: false })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Milk'))
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
     })
 
     it('selects nested child nodes', async () => {
       renderTreeSelect({ defaultExpandedValues: ['fruits'] })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Apple'))
-      expect(textbox().value).toBe('Apple')
+      expect(combobox().value).toBe('Apple')
     })
 
     it('sets hidden input value', async () => {
       renderTreeSelect({ name: 'test-tree-select' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Milk'))
       expect(hiddenInput('test-tree-select').value).toBe('milk')
     })
@@ -211,7 +211,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
   describe('multiple mode', () => {
     it('supports uncontrolled state', async () => {
       renderTreeSelect({ mode: 'multiple', defaultExpandAll: true, name: 'test-multi' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Apple'))
       expect(hiddenInput('test-multi').value).toBe('apple')
 
@@ -228,7 +228,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         onChange: spy,
         name: 'test-multi',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Banana'))
       expect(hiddenInput('test-multi').value).toBe('apple')
       expect(spy).toHaveBeenCalledWith(['apple', 'banana'])
@@ -241,7 +241,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultValue: ['apple', 'banana'],
         name: 'test-multi',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Apple'))
       expect(hiddenInput('test-multi').value).toBe('banana')
     })
@@ -255,7 +255,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
     it('removes last value when backspace is pressed with empty search', async () => {
       renderTreeSelect({ mode: 'multiple', defaultValue: ['apple', 'milk'], searchable: true })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await press('Backspace')
       expect(hasPill('Milk')).toBe(false)
       expect(hasPill('Apple')).toBe(true)
@@ -268,7 +268,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         searchable: true,
         readOnly: true,
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await press('Backspace')
       expect(hasPill('Apple')).toBe(true)
       expect(hasPill('Milk')).toBe(true)
@@ -276,7 +276,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
     it('does not remove last value when backspace is pressed during IME composition', async () => {
       renderTreeSelect({ mode: 'multiple', defaultValue: ['apple', 'milk'], searchable: true })
-      await fireEvent.keyDown(textbox(), { key: 'Backspace', isComposing: true })
+      await fireEvent.keyDown(combobox(), { key: 'Backspace', isComposing: true })
       expect(hasPill('Apple')).toBe(true)
       expect(hasPill('Milk')).toBe(true)
     })
@@ -284,7 +284,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
     it('does not open the dropdown when readOnly is set', async () => {
       const onDropdownOpen = vi.fn()
       renderTreeSelect({ mode: 'multiple', searchable: true, readOnly: true, onDropdownOpen })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       expect(listboxOpened()).toBe(false)
       expect(onDropdownOpen).not.toHaveBeenCalled()
     })
@@ -292,7 +292,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
     it('does not toggle the dropdown with Space when readOnly is set', async () => {
       const onDropdownOpen = vi.fn()
       renderTreeSelect({ mode: 'multiple', placeholder: 'Pick', readOnly: true, onDropdownOpen })
-      await fireEvent.keyDown(textbox(), { key: ' ' })
+      await fireEvent.keyDown(combobox(), { key: ' ' })
       expect(listboxOpened()).toBe(false)
       expect(onDropdownOpen).not.toHaveBeenCalled()
     })
@@ -436,14 +436,14 @@ describe('@mantine-vue/core/TreeSelect', () => {
   describe('checkbox mode', () => {
     it('supports uncontrolled state', async () => {
       renderTreeSelect({ mode: 'checkbox', defaultExpandAll: true, name: 'test-checkbox' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Apple'))
       expect(hiddenInput('test-checkbox').value).toBe('apple')
     })
 
     it('cascades check to children when parent is clicked', async () => {
       renderTreeSelect({ mode: 'checkbox', defaultExpandAll: true, name: 'test-checkbox' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test-checkbox').value).toBe('apple,banana')
     })
@@ -455,7 +455,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultExpandAll: true,
         name: 'test-checkbox',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test-checkbox').value).toBe('fruits')
     })
@@ -467,7 +467,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultValue: ['apple', 'banana'],
         name: 'test-checkbox',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test-checkbox').value).toBe('')
     })
@@ -479,7 +479,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultExpandAll: true,
         name: 'test-checkbox',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       const hiddenValue = hiddenInput('test-checkbox').getAttribute('value')!
       expect(hiddenValue.split(',').sort()).toEqual(['apple', 'banana', 'fruits'])
@@ -492,7 +492,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultExpandAll: true,
         name: 'test-checkbox',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test-checkbox').value).toBe('fruits')
     })
@@ -584,39 +584,39 @@ describe('@mantine-vue/core/TreeSelect', () => {
   describe('search', () => {
     it('filters options with searchable prop', async () => {
       renderTreeSelect({ searchable: true, defaultExpandAll: true })
-      await userEvent.click(textbox())
-      await userEvent.type(textbox(), 'Apple')
+      await userEvent.click(combobox())
+      await userEvent.type(combobox(), 'Apple')
       expect(option('Apple')).toBeTruthy()
       expect(hasOption('Milk')).toBe(false)
     })
 
     it('displays nothing found message when no options match', async () => {
       renderTreeSelect({ searchable: true, nothingFoundMessage: 'Nothing found' })
-      await userEvent.click(textbox())
-      await userEvent.type(textbox(), 'xyz')
+      await userEvent.click(combobox())
+      await userEvent.type(combobox(), 'xyz')
       expect(getByText('Nothing found')).toBeTruthy()
     })
 
     it('calls onSearchChange when search value changes', async () => {
       const spy = vi.fn()
       renderTreeSelect({ searchable: true, 'onUpdate:searchValue': spy })
-      await userEvent.click(textbox())
-      await userEvent.type(textbox(), 'test')
+      await userEvent.click(combobox())
+      await userEvent.type(combobox(), 'test')
       expect(spy).toHaveBeenCalledWith('test')
     })
 
     it('clears search on selection when clearSearchOnChange is true', async () => {
       renderTreeSelect({ searchable: true })
-      await userEvent.click(textbox())
-      await userEvent.type(textbox(), 'Mil')
+      await userEvent.click(combobox())
+      await userEvent.type(combobox(), 'Mil')
       await userEvent.click(option('Milk'))
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
     })
 
     it('auto-expands parent branches in filtered results', async () => {
       renderTreeSelect({ searchable: true })
-      await userEvent.click(textbox())
-      await userEvent.type(textbox(), 'Apple')
+      await userEvent.click(combobox())
+      await userEvent.type(combobox(), 'Apple')
       expect(option('Apple')).toBeTruthy()
     })
   })
@@ -624,7 +624,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
   describe('keyboard navigation', () => {
     it('expands node on ArrowRight key', async () => {
       renderTreeSelect()
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
 
       expect(hasOption('Apple')).toBe(false)
 
@@ -636,7 +636,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
     it('collapses node on ArrowLeft key', async () => {
       renderTreeSelect({ defaultExpandedValues: ['fruits'] })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
 
       expect(option('Apple')).toBeTruthy()
 
@@ -652,7 +652,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
           h(TreeSelect, defaultProps),
         ),
       )
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await press('ArrowDown')
 
       await press('ArrowRight')
@@ -671,7 +671,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
           h(TreeSelect, { ...defaultProps, defaultExpandedValues: ['fruits'] }),
         ),
       )
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await press('ArrowDown')
       await press('ArrowDown')
       expect(option('Apple').hasAttribute('data-combobox-selected')).toBe(true)
@@ -689,9 +689,9 @@ describe('@mantine-vue/core/TreeSelect', () => {
         clearable: true,
         clearButtonProps: { 'aria-label': 'Clear value' },
       })
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
       await userEvent.click(getByLabelText('Clear value'))
-      expect(textbox().value).toBe('')
+      expect(combobox().value).toBe('')
     })
 
     it('calls onClear when clear button is clicked', async () => {
@@ -709,7 +709,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
   it('displays nothing found message when data is empty', async () => {
     renderTreeSelect({ data: [], nothingFoundMessage: 'No data' })
-    await userEvent.click(textbox())
+    await userEvent.click(combobox())
     expect(getByText('No data')).toBeTruthy()
   })
 
@@ -739,9 +739,9 @@ describe('@mantine-vue/core/TreeSelect', () => {
     })
 
     render(() => h(Wrapper))
-    expect(textbox().value).toBe('Alpha')
+    expect(combobox().value).toBe('Alpha')
     await userEvent.click(getByRole('button', { name: 'Update' }))
-    expect(textbox().value).toBe('Updated')
+    expect(combobox().value).toBe('Updated')
   })
 
   it('renders tree lines with withLines prop', () => {
@@ -779,37 +779,37 @@ describe('@mantine-vue/core/TreeSelect', () => {
   describe('searchable single mode displays selection', () => {
     it('shows defaultValue label on mount', () => {
       renderTreeSelect({ searchable: true, defaultValue: 'milk' })
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
     })
 
     it('shows controlled value label on mount', () => {
       renderTreeSelect({ searchable: true, modelValue: 'milk' })
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
     })
 
     it('updates displayed label when controlled value changes', async () => {
       const { rerender } = renderTreeSelect({ searchable: true, modelValue: 'milk' })
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
 
       await rerender(() =>
         h(TreeSelect, { ...defaultProps, searchable: true, modelValue: 'fruits' }),
       )
-      expect(textbox().value).toBe('Fruits')
+      expect(combobox().value).toBe('Fruits')
     })
 
     it('clears displayed label when controlled value becomes null', async () => {
       const { rerender } = renderTreeSelect({ searchable: true, modelValue: 'milk' })
-      expect(textbox().value).toBe('Milk')
+      expect(combobox().value).toBe('Milk')
 
       await rerender(() => h(TreeSelect, { ...defaultProps, searchable: true, modelValue: null }))
-      expect(textbox().value).toBe('')
+      expect(combobox().value).toBe('')
     })
   })
 
   describe('expandOnClick expands parent nodes without selecting', () => {
     it('expands parent without selecting in single mode', async () => {
       renderTreeSelect({ expandOnClick: true, name: 'test' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test').value).toBe('')
       expect(option('Apple')).toBeTruthy()
@@ -817,7 +817,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
     it('expands parent without selecting in multiple mode', async () => {
       renderTreeSelect({ mode: 'multiple', expandOnClick: true, name: 'test' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test').value).toBe('')
       expect(option('Apple')).toBeTruthy()
@@ -825,7 +825,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
     it('selects leaf nodes normally in single mode with expandOnClick', async () => {
       renderTreeSelect({ expandOnClick: true, defaultExpandAll: true, name: 'test' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Apple'))
       expect(hiddenInput('test').value).toBe('apple')
     })
@@ -840,14 +840,14 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultValue: ['apple'],
         name: 'test',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Banana'))
       expect(hiddenInput('test').value).toBe('apple')
     })
 
     it('prevents exceeding maxValues when checking a parent that would cascade', async () => {
       renderTreeSelect({ mode: 'checkbox', maxValues: 1, defaultExpandAll: true, name: 'test' })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Fruits'))
       expect(hiddenInput('test').value).toBe('')
     })
@@ -860,7 +860,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultValue: ['apple'],
         name: 'test',
       })
-      await userEvent.click(textbox())
+      await userEvent.click(combobox())
       await userEvent.click(option('Apple'))
       expect(hiddenInput('test').value).toBe('')
     })
@@ -874,7 +874,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultValue: ['apple'],
         name: 'test',
       })
-      const input = textbox()
+      const input = combobox()
       await userEvent.click(input)
       await userEvent.type(input, 'Ban')
       await userEvent.click(option('Banana'))
@@ -893,7 +893,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
         defaultValue: ['apple'],
         name: 'test',
       })
-      const input = textbox()
+      const input = combobox()
       await userEvent.click(input)
       await userEvent.type(input, 'Ban')
       await userEvent.click(option('Banana'))
@@ -903,7 +903,7 @@ describe('@mantine-vue/core/TreeSelect', () => {
 
     it('clears search after a successful selection', async () => {
       renderTreeSelect({ mode: 'multiple', searchable: true, defaultExpandAll: true, name: 'test' })
-      const input = textbox()
+      const input = combobox()
       await userEvent.click(input)
       await userEvent.type(input, 'App')
       await userEvent.click(option('Apple'))
@@ -918,30 +918,30 @@ describe('@mantine-vue/core/TreeSelect', () => {
     it('does not display phantom text in single mode', async () => {
       renderTreeSelect({ searchable: true, name: 'test', defaultValue: 'apple', data: treeData })
 
-      await externalInputFill(textbox(), 'Broccoli')
-      expect(textbox().value).toBe('Apple')
+      await externalInputFill(combobox(), 'Broccoli')
+      expect(combobox().value).toBe('Apple')
       expect(getHiddenInput().value).toBe('apple')
     })
 
     it('does not display phantom text in multiple mode', async () => {
       renderTreeSelect({ searchable: true, mode: 'multiple', name: 'test', data: treeData })
 
-      await externalInputFill(textbox(), 'Broccoli')
-      expect(textbox().value).toBe('')
+      await externalInputFill(combobox(), 'Broccoli')
+      expect(combobox().value).toBe('')
       expect(getHiddenInput().value).toBe('')
     })
 
     it('does not open the dropdown', async () => {
       renderTreeSelect({ searchable: true, name: 'test', data: treeData })
-      await externalInputFill(textbox(), 'Broccoli')
+      await externalInputFill(combobox(), 'Broccoli')
       expect(queryAllByRole('option')).toHaveLength(0)
     })
 
     it('does not interfere with typing', async () => {
       renderTreeSelect({ searchable: true, name: 'test', data: treeData })
-      await userEvent.click(textbox())
-      await userEvent.type(textbox(), 'Broc')
-      expect(textbox().value).toBe('Broc')
+      await userEvent.click(combobox())
+      await userEvent.type(combobox(), 'Broc')
+      expect(combobox().value).toBe('Broc')
       expect(option('Broccoli')).toBeTruthy()
       expect(hasOption('Apple')).toBe(false)
     })
@@ -991,4 +991,64 @@ describe('@mantine-vue/core/TreeSelect', () => {
       expect(html).toContain('Node')
     })
   })
+
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'links the %s input to the listbox when opened by default',
+    async (mode) => {
+      renderTreeSelect({ mode, defaultDropdownOpened: true })
+      await nextTick()
+      const listbox = getByRole('listbox')
+      expect(listbox.id).toBeTruthy()
+      expect(combobox().getAttribute('aria-expanded')).toBe('true')
+      expect(combobox().getAttribute('aria-controls')).toBe(listbox.id)
+    },
+  )
+
+  it('tracks the listbox when it is mounted on demand', async () => {
+    renderTreeSelect({ comboboxProps: { keepMounted: false } })
+    const input = combobox()
+    expect(input.getAttribute('aria-expanded')).toBe('false')
+
+    for (let i = 0; i < 2; i += 1) {
+      await userEvent.click(input)
+      expect(input.getAttribute('aria-expanded')).toBe('true')
+      expect(input.getAttribute('aria-controls')).toBe(getByRole('listbox').id)
+
+      await fireEvent.keyDown(input, { key: 'Escape' })
+      expect(input.getAttribute('aria-expanded')).toBe('false')
+      expect(input.hasAttribute('aria-controls')).toBe(false)
+    }
+  })
+
+  it.each(['single', 'multiple', 'checkbox'] as const)(
+    'renders options each time the dropdown is mounted on demand in server-rendered apps (%s)',
+    async (mode) => {
+      // Enables hydration: a vnode mounted twice would be hydrated instead of rendered.
+      createSSRApp({ render: () => null })
+      renderTreeSelect({ mode, comboboxProps: { keepMounted: false } })
+      const input = combobox()
+
+      for (let i = 0; i < 3; i += 1) {
+        await userEvent.click(input)
+        expect(queryAllByRole('option').map((option) => option.textContent)).toEqual([
+          'Fruits',
+          'Vegetables',
+          'Milk',
+        ])
+        await fireEvent.keyDown(input, { key: 'Escape' })
+        expect(queryAllByRole('option')).toHaveLength(0)
+      }
+    },
+  )
+
+  it.each([{ comboboxProps: { disabled: true } }, { readOnly: true }, { disabled: true }])(
+    'does not announce an open listbox when the dropdown cannot be displayed: %j',
+    async (props) => {
+      renderTreeSelect({ ...props, dropdownOpened: true })
+      await nextTick()
+      const input = combobox()
+      expect(input.getAttribute('aria-expanded')).toBe('false')
+      expect(input.hasAttribute('aria-controls')).toBe(false)
+    },
+  )
 })

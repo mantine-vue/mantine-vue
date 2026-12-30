@@ -21,7 +21,7 @@ import type { RootRefProps } from '../../core'
 import { flip, offset, shift, size, useFloating } from '@floating-ui/vue'
 import { computed, Fragment, ref, shallowRef, useAttrs, useSlots, watch, type VNode } from 'vue'
 import { assignRef, useId } from '@mantine-vue/hooks'
-import { Box, omitAttrs, useDirection, useProps, useStyles } from '../../core'
+import { Box, omitAttrs, useDirection, useProps, useStyles, toMountableNode } from '../../core'
 import { getFloatingPosition } from '../../utils/Floating'
 import { Button } from '../Button'
 import { CloseButton } from '../CloseButton'
@@ -242,6 +242,8 @@ const placement = computed(() =>
 const constrainedWidth = ref<number>(props.maxWidth)
 const floatingMiddleware = computed(() => {
   const isSidePlacement = placement.value.startsWith('left') || placement.value.startsWith('right')
+  const { maxWidth } = props
+
   return [
     offset(
       overTarget.value ? ({ rects }) => -(rects.reference.height + rects.floating.height) / 2 : 12,
@@ -255,9 +257,7 @@ const floatingMiddleware = computed(() => {
       apply({ availableWidth, placement: resolvedPlacement }) {
         const side = resolvedPlacement.split('-')[0]
         constrainedWidth.value =
-          side === 'left' || side === 'right'
-            ? props.maxWidth
-            : Math.min(props.maxWidth, availableWidth)
+          side === 'left' || side === 'right' ? maxWidth : Math.min(maxWidth, availableWidth)
       },
     }),
   ]
@@ -440,8 +440,8 @@ provideTourContext({
   },
 })
 
-const renderTitle = () => displayStep.value?.title as any
-const renderBody = () => displayStep.value?.content?.() as any
+const renderTitle = () => toMountableNode(displayStep.value?.title) as any
+const renderBody = () => toMountableNode(displayStep.value?.content?.()) as any
 const overlayPath = computed(() =>
   getOverlayHitPath(targetRect.value, resolvedPadding.value, resolvedRadius.value),
 )

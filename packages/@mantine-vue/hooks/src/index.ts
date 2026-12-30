@@ -367,7 +367,10 @@ export type { UseDragState, UseDragOptions, UseDragReturnValue } from './use-dra
 
 export { useSplitter } from './use-splitter/use-splitter'
 export type {
+  SplitterPaneSize,
+  SplitterStep,
   UseSplitterPanel,
+  UseSplitterResolvedPanel,
   UseSplitterOptions,
   UseSplitterReturnValue,
   UseSplitterRedistributeInput,

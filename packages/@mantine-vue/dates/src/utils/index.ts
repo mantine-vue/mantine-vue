@@ -242,8 +242,10 @@ export function getMonthDays(
   firstDayOfWeek: number,
   consistentWeeks = false,
 ) {
-  const startOfMonth = dayjs(month).startOf('month'),
-    start = dayjs(getStartOfWeek(startOfMonth.format('YYYY-MM-DD'), firstDayOfWeek))
+  const startOfMonth = dayjs(month).startOf('month')
+  if (!startOfMonth.isValid()) return []
+
+  const start = dayjs(getStartOfWeek(startOfMonth.format('YYYY-MM-DD'), firstDayOfWeek))
   const offset = (startOfMonth.day() - firstDayOfWeek + 7) % 7
   const weeks = consistentWeeks ? 6 : Math.ceil((startOfMonth.daysInMonth() + offset) / 7)
   return Array.from({ length: weeks }, (_, week) =>
@@ -443,6 +445,8 @@ export function clampTime(value: string, min?: string, max?: string) {
 }
 export function getTimeRange(start: string, end: string, step = 60) {
   const result: string[] = []
+  if (step <= 0) return result
+
   for (let current = timeToSeconds(start); current <= timeToSeconds(end); current += step)
     result.push(
       `${padTime(Math.floor(current / 3600))}:${padTime(Math.floor((current % 3600) / 60))}`,

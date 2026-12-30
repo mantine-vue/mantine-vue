@@ -22,7 +22,7 @@ const splitter = useSplitter({
 
 <template>
   <div :ref="splitter.ref" style="display: flex; height: 200px; border-radius: var(--mantine-radius-md); overflow: hidden;">
-    <template v-for="(size, i) in splitter.sizes" :key="i">
+    <template v-for="(size, i) in splitter.sizes.value" :key="i">
       <div
         v-if="i > 0"
         v-bind="splitter.getHandleProps({ index: i - 1 })"
@@ -42,7 +42,7 @@ const splitter = useSplitter({
           whiteSpace: 'nowrap',
         }"
       >
-        {{ labels[i] }} ({{ Math.round(size) }}%)
+        {{ labels[i] }} ({{ Math.round(Number(size)) }}%)
       </div>
     </template>
   </div>
@@ -119,7 +119,7 @@ const Demo = defineComponent({
                 whiteSpace: 'nowrap',
               },
             },
-            `${labels[i]} (${Math.round(size)}%)`,
+            `${labels[i]} (${Math.round(Number(size))}%)`,
           ),
         ]),
       )

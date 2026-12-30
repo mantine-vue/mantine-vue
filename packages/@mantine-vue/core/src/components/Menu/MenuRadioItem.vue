@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, getCurrentInstance, h, inject, useAttrs, useSlots, type VNodeChild } from 'vue'
+import { computed, getCurrentInstance, h, inject, useAttrs, type VNodeChild } from 'vue'
+import { useReactiveSlots } from '../../core'
 import { RadioIcon } from '../Radio/RadioIcon'
 import MenuItem from './MenuItem.vue'
 import { useMenuContext } from './Menu.context'
+import { isDataDisabled } from './menu-utils'
 import { MenuRadioGroupKey } from './Menu.select-context'
 import type { MenuRadioItemProps, MenuRadioItemSlots } from './Menu.types'
 
@@ -23,7 +25,7 @@ const emit = defineEmits<{
   change: [value: string]
 }>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** `null` outside a `Menu.RadioGroup`, in which case `checked` is read from the prop. */
@@ -36,7 +38,7 @@ const checked = computed(() => props.checked ?? (group ? group.value === props.v
 
 /** An already checked item does nothing, and the item's own `onChange` wins. */
 function select() {
-  if (checked.value) {
+  if (checked.value || isDataDisabled(attrs)) {
     return
   }
 

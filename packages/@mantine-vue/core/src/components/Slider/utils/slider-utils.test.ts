@@ -96,6 +96,8 @@ describe('@mantine-vue/core/Slider/get-precision', () => {
     expect(getPrecision(1)).toBe(0)
     expect(getPrecision(10)).toBe(0)
     expect(getPrecision(NaN)).toBe(0)
+    expect(getPrecision(1e-7, 1.5e-5, 0.25)).toBe(7)
+    expect(getPrecision(1, Infinity, 1.05)).toBe(2)
   })
 })
 

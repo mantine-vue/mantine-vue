@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import { computed, ref } from 'vue'
-import { UnstyledButton, useDirection } from '@mantine-vue/core'
+import { UnstyledButton, useDirection, useReactiveSlots } from '@mantine-vue/core'
 import { useDatesContext } from '../DatesProvider'
 import Day from '../Day/Day.vue'
 import WeekdaysRow from '../WeekdaysRow/WeekdaysRow.vue'
@@ -43,7 +43,9 @@ const props = withDefaults(defineProps<MonthProps & MonthInternalProps>(), {
   __withWeekControls: false,
 })
 const emit = defineEmits<MonthEmits>()
-const slots = defineSlots<RenderDaySlots>()
+defineSlots<RenderDaySlots>()
+
+const slots = useReactiveSlots<RenderDaySlots>()
 const context = useDatesContext()
 const { dir } = useDirection()
 const hovered = ref<DateStringValue | null>(null)
@@ -192,11 +194,13 @@ const dateInTabOrder = computed(() => {
   )
 })
 
-const renderDay =
-  props.renderDay ??
-  ((slots.renderDay ?? slots.day)
-    ? (date: DateStringValue) => (slots.renderDay ?? slots.day)?.({ date })
-    : undefined)
+const renderDay = computed(
+  () =>
+    props.renderDay ??
+    ((slots.renderDay ?? slots.day)
+      ? (date: DateStringValue) => (slots.renderDay ?? slots.day)?.({ date })
+      : undefined),
+)
 
 function rangeStart(date: DateStringValue) {
   if (props.type !== 'range' || !Array.isArray(props.value) || !props.value[0]) return false

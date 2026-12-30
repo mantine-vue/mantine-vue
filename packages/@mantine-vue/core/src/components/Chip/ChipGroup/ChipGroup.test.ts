@@ -141,4 +141,56 @@ describe('@mantine-vue/core/ChipGroup', () => {
       expect(Array.from(inputs).map((input) => input.checked)).toEqual([true, false])
     })
   })
+
+  const entries = (container: Element) =>
+    Array.from(new FormData(container.querySelector('form')!).entries())
+
+  it('submits one value per single-select group under its own name', () => {
+    const { container } = render(() =>
+      h('form', [
+        h(ChipGroup, { defaultValue: 'test-2' }, children),
+        h(ChipGroup, { defaultValue: 'test-3' }, children),
+        h(ChipGroup, { name: 'size', defaultValue: 'test-1' }, children),
+      ]),
+    )
+    const [first, second] = [getChip(0, 'radio').name, getChip(3, 'radio').name]
+    expect(first).toBeTruthy()
+    expect(second).toBeTruthy()
+    expect(first).not.toBe(second)
+    expect(entries(container)).toEqual([
+      [first, 'test-2'],
+      [second, 'test-3'],
+      ['size', 'test-1'],
+    ])
+  })
+
+  it('keeps individual checkbox names in multiple groups', () => {
+    const { container } = render(() =>
+      h('form', [
+        h(ChipGroup, { multiple: true, name: 'group', defaultValue: ['a', 'b'] }, () => [
+          h(Chip, { value: 'a' }, () => 'A'),
+          h(Chip, { value: 'b', name: 'choice' } as any, () => 'B'),
+        ]),
+      ]),
+    )
+    expect(entries(container)).toEqual([['choice', 'b']])
+  })
+
+  it('preserves numeric values in single and multiple groups', async () => {
+    const onChange = vi.fn()
+    render(() => [
+      h(ChipGroup, { onChange }, () => h(Chip, { value: 2 }, () => 'Two')),
+      h(ChipGroup, { multiple: true, defaultValue: [1], onChange }, () =>
+        h(Chip, { value: 0 }, () => 'Zero'),
+      ),
+    ])
+    await clickChip(0, 'radio')
+    expect(onChange).toHaveBeenLastCalledWith(2)
+    expect(getChip(0, 'radio').checked).toBe(true)
+    await clickChip(0, 'checkbox')
+    expect(onChange).toHaveBeenLastCalledWith([1, 0])
+    expect(getChip(0, 'checkbox').checked).toBe(true)
+    await clickChip(0, 'checkbox')
+    expect(onChange).toHaveBeenLastCalledWith([1])
+  })
 })

@@ -2,7 +2,8 @@ import { defineComponent, h } from 'vue'
 import { CodeHighlightTabs } from '@mantine-vue/code-highlight'
 import type { MantineDemo } from '@/demo'
 
-const tsxCode = `
+const vueCode = `
+<script setup lang="ts">
 import { Group, Button, MantineProvider, createTheme } from '@mantine-vue/core'
 import classes from './Demo.module.css'
 
@@ -13,6 +14,16 @@ const theme = createTheme({
     }),
   },
 })
+</script>
+
+<template>
+  <MantineProvider :theme="theme">
+    <Group>
+      <Button variant="danger">Danger variant</Button>
+      <Button variant="primary">Primary variant</Button>
+    </Group>
+  </MantineProvider>
+</template>
 `
 
 const cssCode = `
@@ -30,7 +41,7 @@ const cssCode = `
 `
 
 const codeFile = `
-export const tsxCode = \`${tsxCode}\`
+export const vueCode = \`${vueCode}\`
 
 export const cssCode = \`${cssCode}\`
 `
@@ -38,14 +49,14 @@ export const cssCode = \`${cssCode}\`
 const code = `
 <script setup lang="ts">
 import { CodeHighlightTabs } from '@mantine-vue/code-highlight'
-import { tsxCode, cssCode } from './code'
+import { vueCode, cssCode } from './code'
 </script>
 
 <template>
   <CodeHighlightTabs
     radius="md"
     :code="[
-      { fileName: 'Demo.vue', code: tsxCode, language: 'tsx' },
+      { fileName: 'Demo.vue', code: vueCode, language: 'html' },
       { fileName: 'Demo.module.css', code: cssCode, language: 'scss' },
     ]"
   />
@@ -58,7 +69,7 @@ const Demo = defineComponent({
     h(CodeHighlightTabs, {
       radius: 'md',
       code: [
-        { fileName: 'Demo.vue', code: tsxCode, language: 'tsx' },
+        { fileName: 'Demo.vue', code: vueCode, language: 'html' },
         { fileName: 'Demo.module.css', code: cssCode, language: 'scss' },
       ],
     }),

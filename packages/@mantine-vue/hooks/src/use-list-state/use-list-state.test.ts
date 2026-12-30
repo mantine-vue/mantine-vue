@@ -126,4 +126,19 @@ describe('@mantine-vue/hooks/use-list-state', () => {
     handlers.filter(filterFn)
     expect(state.value).toEqual(TEST_STATE.filter(filterFn))
   })
+
+  it('passes item index to apply and applyWhere functions', () => {
+    const [applied, applyHandlers] = useListState(TEST_STATE)
+    const [appliedWhere, applyWhereHandlers] = useListState(TEST_STATE)
+
+    // `index` is always defined, it does not require a non-null assertion
+    applyHandlers.apply((item, index) => ({ ...item, age: index + item.age }))
+    applyWhereHandlers.applyWhere(
+      (item) => item.age > 30,
+      (item, index) => ({ ...item, age: index + 1 }),
+    )
+
+    expect(applied.value.map((item) => item.age)).toStrictEqual([23, 22, 38])
+    expect(appliedWhere.value.map((item) => item.age)).toStrictEqual([23, 21, 3])
+  })
 })

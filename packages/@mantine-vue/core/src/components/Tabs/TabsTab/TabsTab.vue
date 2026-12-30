@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import type { RootRefProps } from '../../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
 import {
   createScopedKeydownHandler,
   getThemeColor,
   hasNode,
   resolveNode,
+  toMountableNode,
   omitAttrs,
   useDirection,
   useMantineTheme,
   useProps,
+  useReactiveSlots,
 } from '../../../core'
 import { UnstyledButton } from '../../UnstyledButton'
 import { useTabsContext } from '../Tabs.context'
@@ -38,7 +40,7 @@ defineSlots<TabsTabSlots>()
 
 const emit = defineEmits<TabsTabEmits>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('TabsTab', null, rawProps)
@@ -51,8 +53,8 @@ const leftSection = computed(() => resolveNode(props.leftSection, slots.leftSect
 const rightSection = computed(() => resolveNode(props.rightSection, slots.rightSection))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderLeftSection = () => leftSection.value
-const renderRightSection = () => rightSection.value
+const renderLeftSection = () => toMountableNode(leftSection.value)
+const renderRightSection = () => toMountableNode(rightSection.value)
 
 const stylesApiProps = computed(() => ({
   classNames: props.classNames,

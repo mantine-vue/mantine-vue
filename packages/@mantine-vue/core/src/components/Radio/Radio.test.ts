@@ -301,4 +301,25 @@ describe('@mantine-vue/core/Radio', () => {
       expect((input.element as HTMLInputElement).checked).toBe(false)
     })
   })
+
+  it('centers only the default icon with the dot wrapper', () => {
+    const { container } = render(() => [
+      h(Radio),
+      h(Radio, { icon: (props: any) => h('i', props) } as any),
+      h(Radio, { unstyled: true }),
+    ])
+    const [base, custom, unstyled] = Array.from(container.querySelectorAll('input'))
+    expect(base.nextElementSibling!.matches('[data-radio-dot]')).toBe(true)
+    expect(base.nextElementSibling!.querySelector('.mantine-Radio-icon')).toBeTruthy()
+    expect(custom.nextElementSibling!.tagName).toBe('I')
+    expect(unstyled.nextElementSibling!.tagName.toLowerCase()).toBe('svg')
+  })
+
+  it('sets icon padding only for sizes with known icon size', () => {
+    const { container } = render(() => [h(Radio, { size: 'lg' }), h(Radio, { size: '40px' })])
+    const padding = Array.from(container.querySelectorAll<HTMLElement>('.mantine-Radio-root')).map(
+      (root) => root.style.getPropertyValue('--radio-icon-padding'),
+    )
+    expect(padding).toEqual(['var(--radio-icon-padding-lg)', '0px'])
+  })
 })

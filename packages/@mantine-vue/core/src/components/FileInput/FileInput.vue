@@ -20,9 +20,9 @@ export { defaultValueComponent }
 </script>
 
 <script setup lang="ts">
-import { computed, ref, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
+import { computed, ref, useAttrs, watch, type VNodeChild } from 'vue'
 import { assignRef, useUncontrolled } from '@mantine-vue/hooks'
-import { hasNode, resolveNode, useProps } from '../../core'
+import { hasNode, resolveNode, useProps, useReactiveSlots, toMountableNode } from '../../core'
 import { CloseButton } from '../CloseButton'
 import { FileButton } from '../FileButton'
 import { InputPlaceholder } from '../Input'
@@ -69,7 +69,7 @@ const emit = defineEmits<{
 
 defineSlots<FileInputSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 /** Assigned by `FileButton`; calling it clears the native input's file list. */
@@ -142,7 +142,7 @@ const renderValue = (): VNodeChild => {
 
   return (props.valueComponent ?? defaultValueComponent)(value.value)
 }
-const renderPlaceholder = (): VNodeChild => placeholder.value as VNodeChild
+const renderPlaceholder = (): VNodeChild => toMountableNode(placeholder.value)
 </script>
 
 <template>

@@ -13,9 +13,9 @@ export { defaultProps }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, useAttrs, useSlots } from 'vue'
+import { computed, useAttrs } from 'vue'
 import { useUncontrolled } from '@mantine-vue/hooks'
-import { STYLE_PROPS_DATA, useProps } from '../../core'
+import { STYLE_PROPS_DATA, useProps, useReactiveSlots } from '../../core'
 import { Input } from '../Input'
 import type { InputBaseOwnProps, InputBaseSlots } from './InputBase.types'
 
@@ -66,7 +66,7 @@ const emit = defineEmits<{
 
 defineSlots<InputBaseSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 // The owning input (`__staticSelector`, e.g. `Autocomplete`) resolves its theme defaults last.

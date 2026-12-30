@@ -5,12 +5,12 @@ export const DOTS = 'dots' as const
 
 export interface UsePaginationOptions {
   total: MaybeRefOrGetter<number>
-  siblings?: number
-  boundaries?: number
+  siblings?: MaybeRefOrGetter<number | undefined>
+  boundaries?: MaybeRefOrGetter<number | undefined>
   page?: MaybeRefOrGetter<number | undefined>
   initialPage?: number
   onChange?: (page: number) => void
-  startValue?: number
+  startValue?: MaybeRefOrGetter<number | undefined>
 }
 
 function range(start: number, end: number) {
@@ -20,14 +20,14 @@ function range(start: number, end: number) {
 
 export function usePagination({
   total,
-  siblings = 1,
-  boundaries = 1,
+  siblings: _siblings,
+  boundaries: _boundaries,
   page,
   initialPage,
   onChange,
   startValue = 1,
 }: UsePaginationOptions) {
-  const start = computed(() => Math.max(Math.trunc(startValue), 1))
+  const start = computed(() => Math.max(Math.trunc(toValue(startValue) ?? 1), 1))
   const end = computed(() => Math.max(Math.trunc(toValue(total)), start.value))
   const totalPages = computed(() => end.value - start.value + 1)
   const firstPage = computed(() => initialPage ?? start.value)
@@ -47,6 +47,8 @@ export function usePagination({
   }
 
   const paginationRange = computed<(number | typeof DOTS)[]>(() => {
+    const siblings = toValue(_siblings) ?? 1
+    const boundaries = toValue(_boundaries) ?? 1
     const totalPageNumbers = siblings * 2 + 3 + boundaries * 2
 
     if (totalPageNumbers >= totalPages.value) {

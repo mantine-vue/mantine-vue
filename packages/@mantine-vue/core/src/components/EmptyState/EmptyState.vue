@@ -65,8 +65,16 @@ export { defaultProps, varsResolver, flattenChildren }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, h, useAttrs, useSlots } from 'vue'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import { computed, h, useAttrs } from 'vue'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import { provideEmptyStateContext } from './EmptyState.context'
 import { EmptyStateDescription } from './EmptyStateDescription/EmptyStateDescription'
 import { EmptyStateIndicator } from './EmptyStateIndicator/EmptyStateIndicator'
@@ -91,7 +99,7 @@ const rawProps = withDefaults(defineProps<EmptyStateOwnProps & RootRefProps<Elem
 
 defineSlots<EmptyStateSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('EmptyState', defaultProps, rawProps)
 
@@ -150,7 +158,7 @@ const renderIndicator = (): VNodeChild => {
   const icon = iconContent.value
 
   return hasNode(icon)
-    ? h(EmptyStateIndicator, null, () => icon)
+    ? h(EmptyStateIndicator, null, () => toMountableNode(icon))
     : splitChildren().childrenIndicator
 }
 
@@ -164,8 +172,8 @@ const renderBody = (): VNodeChild => {
   }
 
   return h(Box, { ...getStyles('body') }, () => [
-    hasNode(title) && h(EmptyStateTitle, null, () => title),
-    hasNode(description) && h(EmptyStateDescription, null, () => description),
+    hasNode(title) && h(EmptyStateTitle, null, () => toMountableNode(title)),
+    hasNode(description) && h(EmptyStateDescription, null, () => toMountableNode(description)),
     bodyChildren,
   ])
 }

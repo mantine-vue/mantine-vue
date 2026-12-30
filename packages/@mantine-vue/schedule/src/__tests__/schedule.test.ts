@@ -1,6 +1,6 @@
-import { defineComponent, h, nextTick, type Component } from 'vue'
+import { defineComponent, h, nextTick, ref, type Component } from 'vue'
 import { mount } from '@vue/test-utils'
-import { MantineProvider, UnstyledButton } from '@mantine-vue/core'
+import { DirectionProvider, MantineProvider, UnstyledButton } from '@mantine-vue/core'
 import { describe, expect, it, vi } from 'vitest'
 import {
   DayView,
@@ -1264,6 +1264,69 @@ describe('@mantine-vue/schedule', () => {
 
     expect(eventDragEnd).toHaveBeenCalledTimes(1)
     expect(wrapper.findAll('[data-any-dragging]')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it.each([
+    ['MonthView', MonthView, '.mantine-MonthView-monthView'],
+    ['WeekView', WeekView, '.mantine-WeekView-weekView'],
+    ['ResourcesWeekView', ResourcesWeekView, '.mantine-ResourcesWeekView-resourcesWeekView'],
+  ] as const)('renders %s only when the date is valid', async (_name, component, selector) => {
+    const date = ref('')
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(MantineProvider, null, () =>
+            h(component as Component, { date: date.value, resources, events }),
+          ),
+      }),
+    )
+    expect(wrapper.find(selector).exists()).toBe(false)
+    date.value = '2026-07-15'
+    await nextTick()
+    expect(wrapper.find(selector).exists()).toBe(true)
+  })
+
+  it('mirrors horizontal arrow keys of WeekView and YearView in rtl direction', () => {
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(DirectionProvider, { initialDirection: 'rtl', detectDirection: false }, () =>
+            h(MantineProvider, null, () => [
+              h(WeekView, {
+                date: '2026-07-15',
+                startTime: '08:00:00',
+                endTime: '10:00:00',
+                withAllDaySlots: true,
+              }),
+              h(YearView, { date: '2026-07-15' }),
+            ]),
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    const get = (selector: string) => wrapper.get<HTMLElement>(selector).element
+    const expectMove = (from: string, key: string, to: string) => {
+      get(from).focus()
+      pressKey(get(from), key)
+      expect(document.activeElement).toBe(get(to))
+    }
+
+    const controls = [
+      (day: number) => `[data-weekday-index="${day}"]`,
+      (day: number) => `[data-all-day-index="${day}"]`,
+      (day: number) => `[data-week-day-index="${day}"][data-time-slot-index="0"]`,
+    ]
+    for (const control of controls) {
+      expectMove(control(1), 'ArrowRight', control(0))
+      expectMove(control(1), 'ArrowLeft', control(2))
+      expectMove(control(0), 'ArrowRight', control(0))
+      expectMove(control(6), 'ArrowLeft', control(6))
+    }
+
+    const day = (value: number) => `button[aria-label="January ${value}, 2026"]:not([data-outside])`
+    expectMove(day(2), 'ArrowRight', day(1))
+    expectMove(day(1), 'ArrowLeft', day(2))
     wrapper.unmount()
   })
 })

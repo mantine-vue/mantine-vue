@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import dayjs from 'dayjs'
 import { computed, useAttrs } from 'vue'
-import { AccordionChevron, Box, UnstyledButton } from '@mantine-vue/core'
+import { AccordionChevron, Box, UnstyledButton, toMountableNode } from '@mantine-vue/core'
 import { useUncontrolled } from '@mantine-vue/hooks'
 import { useDatesContext } from '../DatesProvider'
 import { toDateString } from '../../utils'
@@ -73,8 +73,8 @@ function select(item: dayjs.Dayjs, event: MouseEvent) {
   dayProps(item).onClick?.(event)
   setValue(item.format('YYYY-MM-DD'))
 }
-const previousContent = () => props.previousControlProps?.children
-const nextContent = () => props.nextControlProps?.children
+const previousContent = () => toMountableNode(props.previousControlProps?.children)
+const nextContent = () => toMountableNode(props.nextControlProps?.children)
 </script>
 
 <template>

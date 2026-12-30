@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
-import { Box, Button, Group } from '@mantine-vue/core'
+import { computed } from 'vue'
+import { Box, Button, Group, useReactiveSlots, toMountableNode } from '@mantine-vue/core'
 import { useModals } from '../../use-modals'
 import type { ConfirmModalEmits, ConfirmModalProps } from './ConfirmModal.types'
 
@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<ConfirmModalProps>(), {
   labels: () => ({ cancel: '', confirm: '' }),
 })
 const emit = defineEmits<ConfirmModalEmits>()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const ctx = useModals()
 const hasChildren = computed(() => Boolean(slots.default))
 const cancelButtonProps = computed(() => {
@@ -26,8 +26,9 @@ const confirmButtonProps = computed(() => {
   delete value.children
   return value
 })
-const renderCancelLabel = () => props.cancelProps?.children ?? props.labels.cancel
-const renderConfirmLabel = () => props.confirmProps?.children ?? props.labels.confirm
+const renderCancelLabel = () => toMountableNode(props.cancelProps?.children ?? props.labels.cancel)
+const renderConfirmLabel = () =>
+  toMountableNode(props.confirmProps?.children ?? props.labels.confirm)
 
 function cancel(event: MouseEvent) {
   props.cancelProps?.onClick?.(event)

@@ -29,8 +29,8 @@ function defaultDiffFormatter(value: number): string {
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
-import { Box, useProps } from '../../../core'
+import { computed, useAttrs } from 'vue'
+import { Box, useProps, useReactiveSlots } from '../../../core'
 import { VisuallyHidden } from '../../VisuallyHidden'
 import { useStatContext } from '../Stat.context'
 import type { StatDiffOwnProps, StatDiffSlots } from './StatDiff.types'
@@ -51,7 +51,7 @@ const rawProps = withDefaults(defineProps<StatDiffOwnProps>(), {
 defineSlots<StatDiffSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('StatDiff', defaultProps, rawProps)
 const ctx = useStatContext()
 

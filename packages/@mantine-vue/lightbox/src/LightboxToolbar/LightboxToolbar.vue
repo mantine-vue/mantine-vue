@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, useAttrs } from 'vue'
-import { Box, UnstyledButton } from '@mantine-vue/core'
+import { computed, useAttrs, type VNodeChild } from 'vue'
+import { Box, toMountableNode, UnstyledButton } from '@mantine-vue/core'
 import { useLightboxContext } from '../lightbox.context'
 import type { ToolbarItem, ToolbarItems } from '../types'
 import {
@@ -56,7 +56,7 @@ const right = computed(() => items.value.filter((item) => item.position !== 'lef
         v-bind="ctx.getStyles('toolbarButton')"
         :aria-label="item.label"
         @click="item.onClick"
-        ><component :is="() => item.icon"
+        ><component :is="() => toMountableNode(item.icon as VNodeChild)"
       /></UnstyledButton>
     </div>
     <span v-bind="ctx.getStyles('counter')" aria-hidden="true">{{
@@ -69,7 +69,7 @@ const right = computed(() => items.value.filter((item) => item.position !== 'lef
         v-bind="ctx.getStyles('toolbarButton')"
         :aria-label="item.label"
         @click="item.onClick"
-        ><component :is="() => item.icon"
+        ><component :is="() => toMountableNode(item.icon as VNodeChild)"
       /></UnstyledButton></div
   ></Box>
 </template>

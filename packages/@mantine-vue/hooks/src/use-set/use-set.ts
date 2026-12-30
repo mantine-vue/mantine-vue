@@ -40,13 +40,27 @@ export function useSet<T>(values?: T[]): Set<T> {
   }
 
   rawSet.intersection = <U>(other: ReadonlySetLike<U>): Set<T & U> => {
+    const { size, has, keys } = other
     const result = new Set<T & U>()
-    const otherSet = readonlySetLikeToSet(other)
-    rawSet.forEach((item) => {
-      if (otherSet.has(item as unknown as U)) {
-        result.add(item as T & U)
+
+    // The smaller set is iterated, so the result order matches native `Set.prototype.intersection`
+    if (rawSet.size <= size) {
+      rawSet.forEach((item) => {
+        if (has.call(other, item as T & U)) {
+          result.add(item as T & U)
+        }
+      })
+    } else {
+      const iterator = keys.call(other)
+      const next = iterator.next.bind(iterator)
+      for (let step = next(); !step.done; step = next()) {
+        const item = step.value as T & U
+        if (rawSet.has(item)) {
+          result.add(item)
+        }
       }
-    })
+    }
+
     return result
   }
 

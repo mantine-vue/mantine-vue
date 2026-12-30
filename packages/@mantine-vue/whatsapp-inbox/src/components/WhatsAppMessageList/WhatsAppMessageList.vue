@@ -16,7 +16,7 @@ export { defaultProps, VIEWPORT_ATTRIBUTE }
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, useAttrs, useSlots, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useAttrs, watch } from 'vue'
 import {
   ActionIcon,
   Alert,
@@ -27,6 +27,7 @@ import {
   ScrollArea,
   Text,
   useProps,
+  useReactiveSlots,
   useStyles,
 } from '@mantine-vue/core'
 import { useResolvedCapabilities, useWhatsAppInboxConfig } from '../../WhatsAppInbox.context'
@@ -71,7 +72,7 @@ const rawProps = withDefaults(defineProps<WhatsAppMessageListOwnProps>(), {
 const emit = defineEmits<WhatsAppMessageListEmits>()
 defineSlots<WhatsAppMessageListSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('WhatsAppMessageList', defaultProps, rawProps)
 const config = useWhatsAppInboxConfig(() => props.labels)

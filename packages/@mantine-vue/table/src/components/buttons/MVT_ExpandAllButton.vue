@@ -38,7 +38,7 @@ const label = () => {
   )
 }
 
-// Injected slots are not reactive, so anything derived from them is recomputed
+// `table.options` is not reactive, so anything derived from it is recomputed
 // on every render rather than cached in a `computed`.
 const actionIconProps = (): any => {
   const { table } = props

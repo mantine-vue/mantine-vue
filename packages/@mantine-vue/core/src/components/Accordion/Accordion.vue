@@ -42,9 +42,9 @@ export { VALUE_ERROR, defaultProps, getSafeId, varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, h, reactive, useAttrs, useSlots } from 'vue'
+import { computed, h, reactive, useAttrs } from 'vue'
 import { useId, useUncontrolled } from '@mantine-vue/hooks'
-import { Box, useProps, useStyles } from '../../core'
+import { Box, useProps, useReactiveSlots, useStyles } from '../../core'
 import { AccordionChevron } from './AccordionChevron'
 import { provideAccordionContext } from './Accordion.context'
 import type { AccordionOwnProps, AccordionSlots } from './Accordion.types'
@@ -75,7 +75,7 @@ const emit = defineEmits<{
 
 defineSlots<AccordionSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('Accordion', defaultProps, rawProps)
 

@@ -39,6 +39,7 @@
     "typecheck": "vue-tsc --noEmit",
     "typecheck:public-api": "run-s build:types typecheck:public-api-only",
     "typecheck:public-api-only": "vue-tsc --project type-tests/tsconfig.json --noEmit",
+    "typecheck:nodenext": "tsc --project apps/mantine.dev/type-tests/nodenext",
     "lint:packages": "tsx scripts/build/validate-packages.ts",
     "lint": "run-s oxlint lint:eslint lint:packages",
     "oxlint": "oxlint packages apps scripts type-tests vitest.config.ts eslint.config.ts",

@@ -10,9 +10,17 @@ export { varsResolver }
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { ref, computed, useAttrs, useSlots } from 'vue'
+import { ref, computed, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { Box, hasNode, resolveNode, useProps, useStyles } from '../../core'
+import {
+  Box,
+  hasNode,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../core'
 import type { FieldsetOwnProps, FieldsetSlots } from './Fieldset.types'
 import classes from './Fieldset.module.css'
 
@@ -28,7 +36,7 @@ const rawProps = withDefaults(defineProps<FieldsetOwnProps & RootRefProps<Elemen
 })
 defineSlots<FieldsetSlots>()
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Fieldset', defaultProps, rawProps)
 const getStyles = useStyles({
   name: 'Fieldset',
@@ -42,7 +50,7 @@ const getStyles = useStyles({
   varsResolver,
 })
 const legend = computed(() => resolveNode(props.legend, slots.legend))
-const renderLegend = () => legend.value
+const renderLegend = () => toMountableNode(legend.value)
 
 const rootElement = ref<Element | null>(null)
 

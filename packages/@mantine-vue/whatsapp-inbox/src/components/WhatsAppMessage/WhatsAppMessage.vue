@@ -10,8 +10,15 @@ export { defaultProps, MEDIA_TYPES }
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs, useSlots, type VNodeChild } from 'vue'
-import { Anchor, Box, useProps, useStyles } from '@mantine-vue/core'
+import { computed, useAttrs, type VNodeChild } from 'vue'
+import {
+  Anchor,
+  Box,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '@mantine-vue/core'
 import { useWhatsAppInboxConfig } from '../../WhatsAppInbox.context'
 import { WhatsAppIcon } from '../../icons'
 import type { WhatsAppMessageSlots } from '../../component-props'
@@ -42,7 +49,7 @@ const rawProps = withDefaults(defineProps<WhatsAppMessageOwnProps>(), {
 const emit = defineEmits<WhatsAppMessageEmits>()
 defineSlots<WhatsAppMessageSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const props = useProps('WhatsAppMessage', defaultProps, rawProps)
 const config = useWhatsAppInboxConfig(() => props.labels)
@@ -107,12 +114,12 @@ const unsupportedText = computed(() =>
  * Returning `undefined` from `renderMessage` uses the built-in renderer.
  */
 const customMessage = computed<VNodeChild>(() => props.renderMessage?.(message.value) ?? null)
-const renderCustomMessage = () => customMessage.value
+const renderCustomMessage = () => toMountableNode(customMessage.value)
 
 const customContent = computed<VNodeChild>(
   () => props.renderMessageContent?.(message.value) ?? null,
 )
-const renderCustomContent = () => customContent.value
+const renderCustomContent = () => toMountableNode(customContent.value)
 
 const hasCustomFooter = computed(() => Boolean(slots.messageFooter))
 

@@ -1,4 +1,5 @@
 import type { VNodeChild } from 'vue'
+import type { SplitterPaneSize } from '@mantine-vue/hooks'
 import type { BoxMod, BoxProps, Factory } from '../../../core'
 
 export type SplitterPaneStylesNames = 'pane'
@@ -10,14 +11,21 @@ export interface SplitterPaneSlots {
 
 /** Props declared by `SplitterPane` itself. See `SplitterPaneProps` for the full public type. */
 export interface SplitterPaneOwnProps {
-  /** Size the pane starts at, as a percentage of the splitter. */
-  defaultSize: number
+  /**
+   * Size the pane starts at. A `number` or `%` is a flexible size that shares the leftover
+   * space, `px` and `rem` are fixed sizes. A bare number is treated as a percentage.
+   */
+  defaultSize: SplitterPaneSize
 
-  /** Smallest size the pane can be resized to, as a percentage. */
-  min?: number
+  /**
+   * Smallest size the pane can be resized to, in the same units as `defaultSize`.
+   *
+   * @default 0
+   */
+  min?: SplitterPaneSize
 
-  /** Largest size the pane can be resized to, as a percentage. */
-  max?: number
+  /** Largest size the pane can be resized to, in the same units as `defaultSize`. */
+  max?: SplitterPaneSize
 
   /**
    * If set, the pane can be collapsed by dragging it below `collapseThreshold`.
@@ -26,8 +34,8 @@ export interface SplitterPaneOwnProps {
    */
   collapsible?: boolean
 
-  /** Size below which a collapsible pane snaps closed, as a percentage. */
-  collapseThreshold?: number
+  /** Size below which a collapsible pane snaps closed, `min` by default. */
+  collapseThreshold?: SplitterPaneSize
 
   /** Position of this pane within the splitter, assigned by the parent `Splitter`. */
   __index?: number

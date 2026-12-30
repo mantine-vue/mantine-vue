@@ -62,7 +62,7 @@ const [localChecked, setLocalChecked] = useUncontrolled<boolean>({
 
 /** Inside a `Radio.Group` the group's single value decides which card is checked. */
 const checked = computed(() =>
-  groupContext ? groupContext.value === props.value : localChecked.value,
+  groupContext ? (groupContext.rawValue ?? groupContext.value) === props.value : localChecked.value,
 )
 
 const name = computed(() => props.name || groupContext?.name)

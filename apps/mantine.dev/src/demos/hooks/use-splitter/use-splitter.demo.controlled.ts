@@ -1,15 +1,15 @@
 import { defineComponent, h, ref } from 'vue'
 import { Button, Group, Text } from '@mantine-vue/core'
-import { useSplitter } from '@mantine-vue/hooks'
+import { useSplitter, type SplitterPaneSize } from '@mantine-vue/hooks'
 import type { MantineDemo } from '@/demo'
 
 const code = `
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Button, Group, Text } from '@mantine-vue/core'
-import { useSplitter } from '@mantine-vue/hooks'
+import { useSplitter, type SplitterPaneSize } from '@mantine-vue/hooks'
 
-const sizes = ref([50, 50])
+const sizes = ref<SplitterPaneSize[]>([50, 50])
 
 const splitter = useSplitter({
   panels: [
@@ -25,7 +25,7 @@ const splitter = useSplitter({
   <div :ref="splitter.ref" style="display: flex; height: 200px; border-radius: var(--mantine-radius-md); overflow: hidden;">
     <div
       :style="{
-        width: \`\${splitter.sizes[0]}%\`,
+        width: \`\${splitter.sizes.value[0]}%\`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -34,7 +34,7 @@ const splitter = useSplitter({
         fontWeight: 500,
       }"
     >
-      Panel A ({{ Math.round(splitter.sizes[0]) }}%)
+      Panel A ({{ Math.round(Number(splitter.sizes.value[0])) }}%)
     </div>
     <div
       v-bind="splitter.getHandleProps({ index: 0 })"
@@ -42,7 +42,7 @@ const splitter = useSplitter({
     />
     <div
       :style="{
-        width: \`\${splitter.sizes[1]}%\`,
+        width: \`\${splitter.sizes.value[1]}%\`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -51,11 +51,11 @@ const splitter = useSplitter({
         fontWeight: 500,
       }"
     >
-      Panel B ({{ Math.round(splitter.sizes[1]) }}%)
+      Panel B ({{ Math.round(Number(splitter.sizes.value[1])) }}%)
     </div>
   </div>
   <Text size="sm" mt="sm">
-    Current sizes: [{{ sizes.map((s) => Math.round(s)).join(', ') }}]
+    Current sizes: [{{ sizes.map((s) => Math.round(Number(s))).join(', ') }}]
   </Text>
   <Group mt="xs">
     <Button size="xs" @click="sizes = [30, 70]">30 / 70</Button>
@@ -76,7 +76,7 @@ const handleStyle = {
 const Demo = defineComponent({
   name: 'UseSplitterControlledDemo',
   setup() {
-    const sizes = ref([50, 50])
+    const sizes = ref<SplitterPaneSize[]>([50, 50])
 
     const splitter = useSplitter({
       panels: [
@@ -84,7 +84,7 @@ const Demo = defineComponent({
         { defaultSize: 50, min: 20 },
       ],
       sizes,
-      onSizeChange: (next: number[]) => (sizes.value = next),
+      onSizeChange: (next) => (sizes.value = next),
     })
 
     return () =>
@@ -114,7 +114,7 @@ const Demo = defineComponent({
                   fontWeight: 500,
                 },
               },
-              `Panel A (${Math.round(splitter.sizes.value[0])}%)`,
+              `Panel A (${Math.round(Number(splitter.sizes.value[0]))}%)`,
             ),
             h('div', { style: handleStyle, ...splitter.getHandleProps({ index: 0 }) }),
             h(
@@ -130,7 +130,7 @@ const Demo = defineComponent({
                   fontWeight: 500,
                 },
               },
-              `Panel B (${Math.round(splitter.sizes.value[1])}%)`,
+              `Panel B (${Math.round(Number(splitter.sizes.value[1]))}%)`,
             ),
           ],
         ),
@@ -138,7 +138,8 @@ const Demo = defineComponent({
           Text,
           { size: 'sm', mt: 'sm' },
           {
-            default: () => `Current sizes: [${sizes.value.map((s) => Math.round(s)).join(', ')}]`,
+            default: () =>
+              `Current sizes: [${sizes.value.map((s) => Math.round(Number(s))).join(', ')}]`,
           },
         ),
         h(

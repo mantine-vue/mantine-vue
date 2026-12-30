@@ -37,9 +37,16 @@ export { defaultOrder, nodePresent, varsResolver }
 </script>
 
 <script setup lang="ts">
-import { computed, useAttrs, useSlots } from 'vue'
+import { computed, useAttrs } from 'vue'
 import { useId } from '@mantine-vue/hooks'
-import { Box, resolveNode, useProps, useStyles } from '../../../core'
+import {
+  Box,
+  resolveNode,
+  useProps,
+  useReactiveSlots,
+  useStyles,
+  toMountableNode,
+} from '../../../core'
 import { useSlotRevision } from '../../../utils/use-slot-revision'
 import { InputDescription } from '../InputDescription/InputDescription'
 import { InputError } from '../InputError/InputError'
@@ -66,7 +73,7 @@ const rawProps = withDefaults(defineProps<InputWrapperOwnProps>(), {
 
 defineSlots<InputWrapperSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 
 const props = useProps('InputWrapper', { labelElement: 'label' }, rawProps)
@@ -151,9 +158,9 @@ const descriptionContent = computed(() => resolveNode(props.description, slots.d
 const errorContent = computed(() => resolveNode(props.error, slots.error))
 
 /** Stable functional components: `MantineNode` values are arbitrary VNode children. */
-const renderLabel = () => labelContent.value
-const renderDescription = () => descriptionContent.value
-const renderError = () => errorContent.value
+const renderLabel = () => toMountableNode(labelContent.value)
+const renderDescription = () => toMountableNode(descriptionContent.value)
+const renderError = () => toMountableNode(errorContent.value)
 
 const slotRevision = useSlotRevision()
 
@@ -161,8 +168,8 @@ const slotRevision = useSlotRevision()
  * `inputContainer` receives the rendered default slot, so the call has to happen during
  * render.
  *
- * The default slot is not reactive state, so `slotRevision` is what subscribes this
- * render root to `InputWrapper` receiving new content — without it a parent that builds
+ * `slots` only tracks slots being replaced, so `slotRevision` is what subscribes this
+ * render root to every `InputWrapper` update — without it a parent that builds
  * the input outside its slot closure, as the docs configurators do, would render it once
  * and never again.
  */

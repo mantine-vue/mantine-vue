@@ -1,4 +1,5 @@
 <script lang="ts">
+import { toMountableNode } from '../../core'
 import type { TreeNodeData } from '../Tree'
 import type { TreeSelectChevronAriaLabels, TreeSelectRenderNodePayload } from './TreeSelect.types'
 
@@ -168,8 +169,8 @@ const lineElements = computed<VNodeChild>(() =>
 )
 
 /** Rendered through `<component :is>`: both are VNode trees, not markup. */
-const renderLines = (): VNodeChild => lineElements.value
-const renderCustom = (): VNodeChild => customContent.value
+const renderLines = (): VNodeChild => toMountableNode(lineElements.value)
+const renderCustom = (): VNodeChild => toMountableNode(customContent.value)
 </script>
 
 <template>

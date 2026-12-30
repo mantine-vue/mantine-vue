@@ -78,7 +78,7 @@ export interface FlatTreeNodeProps {
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useDirection } from '../../core'
+import { useDirection, toMountableNode } from '../../core'
 import classes from './Tree.module.css'
 
 defineOptions({
@@ -205,7 +205,7 @@ const renderLabel = () =>
   })
 
 const renderNodeLabel = () =>
-  typeof props.node.label === 'function' ? props.node.label() : props.node.label
+  toMountableNode(typeof props.node.label === 'function' ? props.node.label() : props.node.label)
 
 /** A `none` level has no line, but still occupies a grid column. */
 const lines = computed(() =>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, Fragment, h, ref, useAttrs, useSlots, watch, type VNodeChild } from 'vue'
-import { useDirection } from '../../core'
+import { computed, Fragment, h, ref, useAttrs, watch, type VNodeChild } from 'vue'
+import { useDirection, useReactiveSlots } from '../../core'
 import { Combobox, isExternalInputChange, useCombobox } from '../Combobox'
 import { InputBase } from '../InputBase'
 import { Pill } from '../Pill'
@@ -63,7 +63,7 @@ const emit = defineEmits<{
 
 defineSlots<TreeSelectSlots>()
 
-const slots = useSlots()
+const slots = useReactiveSlots()
 const attrs = useAttrs()
 const { dir } = useDirection()
 
@@ -111,6 +111,10 @@ const setSearch = (value: string) => {
   combobox.resetSelectedOption()
 }
 
+/** The input must not reference the listbox when the dropdown cannot be displayed. */
+const canDisplayDropdown = () =>
+  !(attrs as any).disabled && !(attrs as any).readOnly && !props.comboboxProps?.disabled
+
 const combobox = useCombobox({
   opened: () => props.dropdownOpened,
   defaultOpened: props.defaultDropdownOpened,
@@ -119,6 +123,10 @@ const combobox = useCombobox({
     emit('dropdown-close')
     combobox.resetSelectedOption()
   },
+})
+
+const store: typeof combobox = Object.create(combobox, {
+  listId: { get: () => (canDisplayDropdown() ? combobox.listId : null) },
 })
 
 const filtered = computed(() => {
@@ -260,7 +268,7 @@ const renderRoot = (): VNodeChild => {
   const hasValue = isMulti() ? multiValues.length > 0 : current() != null
   const canClear = props.clearable && hasValue && !disabled && !readOnly
   const nothingFoundSlot = slots.nothingFoundMessage ?? slots.nothingFound
-  const nothingFound =
+  const getNothingFound = () =>
     (nothingFoundSlot ? nothingFoundSlot() : undefined) ?? props.nothingFoundMessage
   const renderNode =
     (slots.renderNode ? (payload: any) => slots.renderNode!(payload) : undefined) ??
@@ -413,7 +421,7 @@ const renderRoot = (): VNodeChild => {
                   )
                 : null,
               // The field has to be the direct child: `Combobox.EventsTarget` clones it.
-              h(Combobox.EventsTarget, null, () => field(true)),
+              h(Combobox.EventsTarget, { withExpandedAttribute: true }, () => field(true)),
             ]
           }),
       )
@@ -455,7 +463,7 @@ const renderRoot = (): VNodeChild => {
         slots,
       )
 
-  const treeOptions = flat.value.map((flatNode) => {
+  const renderTreeOption = (flatNode: (typeof flat.value)[number]) => {
     const { node, level, hasChildren, expanded: nodeExpanded, isLastChild, lineGuides } = flatNode
     const vals = selectedArray()
 
@@ -490,36 +498,38 @@ const renderRoot = (): VNodeChild => {
       renderNode,
       chevronAriaLabels: props.chevronAriaLabels,
     })
-  })
+  }
 
-  const optionsContent =
-    flat.value.length > 0
-      ? h(
-          'div',
-          {
-            ...props.scrollAreaProps,
-            class: [classes.optionsWrapper, props.scrollAreaProps?.class],
-            style: [
-              {
-                maxHeight:
-                  typeof props.maxDropdownHeight === 'number'
-                    ? `${props.maxDropdownHeight}px`
-                    : props.maxDropdownHeight,
-                overflowY: 'auto',
-              },
-              props.scrollAreaProps?.style,
-            ],
-          },
-          treeOptions,
-        )
-      : nothingFound != null
-        ? h(Combobox.Empty, null, () => nothingFound)
-        : null
+  const renderOptions = () => {
+    if (flat.value.length > 0) {
+      return h(
+        'div',
+        {
+          ...props.scrollAreaProps,
+          class: [classes.optionsWrapper, props.scrollAreaProps?.class],
+          style: [
+            {
+              maxHeight:
+                typeof props.maxDropdownHeight === 'number'
+                  ? `${props.maxDropdownHeight}px`
+                  : props.maxDropdownHeight,
+              overflowY: 'auto',
+            },
+            props.scrollAreaProps?.style,
+          ],
+        },
+        flat.value.map(renderTreeOption),
+      )
+    }
+
+    const nothingFound = getNothingFound()
+    return nothingFound != null ? h(Combobox.Empty, null, () => nothingFound) : null
+  }
 
   const control = h(
     Combobox,
     {
-      store: combobox,
+      store,
       readOnly,
       size: (attrs as any).size ?? 'sm',
       __staticSelector: 'TreeSelect',
@@ -531,9 +541,13 @@ const renderRoot = (): VNodeChild => {
       // the inner field; the single mode input is a plain target (a button unless searchable).
       isMulti()
         ? h(Combobox.DropdownTarget, null, () => input)
-        : h(Combobox.Target, { targetType: props.searchable ? 'input' : 'button' }, () => input),
+        : h(
+            Combobox.Target,
+            { targetType: props.searchable ? 'input' : 'button', withExpandedAttribute: true },
+            () => input,
+          ),
       h(Combobox.Dropdown, { hidden: disabled || readOnly }, () =>
-        h(Combobox.Options, null, () => optionsContent),
+        h(Combobox.Options, null, renderOptions),
       ),
     ],
   )

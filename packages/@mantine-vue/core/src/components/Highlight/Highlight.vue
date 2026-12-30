@@ -18,9 +18,9 @@ function normalizeKey(value: string, caseInsensitive?: boolean, accentInsensitiv
 
 <script setup lang="ts">
 import type { RootRefProps } from '../../core'
-import { computed, ref, useAttrs, useSlots } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import { assignRef } from '@mantine-vue/hooks'
-import { useMantineTheme, useProps } from '../../core'
+import { useMantineTheme, useProps, useReactiveSlots } from '../../core'
 import { Mark } from '../Mark'
 import { Text } from '../Text'
 import { highlighter } from './highlighter/highlighter'
@@ -45,7 +45,7 @@ const rawProps = withDefaults(defineProps<HighlightOwnProps & RootRefProps<Eleme
 defineSlots<HighlightSlots>()
 
 const attrs = useAttrs()
-const slots = useSlots()
+const slots = useReactiveSlots()
 const props = useProps('Highlight', defaultProps, rawProps)
 
 function getChunks() {

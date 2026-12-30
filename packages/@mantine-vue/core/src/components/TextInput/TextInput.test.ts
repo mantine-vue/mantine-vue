@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { h } from 'vue'
+import { h, nextTick, ref } from 'vue'
 import { inputDefaultProps, inputStylesApiSelectors, render, tests } from '@mantine-vue-tests/core'
 import { PasswordInput } from '../PasswordInput'
 import { TextInput } from './TextInput'
@@ -28,6 +28,35 @@ describe('@mantine-vue/core/TextInput', () => {
     component: TextInput,
     props: defaultProps,
     componentName: 'TextInput',
+  })
+
+  tests.itSupportsConditionalSlots({
+    component: TextInput,
+    slots: ['label', 'description', 'error', 'leftSection', 'rightSection'],
+  })
+
+  it('toggles a section slot rendered with v-if on the slot template', async () => {
+    const loading = ref(false)
+    const Demo = {
+      components: { TextInput },
+      setup: () => ({ loading }),
+      template: `
+        <TextInput>
+          <template v-if="loading" #rightSection><i class="loader" /></template>
+        </TextInput>
+      `,
+    }
+    const { container } = render(() => h(Demo))
+    const loader = () => container.querySelector('[data-position="right"] .loader')
+
+    expect(loader()).toBeNull()
+    loading.value = true
+    await nextTick()
+    expect(loader()).not.toBeNull()
+    loading.value = false
+    await nextTick()
+    expect(loader()).toBeNull()
+    expect(container.querySelector('[data-position="right"]')).toBeNull()
   })
 
   describe('Vue-specific behavior', () => {
